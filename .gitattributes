@@ -1,0 +1,4 @@
+# rev2.patch 必须保持 LF：`git apply` 用它从 rev1 重建 rev2。
+# Windows 上 core.autocrlf=true 会把检出转成 CRLF，patch 头里的路径会带上 \r，
+# 直接导致 "No such file or directory"（2026-12-13 实测）。
+cases/case_j_real_rev2/rev2.patch text eol=lf
