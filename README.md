@@ -270,7 +270,7 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 10. **引脚判据的边界。** 复用能力只对 F407 有 ST 官方引脚数据；目标是 F103 时这一步 PENDING。`constraints.board_pins` 只收录判定用到的目标脚；**网表 diff 需要完整旧板表**，所以「旧板→新板变化」用的是 `old_device.board_pins`（`tools/enet_facts.py` 生成）。
 11. **固件适配性只认已支持的声明形态。** `.ioc` 的引脚、`RCC.*`、`CAN1.*`，以及 C 固件的引脚表、`RCC_PLLCFGR` 赋值、`cfgr` 位段写入都能抽；从其它形态里自动抽取不在范围内，抽不到就是 PENDING。
 12. **旧板新鲜度靠 `enet_sha256`。** 手写的旧硬件描述必须显式声明 `old_device._provenance.kind = synthetic`；真实工程必须与 `constraints.old_source.enet_sha256` 对齐，对不上判 FAIL。
-13. **触发器是可选的。** `.githooks/pre-commit` 与 `run.ps1` 已提供；`core.hooksPath` 需要执行一次 `tools/install_hooks.ps1`（本机已设置）；CI 见 `.github/workflows/verify.yml`。
+13. **触发器是可选的。** `.githooks/pre-commit`、`.githooks/commit-msg` 与 `run.ps1` 已提供；`core.hooksPath` 需要执行一次 `tools/install_hooks.ps1`（本机已设置）；CI 见 `.github/workflows/verify.yml`。
 14. **案例 G 的 ELF 是 GCC 移植，不是作者 MDK 产物。** 编译清单取自上游 `uvprojx`，startup 与链接脚本换成 GCC 版；没有上板。型号核实的是订货码字符串（DS8626），不是芯片丝印。
 15. **固件侧时钟/CAN 只认能抽到的声明。** 抽不到时钟配置、而约束声明了时钟 → PENDING（不猜）；C 固件不声明 HSE（板级事实），这一项不比。`.ioc` 的派生频率必须能被 HSE/M/N/P 复算出来，否则判「.ioc 自相矛盾」——案例 G 就是这么自证一遍的。
 16. **固件没声明 CAN 时只作提示。** 没启用 CAN 不等于参数不匹配，报告写明「未比对」，不当作匹配证据。采样点只有约束显式填写 `sample_point_pct` 才判（容差 2.5 个百分点）；87.5% 是 CiA 惯例，不是硬限。
@@ -299,3 +299,16 @@ examples/         最小 F407 固件源码（案例 B 的产物由它编出）
 docs/             DSH 集成 / 本地构建 / 器件证据 / 并行子任务 / 格式实测 / 开发日志
 .dsh/skills/      项目自带 skill
 ```
+
+## 13. 实现说明：DSH 协作
+
+本仓库的方案、代码、测试与文档由作者与 **DSH（DeepSeek Harness）** 协作完成；作者对全部提交负责。
+
+协作痕迹落在提交里：`.githooks/commit-msg` 会给每条提交补一行尾注——
+
+```
+Co-Authored-By: DSH <noreply@deepseek.com>
+```
+
+它是纯文本，不指向任何 GitHub 账号，所以**不会**出现在仓库侧栏的 Contributors 里（那栏只统计绑定了已验证邮箱的 User 账号）。
+克隆后执行一次 `tools/install_hooks.ps1` 即可让钩子生效；不加 `core.hooksPath` 时，历史里的尾注照常可读。

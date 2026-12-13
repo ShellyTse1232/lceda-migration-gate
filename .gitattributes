@@ -2,3 +2,5 @@
 # Windows 上 core.autocrlf=true 会把检出转成 CRLF，patch 头里的路径会带上 \r，
 # 直接导致 "No such file or directory"（2026-12-13 实测）。
 cases/case_j_real_rev2/rev2.patch text eol=lf
+# git 钩子必须保持 LF：CRLF 会让 sh 报 "$'\r': command not found"。
+.githooks/* text eol=lf

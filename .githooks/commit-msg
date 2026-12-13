@@ -1,0 +1,18 @@
+#!/bin/sh
+# 给每条提交补一行 DSH 协作尾注（纯文本，不指向任何 GitHub 账号）。
+# 正文里已经有的不重复追加；合并提交也补。
+# 关闭：git commit --no-verify，或 git config --unset core.hooksPath。
+trailer='Co-Authored-By: DSH <noreply@deepseek.com>'
+msg="$1"
+
+if [ -z "$msg" ] || [ ! -f "$msg" ]; then
+  exit 0
+fi
+
+# 整行匹配：正文里顺口提到这句尾注（不是单独一行）不算，仍会补。
+if grep -qxF "$trailer" "$msg"; then
+  exit 0
+fi
+
+printf '\n%s\n' "$trailer" >> "$msg"
+exit 0
