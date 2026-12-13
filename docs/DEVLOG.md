@@ -30,7 +30,7 @@
 ### 拿什么证明
 
 - `python tools/mutate.py`：15/15 击杀，exit 0（修复前 13/15，两条存活记在当时的 `cases/MUTATION.md`）。
-- `python tools/verify.py --skip-models`：120 项测试 + 13 案例，判决与 `case.json` 一致，exit 0。
+- `python tools/verify.py --skip-models`：135 项测试 + 13 案例，判决与 `case.json` 一致，exit 0。
 - 案例 M 的报告里同时给出「板载晶振 X1 = 25MHz」与「约束 HSE = 8000000 Hz」。
 - 案例 L 的报告里并列「固件 57.14% / 目标 87.5% / 同分频可实现 85.71%」。
 - `python tools/recheck.py --all`：三对都是单变量，FAIL→PASS，写进 `cases/RECHECK.md`。

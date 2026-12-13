@@ -21,6 +21,7 @@ python tools/run_cases.py              # 跑全部案例，结果写进 cases/AC
 python tools/verify.py --skip-models   # 单元测试 + 案例验收（不需要任何密钥）
 python tools/mutate.py                 # 变异自证：往输入里注入已知缺陷，有漏判时非零退出
 python tools/recheck.py --all          # 复验对账：只有 constraints.json 变了吗，判决怎么变
+python tools/predict_ledger.py         # 预测台账（需要密钥；--dry-run 只看题面规模）
 python tools/gate.py --constraints cases/case_b_clock/constraints.json `
                      --old cases/case_b_clock/old_device.json `
                      --device devices/stm32f407vgt6.json
