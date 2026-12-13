@@ -15,4 +15,5 @@
 | 案例 I：板子改了，约束与固件都没跟上 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；旧板→新板变化=FAIL；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 J：真实 rev2 改了板子，约束没跟上 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；旧板→新板变化=FAIL；引脚占用与复用=FAIL；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 K：真实 rev2 的变化被约束声明后放行 | PASS | PASS | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；旧板→新板变化=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
+| 案例 L：真实固件的 CAN 采样点低于项目目标 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=FAIL；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 M：板载晶振与设计不一致（合成缺陷） | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=FAIL；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |

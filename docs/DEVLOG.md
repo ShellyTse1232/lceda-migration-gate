@@ -18,12 +18,16 @@
   `stm32f4xx_hal_conf.h`）；`.ioc` 路径不变。
 - **案例 M**：约束与固件一致地按 8 MHz 设计（固件是 `1.ioc` 的两行改动，合成缺陷件），
   板载 X1 是 25 MHz → 只有「板载晶振」FAIL，其余七道 PASS。
+- **案例 L**：同一块真板、同一份真固件，约束把 CAN 采样点目标写成 87.5%±2.5 →
+  「固件适配性」FAIL（固件 57.14%），时钟环节同时给出同分频可实现的 85.71%。
+  EPOCH-20 上唯一的野生发现第一次变成判决。
 
 ### 拿什么证明
 
 - `python tools/mutate.py`：15/15 击杀，exit 0（修复前 13/15，两条存活记在当时的 `cases/MUTATION.md`）。
-- `python tools/verify.py --skip-models`：120 项测试 + 12 案例，判决与 `case.json` 一致，exit 0。
+- `python tools/verify.py --skip-models`：120 项测试 + 13 案例，判决与 `case.json` 一致，exit 0。
 - 案例 M 的报告里同时给出「板载晶振 X1 = 25MHz」与「约束 HSE = 8000000 Hz」。
+- 案例 L 的报告里并列「固件 57.14% / 目标 87.5% / 同分频可实现 85.71%」。
 
 ### 还差什么
 
