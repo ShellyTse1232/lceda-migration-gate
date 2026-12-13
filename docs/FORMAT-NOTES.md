@@ -333,8 +333,13 @@ python tools/gate.py --constraints <case>/constraints.json --old old_device.json
 ### 复现
 
 ```powershell
-# 1) 从 rev1 重建 rev2（在仓库根目录执行）
-git -c core.autocrlf=false apply --directory=runs/eprj3 cases/case_j_real_rev2/rev2.patch
+# 1) 把 rev1 的工程文件复制成 rev2 目录，再在副本上打补丁（在仓库根目录执行）
+#    不要直接对 runs/eprj3/EPOCH-20 打：补丁里的改名会把 rev1 的工程文件移走（见「三个坑」第 2 条）
+New-Item -ItemType Directory -Force runs/eprj3/EPOCH-20-rev2
+Copy-Item runs/eprj3/EPOCH-20/EPOCH-20.eprj3 runs/eprj3/EPOCH-20-rev2/
+Copy-Item -Recurse runs/eprj3/EPOCH-20/sch runs/eprj3/EPOCH-20-rev2/
+Copy-Item -Recurse runs/eprj3/EPOCH-20/pcb runs/eprj3/EPOCH-20-rev2/
+git -c core.autocrlf=false apply --directory=runs/eprj3/EPOCH-20-rev2 cases/case_j_real_rev2/rev2.patch
 
 # 2) 打开工程拿会话（--headless；用完 --destroy）
 & 'D:\lceda-pro\lceda-pro.exe' open --path runs/eprj3/EPOCH-20-rev2/EPOCH-20-rev2.eprj3 --headless | Out-String
@@ -354,14 +359,18 @@ python tools/enet_facts.py runs/eprj3/EPOCH-20-rev2/netlist-rev2.enet --provenan
 
 ### 三个坑
 
-1. **`git apply` 在仓库子目录里会被整份忽略。** 必须从仓库根目录用 `--directory=runs/eprj3`；
-   还要加 `-c core.autocrlf=false`，否则本机全局 `core.autocrlf=true` 会把文件写成 CRLF
-   （`.esch2` 协议要求 LF，见第二节）。
-2. **模式刚切到 half-offline 的头两次新建会话加载不到工程。** 现象：`invoke` 探针里
+1. **`git apply` 在仓库内按「仓库根」解析补丁路径。** 在子目录里对 `sch/...` 这类路径直接 apply
+   会被**整份跳过，退出码仍是 0**（实测）。要么在仓库根执行并用 `--directory=<副本目录>` 指过去，
+   要么在仓库外执行。另要加 `-c core.autocrlf=false`：本机全局 `core.autocrlf=true` 会把文件写成
+   CRLF，而 `.esch2` 协议要求 LF（见第二节）。
+2. **补丁里有改名：不要对 rev1 目录本身打。** 对 `runs/eprj3/EPOCH-20` 执行会把工程文件**移走**到
+   `EPOCH-20-rev2/`（改名语义，不是复制）——2026-12-13 实际踩到；已用 `git apply -R` 还原，
+   并与改版前的对照副本逐字节核对一致。正确做法是先复制、再对副本打。
+3. **模式刚切到 half-offline 的头两次新建会话加载不到工程。** 现象：`invoke` 探针里
    `dmt_Project.getCurrentProjectInfo()` 为空、`getNetlistFile` 报 `no schematic pages`；
    之后同一个工程再 `open` 就正常（5 页、导出 591,685 字节）。**原因未查清，只记现象。**
    排除法：同一时刻用未改动的 rev1 副本做对照，能正常加载并导出 → 不是工程文件的问题。
-3. **rev2 只改了原理图，PCB 没有同步。** `pcb/PCB1_2.epcb2` 里 `PAD_NET` 仍是 rev1 的网络，
+4. **rev2 只改了原理图，PCB 没有同步。** `pcb/PCB1_2.epcb2` 里 `PAD_NET` 仍是 rev1 的网络，
    走线也没动；客户端导出的网表按原理图算，门禁读的也是这份。真实改版里 PCB 要跟着改线，
    这一步本仓库没有做，也不假装做了。
 

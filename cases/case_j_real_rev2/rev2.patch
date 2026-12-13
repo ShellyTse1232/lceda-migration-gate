@@ -1,10 +1,10 @@
-diff --git a/EPOCH-20/EPOCH-20.eprj3 b/EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+diff --git a/EPOCH-20.eprj3 b/EPOCH-20-rev2.eprj3
 similarity index 99%
-rename from EPOCH-20/EPOCH-20.eprj3
-rename to EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+rename from EPOCH-20.eprj3
+rename to EPOCH-20-rev2.eprj3
 index 5d97b8e..82d2fd1 100644
---- a/EPOCH-20/EPOCH-20.eprj3
-+++ b/EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+--- a/EPOCH-20.eprj3
++++ b/EPOCH-20-rev2.eprj3
 @@ -1,5 +1,5 @@
  {
 -  "name": "EPOCH-20",
@@ -12,21 +12,10 @@ index 5d97b8e..82d2fd1 100644
    "owner_uuid": "f37f86e1250440018ed23c3b3b22e2af",
    "creator_uuid": "f37f86e1250440018ed23c3b3b22e2af",
    "created_at": "2026-12-07 13:11:20",
-diff --git a/EPOCH-20/pcb/PCB1_2.epcb2 b/EPOCH-20-rev2/pcb/PCB1_2.epcb2
-similarity index 100%
-rename from EPOCH-20/pcb/PCB1_2.epcb2
-rename to EPOCH-20-rev2/pcb/PCB1_2.epcb2
-diff --git a/EPOCH-20/sch/Schematic1_2/IO.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/IO.esch2
-similarity index 100%
-rename from EPOCH-20/sch/Schematic1_2/IO.esch2
-rename to EPOCH-20-rev2/sch/Schematic1_2/IO.esch2
-diff --git a/EPOCH-20/sch/Schematic1_2/MCU.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
-similarity index 99%
-rename from EPOCH-20/sch/Schematic1_2/MCU.esch2
-rename to EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
+diff --git a/sch/Schematic1_2/MCU.esch2 b/sch/Schematic1_2/MCU.esch2
 index 431f769..2f94923 100644
---- a/EPOCH-20/sch/Schematic1_2/MCU.esch2
-+++ b/EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
+--- a/sch/Schematic1_2/MCU.esch2
++++ b/sch/Schematic1_2/MCU.esch2
 @@ -333,11 +333,11 @@
  {"type":"ELE_PLACEHOLDER","ticket":331,"id":"placeholder59"}||{"dataType":"ATTR","max":530}|
  {"type":"ATTR","ticket":332,"id":"e2526"}||{"groupId":"","locked":false,"zIndex":245,"parentId":"e1992","key":"NET","value":"VCC","keyVisible":false,"valueVisible":false,"x":680,"y":-770,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
@@ -77,19 +66,3 @@ index 431f769..2f94923 100644
  {"type":"ELE_PLACEHOLDER","ticket":673,"id":"placeholder172"}||{"dataType":"WIRE","max":3}|
  {"type":"WIRE","ticket":674,"id":"e2652"}||{"groupId":"","locked":false,"zIndex":379}|
  {"type":"LINE","ticket":675,"id":"fd977f869e4994cb"}||{"lineGroup":"e2652","startX":55,"startY":-270,"endX":115,"endY":-270,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
-diff --git a/EPOCH-20/sch/Schematic1_2/POWER.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/POWER.esch2
-similarity index 100%
-rename from EPOCH-20/sch/Schematic1_2/POWER.esch2
-rename to EPOCH-20-rev2/sch/Schematic1_2/POWER.esch2
-diff --git a/EPOCH-20/sch/Schematic1_2/Protection.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/Protection.esch2
-similarity index 100%
-rename from EPOCH-20/sch/Schematic1_2/Protection.esch2
-rename to EPOCH-20-rev2/sch/Schematic1_2/Protection.esch2
-diff --git a/EPOCH-20/sch/Schematic1_2/SIGNAL.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/SIGNAL.esch2
-similarity index 100%
-rename from EPOCH-20/sch/Schematic1_2/SIGNAL.esch2
-rename to EPOCH-20-rev2/sch/Schematic1_2/SIGNAL.esch2
-diff --git a/EPOCH-20/sch/Schematic1_2/Schematic1_2.evar b/EPOCH-20-rev2/sch/Schematic1_2/Schematic1_2.evar
-similarity index 100%
-rename from EPOCH-20/sch/Schematic1_2/Schematic1_2.evar
-rename to EPOCH-20-rev2/sch/Schematic1_2/Schematic1_2.evar
