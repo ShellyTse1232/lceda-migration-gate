@@ -1,0 +1,1058 @@
+{
+  "generated_at": "2026-12-13T15:30:18+00:00",
+  "entries": [
+    {
+      "case": "case_a",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "前置型号校验失败，迁移结论不成立"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"型号一致性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_a",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "前置型号校验失败，迁移结论不成立"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"型号一致性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "时钟与 CAN 位时序",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"时钟与 CAN 位时序\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "时钟与 CAN 位时序"
+      }
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "runner",
+      "model": null,
+      "predicted_verdict": null,
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": null,
+      "error": "ValueError: 空响应",
+      "raw": null
+    },
+    {
+      "case": "case_c_size",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        },
+        "deciding_stage": "固件体积",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "FAIL",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "固件体积",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"型号一致性\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_c_size",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        },
+        "deciding_stage": "固件体积",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件体积",
+          "actual": "固件体积",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件体积\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件体积"
+      }
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"型号一致性\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_e_real_project",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"型号一致性\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      }
+    },
+    {
+      "case": "case_e_real_project",
+      "vendor": "runner",
+      "model": null,
+      "predicted_verdict": null,
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": null,
+      "error": "ValueError: 空响应",
+      "raw": null
+    },
+    {
+      "case": "case_f_pin_conflict",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "引脚占用与复用",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "引脚占用与复用",
+          "actual": "引脚占用与复用",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"引脚占用与复用\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "引脚占用与复用"
+      }
+    },
+    {
+      "case": "case_f_pin_conflict",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "引脚占用与复用",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "引脚占用与复用",
+          "actual": "引脚占用与复用",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"引脚占用与复用\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "引脚占用与复用"
+      }
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件体积",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"固件体积\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件体积"
+      }
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "runner",
+      "model": null,
+      "predicted_verdict": null,
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": null,
+      "error": "ValueError: 空响应",
+      "raw": null
+    },
+    {
+      "case": "case_h_fw_can_mismatch",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      }
+    },
+    {
+      "case": "case_h_fw_can_mismatch",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      }
+    },
+    {
+      "case": "case_i_board_change",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "旧板→新板变化",
+          "actual": "旧板→新板变化",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"旧板→新板变化\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "旧板→新板变化"
+      }
+    },
+    {
+      "case": "case_i_board_change",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "旧板→新板变化",
+          "actual": "旧板→新板变化",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"旧板→新板变化\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "旧板→新板变化"
+      }
+    },
+    {
+      "case": "case_j_real_rev2",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "旧板→新板变化",
+          "actual": "旧板→新板变化",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"旧板→新板变化\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "旧板→新板变化"
+      }
+    },
+    {
+      "case": "case_j_real_rev2",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "旧板→新板变化",
+          "actual": "旧板→新板变化",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"旧板→新板变化\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "旧板→新板变化"
+      }
+    },
+    {
+      "case": "case_k_real_rev2_declared",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": true,
+          "verdict": "PASS",
+          "reason": "旧板 → 新板的变化均已声明"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "时钟与 CAN 位时序",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"时钟与 CAN 位时序\"}",
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "时钟与 CAN 位时序"
+      }
+    },
+    {
+      "case": "case_k_real_rev2_declared",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": true,
+          "verdict": "PASS",
+          "reason": "旧板 → 新板的变化均已声明"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      }
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      }
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      }
+    },
+    {
+      "case": "case_m_crystal_mismatch",
+      "vendor": "architect",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "板载晶振",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "板载晶振",
+          "actual": "板载晶振",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"板载晶振\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "板载晶振"
+      }
+    },
+    {
+      "case": "case_m_crystal_mismatch",
+      "vendor": "runner",
+      "model": "MiniMax-M4",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "板载晶振",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "板载晶振",
+          "actual": "板载晶振",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"板载晶振\"}",
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "板载晶振"
+      }
+    }
+  ]
+}

@@ -169,7 +169,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录 | `runs/`、[docs/PARALLEL.md](docs/PARALLEL.md) |
+| 12 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录；预测台账 26 次（总判决相符 19、不符 4、未作答 3） | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：三对单变量对账（H→G、J→K、L→G）都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
 
@@ -184,6 +184,22 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 
 `tools/migrate.py` 把它们串起来：确定性判定 → architect 出方案 → runner 调工具核实并汇总 → 四段式报告。
 判决字段永远来自 `gate.py`，模型输出进不了 verdict。
+
+### 7.1 预测台账（模型先猜，门禁裁决）
+
+`tools/predict_ledger.py` 让两个角色看同一份输入（约束、板级事实、固件抽取结果、器件常数、
+ELF 是否存在）与判据规则，先猜**总判决**与**决定它的环节**，再由 `gate.py` 逐项核对：
+
+```powershell
+python tools/predict_ledger.py
+```
+
+当前 13 个案例 × 2 家 = 26 次预测，记录在 `runs/20261213T152721Z-predict-ledger/`：
+总判决相符 19、不符 4、未作答 3、过度自信 0。DeepSeek 关掉思考后 13/13 作答，4 处判错
+（案例 B/K 把「容量未核实」误当成 PENDING；案例 C 的 ELF 对模型不可见）；MiniMax 答对 10 个，
+另外 3 个空响应。**预测不进 verdict**：它只回答「模型会不会在该说不准的时候说不准」。
+题目为什么只有两个字段：把 8 个环节逐项问一遍时，MiniMax-M4 在 3000 / 8192 token 预算下
+只输出思考、没有正文（记录见 [docs/DEVLOG.md](docs/DEVLOG.md) 2026-12-13）。
 
 两种活互不依赖时，还可以让它们**并行**跑：`tools/agent_fanout.py` 按 plan 把子任务分给两个模型，
 各带自己的工具、各自落盘。本机实测同一组任务并行 9.8 s、顺序 17.4 s。用法与产物见

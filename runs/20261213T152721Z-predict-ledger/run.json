@@ -1,0 +1,10 @@
+{
+  "label": "predict-ledger",
+  "created_at": "2026-12-13T15:27:21+00:00",
+  "cwd": "D:\\EDA\\lceda-migration-gate",
+  "python": "3.10.8",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "argv": [
+    "tools/predict_ledger.py"
+  ]
+}

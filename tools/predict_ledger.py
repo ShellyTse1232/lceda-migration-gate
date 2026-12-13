@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""predict_ledger —— 让模型先预测判决，再由门禁裁决。
+
+为什么需要它：三态纪律规定模型不参与判决。那条纪律保护了结论，也让模型在项目里
+只剩「解说」。这个工具给模型一个可打分的位子——看同一份输入，先猜**总判决**与
+**决定它的环节**，再和 `gate.py` 的结果逐项比对。
+
+题目为什么是这两个字段：把 8 个环节逐项都问一遍，长输入上模型的思考会失控
+（MiniMax-M4 在 3000 / 8192 token 预算下都只输出思考、没有正文，见 DEVLOG 2026-12-13）。
+两个字段既保留「它会不会在该说不知道时说不准」的判别力，又让两家都能答完。
+
+三条边界：
+  1. 模型看不到门禁的输出；prompt 里只有输入数据和判据规则。
+  2. 预测永远不进 verdict；本工具只写台账，不改任何案例文件。
+  3. 「未作答」与「答错」分开记；「模型说 PASS、门禁说 FAIL/PENDING」单列为过度自信。
+
+用法：
+    python tools/predict_ledger.py                 # 全部案例 × 两个角色，写 runs/<ts>-predict-ledger/
+    python tools/predict_ledger.py --cases case_g_real_hold,case_m_crystal_mismatch
+    python tools/predict_ledger.py --dry-run       # 只打印 prompt 规模，不调模型
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import fw_pins as fw_mod
+import gate as gate_mod
+import model_router as router_mod
+
+REPO = Path(__file__).resolve().parent.parent
+CASES = REPO / "cases"
+
+STAGES = ("型号一致性", "旧板事实来源", "板载晶振", "旧板→新板变化",
+          "引脚占用与复用", "固件适配性", "时钟与 CAN 位时序", "固件体积")
+
+RULES = """按规则给总判决与「决定它的环节」：
+1 型号一致性：约束 target_mcu_model.part_number 与旧板 mcu.part_number 不一致 → FAIL，其余环节 SKIPPED；一致但 verified 不是 true → PENDING。
+2 旧板事实来源：old_source.kind 与旧板 _provenance.kind 不一致 → FAIL；kind=project 时 enet_sha256 不一致 → FAIL；缺 → PENDING；synthetic → PASS。
+3 板载晶振：板载 MHz 级晶振（crystals，没有则 mcu.hse_hz）与约束 clock_requirements.hse_hz 不一致 → FAIL；多颗或没有记录 → PENDING；约束没写 hse_hz → PENDING。
+4 旧板→新板变化：只在给了新板事实时执行；网络变化的脚没被 pins_mapping 声明 → FAIL；没给新板 → SKIPPED。
+5 引脚占用与复用：目标脚被别的网络占用、或官方引脚数据不支持该信号 → FAIL；脚未连线或缺数据 → PENDING。
+6 固件适配性：固件里信号↔引脚、HSE/PLL/分频、CAN 波特率或采样点与约束不一致 → FAIL；缺固件或抽不到声明 → PENDING。
+7 时钟与 CAN 位时序：按器件上限复算，越界或声明值与复算值矛盾 → FAIL；器件常数未核实 → PENDING。
+8 固件体积：Flash/RAM 超容量 → FAIL；容量未核实 → PENDING；没有 ELF → PENDING。
+总判决：任一 FAIL → FAIL；否则任一 PENDING → PENDING；全 PASS → PASS。
+「决定它的环节」= 导致总判决的那个环节名；总判决 PASS 时写 NONE。
+只输出一个 JSON 对象：{"verdict": "...", "deciding_stage": "..."}。不确定写 UNKNOWN。"""
+
+SCHEMA = {"verdict": "PASS | FAIL | PENDING | UNKNOWN",
+          "deciding_stage": "八个环节名之一，或 NONE（总判决 PASS），或 UNKNOWN"}
+
+
+# ---------------------------------------------------------------- 输入
+
+def case_dirs() -> list[Path]:
+    return sorted(p for p in CASES.iterdir() if (p / "case.json").is_file())
+
+
+def load_case(case_dir: Path) -> dict:
+    spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+
+    def resolve(key):
+        rel = spec.get(key)
+        return (case_dir / rel).resolve() if rel else None
+
+    cpath = resolve("constraints")
+    constraints = json.loads(cpath.read_text(encoding="utf-8")) if cpath and cpath.is_file() else {}
+    old = resolve("old")
+    old_data = json.loads(old.read_text(encoding="utf-8")) if old and old.is_file() else None
+    new = resolve("new")
+    new_data = json.loads(new.read_text(encoding="utf-8")) if new and new.is_file() else None
+    device = resolve("device") or (REPO / "devices" / "stm32f407vgt6.json")
+    return {"dir": case_dir, "id": case_dir.name, "spec": spec, "constraints_path": cpath,
+            "constraints": constraints, "old": old, "old_data": old_data,
+            "new": new, "new_data": new_data, "elf": resolve("elf"),
+            "device_path": device,
+            "device": json.loads(device.read_text(encoding="utf-8")) if device.is_file() else {}}
+
+
+def _compact_board(old_data: dict | None, new_data: dict | None) -> dict:
+    def pins(node):
+        return {p.get("name"): p.get("net") or "" for p in (node or {}).get("board_pins") or []
+                if p.get("name")}
+    old = old_data or {}
+    return {
+        "mcu": old.get("mcu"),
+        "crystals": old.get("crystals"),
+        "provenance": old.get("_provenance"),
+        "board_pins": pins(old),
+        "new_board_pins": pins(new_data) if new_data else None,
+        "new_provenance": (new_data or {}).get("_provenance"),
+    }
+
+
+def _firmware_view(constraints: dict, constraints_path: Path | None) -> dict:
+    rel = (constraints.get("firmware") or {}).get("pins")
+    if not rel:
+        return {"declared": False}
+    path = Path(rel)
+    if not path.is_absolute() and constraints_path is not None:
+        path = (constraints_path.parent / path).resolve()
+    if not path.is_file():
+        return {"declared": True, "error": f"固件文件不存在：{path}"}
+    try:
+        info = fw_mod.extract(path)
+    except Exception as exc:  # 解析失败是缺输入
+        return {"declared": True, "error": f"{type(exc).__name__}: {exc}"}
+    return {"declared": True, "file": path.name, "mcu": info.get("mcu"),
+            "pins": info.get("pins"), "clock": info.get("clock"), "can": info.get("can")}
+
+
+def visible_input(case: dict) -> dict:
+    """模型能看到的全部信息：输入与规则，不含任何门禁输出。"""
+    dev = case["device"]
+    return {
+        "case": {"id": case["id"], "title": case["spec"].get("title"),
+                 "description": case["spec"].get("description")},
+        "constraints": case["constraints"],
+        "board": _compact_board(case["old_data"], case["new_data"]),
+        "firmware": _firmware_view(case["constraints"], case["constraints_path"]),
+        "device": {
+            "name": (dev.get("device") or dev.get("part_number")),
+            "clock": dev.get("clock"),
+            "can": dev.get("can"),
+            "memory": dev.get("memory"),
+            "verified": (dev.get("source") or {}).get("verified"),
+        },
+        "elf": {"present": bool(case["elf"] and case["elf"].is_file()),
+                "note": "ELF 是二进制，模型看不到内容；只告诉你它存在" if case["elf"] else "无 ELF"},
+    }
+
+
+# ---------------------------------------------------------------- 预测
+
+def build_prompt(case: dict) -> tuple[str, str]:
+    visible = visible_input(case)
+    user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
+            "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
+            + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
+    return RULES, user
+
+
+_JSON_RE = re.compile(r"\{.*\}", re.S)
+
+
+def parse_prediction(text: str) -> dict:
+    if not text or not text.strip():
+        raise ValueError("空响应")
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```[a-zA-Z]*\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    m = _JSON_RE.search(cleaned)
+    if not m:
+        raise ValueError("响应里没有 JSON 对象")
+    data = json.loads(m.group(0))
+    if not isinstance(data, dict):
+        raise ValueError("JSON 顶层不是对象")
+    return data
+
+
+# ---------------------------------------------------------------- 门禁视角
+
+def actual_view(case: dict) -> dict:
+    report = gate_mod.run(case["constraints_path"], case["old"], case["elf"],
+                          case["device_path"], case["new"])
+    stages = {s["stage"]: ("SKIPPED" if s.get("skipped") else s["verdict"])
+              for s in report["stages"]}
+    deciding = "NONE"
+    if report["verdict"] in ("FAIL", "PENDING"):
+        for name in STAGES:
+            if stages.get(name) == report["verdict"]:
+                deciding = name
+                break
+    return {"verdict": report["verdict"], "stages": stages, "deciding_stage": deciding,
+            "migration": report.get("migration")}
+
+
+# ---------------------------------------------------------------- 比对
+
+def _norm_verdict(value) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip().upper()
+    if text in ("", "?", "UNKNOWN", "NONE", "NULL"):
+        return None
+    return text
+
+
+def _norm_stage(value) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if text.upper() in ("", "?", "UNKNOWN", "NULL"):
+        return None
+    if text.upper() in ("NONE", "无", "N/A"):
+        return "NONE"
+    for name in STAGES:
+        if text == name:
+            return name
+    return text  # 认不出也保留原文，比对时算不符
+
+
+def classify_verdict(predicted, actual) -> str:
+    p, a = _norm_verdict(predicted), _norm_verdict(actual)
+    if p is None:
+        return "未作答"
+    if p == a:
+        return "相符"
+    if p == "PASS" and a in ("FAIL", "PENDING"):
+        return "过度自信"
+    return "不符"
+
+
+def classify_stage(predicted_stage, actual: dict) -> str:
+    p = _norm_stage(predicted_stage)
+    if p is None:
+        return "未作答"
+    overall = actual["verdict"]
+    if overall == "PASS":
+        # 总判决 PASS 时，「决定它的环节」只能是 NONE。
+        return "相符" if p == "NONE" else "不符"
+    if p == "NONE":
+        return "不符"
+    got = actual["stages"].get(p)
+    if got is None:
+        return "不符"
+    # 多个环节可能同时 FAIL；只要它指的那个环节确实带着总判决，就算相符。
+    return "相符" if got == overall else "不符"
+
+
+def compare(pred: dict, actual: dict) -> dict:
+    return {
+        "verdict": {"predicted": _norm_verdict(pred.get("verdict")),
+                    "actual": actual["verdict"],
+                    "result": classify_verdict(pred.get("verdict"), actual["verdict"])},
+        "stage": {"predicted": _norm_stage(pred.get("deciding_stage")),
+                  "actual": actual["deciding_stage"],
+                  "result": classify_stage(pred.get("deciding_stage"), actual)},
+    }
+
+
+VALID_RESULTS = ("相符", "不符", "未作答", "过度自信")
+
+
+def summarize(entries: list[dict]) -> dict:
+    counts = {k: 0 for k in VALID_RESULTS}
+    stage_counts = {k: 0 for k in VALID_RESULTS}
+    overconfident = []
+    for e in entries:
+        if e.get("error"):
+            counts["未作答"] += 1
+            stage_counts["未作答"] += 1
+            continue
+        c = e["comparison"]
+        counts[c["verdict"]["result"]] += 1
+        stage_counts[c["stage"]["result"]] += 1
+        if c["verdict"]["result"] == "过度自信":
+            overconfident.append({"case": e["case"], "vendor": e["vendor"],
+                                  "predicted": c["verdict"]["predicted"],
+                                  "actual": c["verdict"]["actual"]})
+    return {"total": len(entries) * 2, "verdict": counts, "stage": stage_counts,
+            "overconfident": overconfident}
+
+
+def render(entries: list[dict]) -> str:
+    s = summarize(entries)
+    bt = chr(96)
+    L = ["# 模型预测台账", "",
+         "由 " + bt * 3 + "python tools/predict_ledger.py" + bt * 3 + " 生成，不要手改。", "",
+         "模型只看输入（约束、板级事实、固件抽取结果、器件常数、ELF 是否存在）与判据规则，",
+         "看不到门禁输出；预测不进 verdict，只与门禁逐项比对。", "",
+         f"比对 {s['total']} 项：总判决相符 {s['verdict']['相符']}、不符 {s['verdict']['不符']}、"
+         f"未作答 {s['verdict']['未作答']}、过度自信 {s['verdict']['过度自信']}；"
+         f"决定环节相符 {s['stage']['相符']}、不符 {s['stage']['不符']}、"
+         f"未作答 {s['stage']['未作答']}。", ""]
+
+    by_vendor: dict[str, list[dict]] = {}
+    for e in entries:
+        by_vendor.setdefault(e["vendor"], []).append(e)
+    L += ["## 按厂商", "",
+          "| 厂商 | 模型 | 案例 | 总判决相符 | 总判决不符 | 过度自信 | 未作答 | 决定环节相符 |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for vendor, items in sorted(by_vendor.items()):
+        ok = [e for e in items if e.get("comparison") and e["comparison"]["verdict"]["result"] == "相符"]
+        bad = [e for e in items if e.get("comparison") and e["comparison"]["verdict"]["result"] == "不符"]
+        over = [e for e in items if e.get("comparison") and e["comparison"]["verdict"]["result"] == "过度自信"]
+        none = [e for e in items if e.get("error") or not e.get("comparison")
+                or e["comparison"]["verdict"]["result"] == "未作答"]
+        stage_ok = [e for e in items if e.get("comparison") and e["comparison"]["stage"]["result"] == "相符"]
+        model = items[0].get("model") or vendor
+        L.append(f"| {vendor} | {model} | {len(items)} | {len(ok)} | {len(bad)} | "
+                 f"{len(over)} | {len(none)} | {len(stage_ok)} |")
+    L.append("")
+
+    L += ["## 逐案例", "", "| 案例 | 厂商 | 模型预测 | 门禁判决 | 结论 | 决定环节（预测 / 实际） | 环节结论 |",
+          "| --- | --- | --- | --- | --- | --- | --- |"]
+    for e in entries:
+        if e.get("error"):
+            L.append(f"| {e['case']} | {e['vendor']} | （未作答） | {e['actual']['verdict']} | "
+                     f"未作答 | — / {e['actual']['deciding_stage']} | — |")
+        else:
+            c = e["comparison"]
+            L.append(f"| {e['case']} | {e['vendor']} | {c['verdict']['predicted'] or '（未作答）'} | "
+                     f"{c['verdict']['actual']} | {c['verdict']['result']} | "
+                     f"{c['stage']['predicted'] or '（未作答）'} / {c['stage']['actual']} | "
+                     f"{c['stage']['result']} |")
+    L.append("")
+
+    if s["overconfident"]:
+        L += ["## 过度自信（模型说 PASS，门禁说 FAIL 或 PENDING）", ""]
+        for item in s["overconfident"]:
+            L.append(f"- {item['case']} · {item['vendor']}（门禁 {item['actual']}）")
+        L.append("")
+
+    errors = [e for e in entries if e.get("error")]
+    if errors:
+        L += ["## 未作答的原因", ""]
+        for e in errors:
+            L.append(f"- {e['case']} · {e['vendor']}：{e['error']}")
+        L.append("")
+
+    L += ["## 边界", "",
+          "- 题目是两个字段（总判决、决定它的环节），不是完整的 8 环节：把 8 个环节逐项问一遍时，",
+          "  MiniMax-M4 在 3000 与 8192 token 预算下都只输出思考、没有正文（见 DEVLOG 2026-12-13）。",
+          "- 台账记录「模型对给定输入的预测准确度」，不是模型能力排名；样本是 13 个案例，结论只对这些案例成立。",
+          "- 模型看不到 `tools/` 里的判定代码与门禁输出；预测与本台账都不影响任何判决。", ""]
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------- 执行
+
+def _ask_and_parse(router, role: str, user: str, system: str) -> dict:
+    """调一次模型并解析；空响应或截断时重试一次（只要求 JSON，不要思考过程）。"""
+    extra = {"thinking": {"type": "disabled"}} if role == "architect" else None
+    result = router.ask(role, user, system=system, max_tokens=1200, temperature=0.0,
+                        extra_body=extra)
+    raw = (result.text or "")[:600]
+    try:
+        pred = parse_prediction(result.text)
+    except (ValueError, json.JSONDecodeError):
+        retry_user = (user + "\n\n上次的回复为空或被截断。只输出 JSON 对象本身："
+                             "不要思考过程，不要解释，不要 Markdown 代码块。")
+        result = router.ask(role, retry_user, system=system, max_tokens=1200, temperature=0.0,
+                            extra_body=extra)
+        raw = (result.text or "")[:600]
+        pred = parse_prediction(result.text)
+    return {"model": result.model, "raw": raw, "_pred": pred}
+
+
+def run_ledger(case_paths: list[Path], router, recorder=None) -> tuple[list[dict], str | None]:
+    entries = []
+    for case_dir in case_paths:
+        case = load_case(case_dir)
+        actual = actual_view(case)
+        system, user = build_prompt(case)
+        for role in router_mod.ROLES:
+            print(f"[ledger] {case['id']} / {role}", file=sys.stderr, flush=True)
+            entry = {"case": case["id"], "vendor": role, "model": None,
+                     "predicted_verdict": None, "actual": actual,
+                     "comparison": None, "error": None, "raw": None}
+            try:
+                entry.update(_ask_and_parse(router, role, user, system))
+                pred = entry.pop("_pred")
+                entry["predicted_verdict"] = _norm_verdict(pred.get("verdict"))
+                entry["comparison"] = compare(pred, actual)
+                entry["prediction"] = pred
+            except Exception as exc:  # 单次失败要记下来，不拖垮整轮
+                entry["error"] = f"{type(exc).__name__}: {exc}"
+            entries.append(entry)
+    out_dir = None
+    if recorder is not None:
+        out_dir = recorder.run_dir
+        (out_dir / "ledger.json").write_text(
+            json.dumps({"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                        "entries": entries}, ensure_ascii=False, indent=2, default=str) + "\n",
+            encoding="utf-8", newline="\n")
+        (out_dir / "LEDGER.md").write_text(render(entries), encoding="utf-8", newline="\n")
+    return entries, out_dir
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="模型预测台账：先预测，再与门禁逐项比对")
+    ap.add_argument("--run", default=str(REPO / "runs"), help="记录根目录")
+    ap.add_argument("--cases", default=None, help="只跑这些案例 id，逗号分隔")
+    ap.add_argument("--dry-run", action="store_true", help="只打印 prompt 规模，不调模型")
+    args = ap.parse_args(argv)
+
+    dirs = case_dirs()
+    if args.cases:
+        wanted = {x.strip() for x in args.cases.split(",") if x.strip()}
+        dirs = [d for d in dirs if d.name in wanted]
+        missing = wanted - {d.name for d in dirs}
+        if missing:
+            print(f"没有这些案例：{', '.join(sorted(missing))}", file=sys.stderr)
+            return 2
+
+    if args.dry_run:
+        for case_dir in dirs:
+            system, user = build_prompt(load_case(case_dir))
+            print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
+        return 0
+
+    recorder = router_mod.RunRecorder.create(Path(args.run), label="predict-ledger")
+    router = router_mod.ModelRouter(recorder=recorder)
+    entries, out_dir = run_ledger(dirs, router, recorder)
+    print(render(entries))
+    print(f"记录目录：{out_dir}")
+    failed = [e for e in entries if e.get("error")]
+    return 0 if len(failed) < len(entries) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

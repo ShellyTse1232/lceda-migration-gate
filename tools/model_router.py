@@ -229,8 +229,11 @@ class ModelRouter:
     # ---- 单轮
 
     def ask(self, role: str, prompt: str, *, system: str | None = None,
-            max_tokens: int = 2048, temperature: float = 0.2) -> LlmResult:
+            max_tokens: int = 2048, temperature: float = 0.2,
+            extra_body: dict[str, Any] | None = None) -> LlmResult:
         payload = self._build_ask_payload(role, prompt, system, max_tokens, temperature)
+        if extra_body:
+            payload.update(extra_body)
         result = self._dispatch(role, payload, record_extra={"prompt": prompt, "system": system,
                                                              "prompt_sha256": _sha256([system or "", prompt])})
         text, usage = self._parse_text(result["provider"], result["body"])
