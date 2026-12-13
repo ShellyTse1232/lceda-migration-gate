@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""gate —— 把六道判据串成一条流水线，出一个总判决。
+"""gate —— 把八道判据串成一条流水线，出一个总判决。
 
-判据顺序：型号一致性 → 旧板事实来源 → 引脚占用与复用 → 固件适配性 →
-时钟与 CAN 位时序 → 固件体积。缺输入的一律 PENDING，不允许降级为 PASS。
+判据顺序：型号一致性 → 旧板事实来源 → 板载晶振 → 引脚占用与复用 → 固件适配性 →
+时钟与 CAN 位时序 → 固件体积；给了新板网表时，在「板载晶振」之后插入
+「旧板→新板变化」。缺输入的一律 PENDING，不允许降级为 PASS。
 
 判决规则（唯一的真相来源，别处不许自己下结论）：
     任一项 FAIL     → 总体 FAIL      （证伪优先，一票否决）
@@ -115,6 +116,85 @@ def check_old_source(constraints: dict, old_device: dict | None) -> dict:
 
     return {"verdict": PENDING, "summary": f"未知的来源类型：{kind}",
             "detail": detail, "reasons": ["只认识 synthetic / project"]}
+
+
+# ---------------------------------------------------------------- 板载晶振
+
+#: 晶振值里的频率：25MHz / 8 MHz / 32.768kHz。与 enet_facts.CRYSTAL_RE 同一口径。
+_HZ_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(M|k)Hz", re.I)
+
+
+def _hz_of(value) -> int | None:
+    m = _HZ_RE.search(str(value or ""))
+    if not m:
+        return None
+    number = float(m.group(1))
+    scale = 1_000_000 if m.group(2).upper() == "M" else 1_000
+    return int(round(number * scale))
+
+
+def board_hse(old_device: dict | None) -> dict:
+    """从板级事实里取 HSE 候选：优先 crystals，其次 mcu.hse_hz。
+
+    只认 MHz 级晶振（HSE 的典型范围）；32.768 kHz 的 LSE 不参与。
+    多于一颗 MHz 级晶振时返回 PENDING 的理由——不猜哪颗接在 OSC_IN 上。
+    """
+    found = []
+    for c in (old_device or {}).get("crystals") or []:
+        hz = _hz_of(c.get("value"))
+        if hz and hz >= 1_000_000:
+            found.append({"designator": c.get("designator"), "value": c.get("value"), "hz": hz})
+    if not found:
+        hz = ((old_device or {}).get("mcu") or {}).get("hse_hz")
+        if hz:
+            found.append({"designator": None, "value": f"{int(hz)} Hz", "hz": int(hz)})
+    if not found:
+        return {"hz": None,
+                "reason": "板级事实里没有晶振记录（crystals / mcu.hse_hz 都为空）"}
+
+    unique = {x["hz"] for x in found}
+    if len(unique) > 1:
+        return {"hz": None, "candidates": found,
+                "reason": "板上有 %d 种 MHz 级晶振，无法判定哪颗是 HSE：%s"
+                          % (len(unique),
+                             "、".join(f"{x['designator'] or '?'}={x['hz']}Hz" for x in found))}
+    return {"hz": found[0]["hz"], "candidates": found, "reason": ""}
+
+
+def check_crystal(constraints: dict, old_device: dict | None) -> dict:
+    """板载晶振 vs 约束里的 HSE。
+
+    晶振是网表/BOM 里的物理事实，HSE 是「设计以为板子上的晶振是多少」。
+    两者不符时整套时钟树与所有波特率都建立在错的晶振上，且与手册常数无关：
+    这是两份事实的比对，不需要任何页码证据。
+
+    固件里的 HSE 不在这里比——它与约束的比对在「固件适配性」里；
+    板载与约束一致时，三者一致是传递成立的；约束没写 HSE 时本判据 PENDING，
+    而时钟判据同样 PENDING，不会出现「没人比过却签 PASS」。
+    """
+    board = board_hse(old_device)
+    if board.get("hz") is None:
+        return {"verdict": PENDING, "summary": "板载晶振无法判定", "detail": [],
+                "reasons": [board.get("reason") or "板级事实里没有晶振"]}
+
+    first = board["candidates"][0]
+    label = first.get("designator") or "板载"
+    detail = [f"板载晶振 {label} = {first['value']}（{board['hz']} Hz）"]
+
+    want = (constraints.get("clock_requirements") or {}).get("hse_hz")
+    if want is None:
+        return {"verdict": PENDING, "summary": "约束没有声明 HSE",
+                "detail": detail,
+                "reasons": ["clock_requirements.hse_hz 为空：无法核对板载晶振与设计目标"]}
+
+    if int(want) != board["hz"]:
+        return {"verdict": FAIL, "summary": "约束的 HSE 与板载晶振不符",
+                "detail": detail + [f"约束 HSE = {int(want)} Hz"],
+                "reasons": [f"HSE 约束 {int(want)} Hz ≠ 板载晶振 {board['hz']} Hz："
+                            "整套时钟树与所有波特率都建立在错的晶振上"]}
+
+    return {"verdict": PASS, "summary": "约束的 HSE 与板载晶振一致",
+            "detail": detail + [f"约束 HSE = {int(want)} Hz"], "reasons": []}
 
 
 # ---------------------------------------------------------------- 引脚占用与复用
@@ -540,7 +620,7 @@ def run(constraints_path: Path, old_path: Path | None,
 
     # 前置阻断：型号错配说明数据源还停在旧芯片，后面的计算全是无效分析，直接跳过。
     if stages[-1]["verdict"] == FAIL:
-        skip = ["旧板事实来源"]
+        skip = ["旧板事实来源", "板载晶振"]
         if new_path is not None:
             skip.append("旧板→新板变化")
         skip += ["引脚占用与复用", "固件适配性", "时钟与 CAN 位时序", "固件体积"]
@@ -564,22 +644,25 @@ def run(constraints_path: Path, old_path: Path | None,
     # 2. 旧板事实来源
     stages.append({"stage": "旧板事实来源", **check_old_source(constraints, old_device)})
 
-    # 3. 旧板 → 新板变化（只有给了新板事实才执行）
+    # 3. 板载晶振：板级事实里的晶振 vs 约束里的 HSE
+    stages.append({"stage": "板载晶振", **check_crystal(constraints, old_device)})
+
+    # 4. 旧板 → 新板变化（只有给了新板事实才执行）
     board_change: list[dict] = []
     if new_board is not None:
         change = check_board_change(constraints, old_device, new_board)
         board_change = change.pop("changes", [])
         stages.append({"stage": "旧板→新板变化", **change})
 
-    # 4. 引脚占用与复用：以最新已知的板级事实为准（给了新板就用新板）
+    # 5. 引脚占用与复用：以最新已知的板级事实为准（给了新板就用新板）
     board_facts = (new_board.get("board_pins") or None) if new_board else None
     stages.append({"stage": "引脚占用与复用", **check_pins(constraints, device, board_facts)})
 
-    # 5. 固件适配性
+    # 6. 固件适配性
     stages.append({"stage": "固件适配性",
                    **check_firmware(constraints, constraints_path, device)})
 
-    # 6. 时钟
+    # 7. 时钟
     c = clock_mod.evaluate(constraints, device)
     stages.append({
         "stage": "时钟与 CAN 位时序",
@@ -589,7 +672,7 @@ def run(constraints_path: Path, old_path: Path | None,
         "reasons": c.get("reasons", []),
     })
 
-    # 7. 体积
+    # 8. 体积
     if elf_path and elf_path.is_file():
         s = size_mod.evaluate(elf_path, device, constraints)
         comp = s.get("computed") or {}

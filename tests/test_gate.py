@@ -47,8 +47,9 @@ def constraints(tmp_path, part="STM32F407VGT6", verified=False, extra=None):
     return write(tmp_path, "constraints.json", data)
 
 
-def old_device(tmp_path, part, kind="synthetic", provenance=None):
+def old_device(tmp_path, part, kind="synthetic", provenance=None, crystals=None):
     data = {"mcu": {"part_number": part}, "_provenance": provenance or {"kind": kind}}
+    data["crystals"] = crystals if crystals is not None else [{"designator": "X1", "value": "8MHz"}]
     return write(tmp_path, "old.json", data)
 
 
@@ -140,6 +141,59 @@ def test_source_hash_match_passes(tmp_path):
                               provenance={"kind": "project", "enet_sha256": "abc"}),
                    None, DEVICE_PATH)
     assert stages_of(rep)["旧板事实来源"]["verdict"] == gate.PASS
+
+
+# ------------------------------------------------------------ 板载晶振
+
+def test_crystal_matches_constraint_passes(tmp_path):
+    rep = gate.run(constraints(tmp_path), old_device(tmp_path, "STM32F407VGT6"), None, DEVICE_PATH)
+    stage = stages_of(rep)["板载晶振"]
+    assert stage["verdict"] == gate.PASS
+    assert any("8000000" in d for d in stage["detail"])
+
+
+def test_crystal_mismatch_fails(tmp_path):
+    rep = gate.run(constraints(tmp_path),
+                   old_device(tmp_path, "STM32F407VGT6",
+                              crystals=[{"designator": "X1", "value": "25MHz ±10ppm 12pF"}]),
+                   None, DEVICE_PATH)
+    stage = stages_of(rep)["板载晶振"]
+    assert stage["verdict"] == gate.FAIL
+    assert any("25000000" in r and "8000000" in r for r in stage["reasons"]), stage
+
+
+def test_crystal_missing_is_pending(tmp_path):
+    od = write(tmp_path, "old.json", {"mcu": {"part_number": "STM32F407VGT6"},
+                                      "_provenance": {"kind": "synthetic"}})
+    rep = gate.run(constraints(tmp_path), od, None, DEVICE_PATH)
+    assert stages_of(rep)["板载晶振"]["verdict"] == gate.PENDING
+
+
+def test_crystal_ambiguous_is_pending(tmp_path):
+    rep = gate.run(constraints(tmp_path),
+                   old_device(tmp_path, "STM32F407VGT6",
+                              crystals=[{"designator": "X1", "value": "25MHz"},
+                                        {"designator": "X2", "value": "16MHz"}]),
+                   None, DEVICE_PATH)
+    stage = stages_of(rep)["板载晶振"]
+    assert stage["verdict"] == gate.PENDING
+    assert "无法判定" in stage["summary"]
+
+
+def test_crystal_falls_back_to_mcu_hse(tmp_path):
+    od = write(tmp_path, "old.json", {"mcu": {"part_number": "STM32F407VGT6", "hse_hz": 8000000},
+                                      "_provenance": {"kind": "synthetic"}})
+    rep = gate.run(constraints(tmp_path), od, None, DEVICE_PATH)
+    assert stages_of(rep)["板载晶振"]["verdict"] == gate.PASS
+
+
+def test_crystal_ignores_lse(tmp_path):
+    rep = gate.run(constraints(tmp_path),
+                   old_device(tmp_path, "STM32F407VGT6",
+                              crystals=[{"designator": "X1", "value": "8MHz"},
+                                        {"designator": "X2", "value": "32.768kHz"}]),
+                   None, DEVICE_PATH)
+    assert stages_of(rep)["板载晶振"]["verdict"] == gate.PASS
 
 
 # ------------------------------------------------------------ 引脚占用与复用
@@ -347,6 +401,21 @@ def test_c_firmware_clock_mismatch_fails(tmp_path):
     stage = stages_of(rep)["固件适配性"]
     assert stage["verdict"] == gate.FAIL
     assert any("PLL_M" in r for r in stage["reasons"])
+
+
+def test_c_firmware_hse_define_is_compared(tmp_path):
+    (tmp_path / "fw.c").write_text(
+        '#define HSE_VALUE ((uint32_t)4000000)\n'
+        '#define TARGET_MCU "STM32F407VGT6"\n'
+        'static const pin_cfg_t t[] = { {"CAN1_TX", "PB9", 9} };\n'
+        "RCC_PLLCFGR = (8UL << 0) | (336UL << 6) | (0UL << 16) | (1UL << 22) | (7UL << 24);\n"
+        "cfgr |= (0UL << 4);\ncfgr |= (5UL << 10);\ncfgr |= (4UL << 13);\n",
+        encoding="utf-8")
+    rep = gate.run(fw_constraints(tmp_path), old_device(tmp_path, "STM32F407VGT6"),
+                   None, DEVICE_PATH)
+    stage = stages_of(rep)["固件适配性"]
+    assert stage["verdict"] == gate.FAIL
+    assert any("HSE" in r and "4000000" in r for r in stage["reasons"]), stage
 
 
 # ------------------------------------------------------------ 旧板 → 新板

@@ -3,7 +3,7 @@
 `lceda-migration-gate` · #嘉立创EDA AI生态热身赛
 
 **硬件改版之后，固件还成立吗？** 这个仓库把这个问题变成可以被机器判定的东西：
-读真实立创 EDA 工程里的板级事实，用确定性工具核对型号、来源新鲜度、引脚占用与复用、
+读真实立创 EDA 工程里的板级事实，用确定性工具核对型号、来源新鲜度、板载晶振、引脚占用与复用、
 固件适配（引脚 + 时钟 + CAN）、时钟与 CAN 位时序、固件体积；给了改版后的新板网表，
 再做旧板→新板的网络 diff，检查每处改动是否被约束声明覆盖。输出 PASS / FAIL / PENDING，
 并且**在没有证据时拒绝放行**。
@@ -16,10 +16,10 @@
 python tools/verify.py --skip-models
 ```
 
-| 案例 | A | B | C | D | E | F | G | H | I | J | K |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 判决 | FAIL | PASS | FAIL | PENDING | PENDING | FAIL | PASS | FAIL | FAIL | FAIL | PASS |
-| 场景 | 型号错配 | 全链路 | 体积超限 | 体积放得下 | 真实工程 | 脚被占用 | 真实工程+固件 | 固件 CAN 不一致 | 合成 rev2 | 真实 rev2 未声明 | 真实 rev2 已声明 |
+| 案例 | A | B | C | D | E | F | G | H | I | J | K | M |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 判决 | FAIL | PASS | FAIL | PENDING | PENDING | FAIL | PASS | FAIL | FAIL | FAIL | PASS | FAIL |
+| 场景 | 型号错配 | 全链路 | 体积超限 | 体积放得下 | 真实工程 | 脚被占用 | 真实工程+固件 | 固件 CAN 不一致 | 合成 rev2 | 真实 rev2 未声明 | 真实 rev2 已声明 | 晶振两边一起错 |
 
 ---
 
@@ -34,12 +34,13 @@ python tools/verify.py --skip-models
 `PENDING` 与 `FAIL` 在放行上等价，区别只有归因：FAIL 是证伪，PENDING 是无知。
 **无知不能当作通过**——这是整个仓库的第一条纪律，也是所有设计取舍的来源。
 
-## 2. 七道判据
+## 2. 八道判据
 
 | 判据 | 工具 | 它到底在算什么 |
 | --- | --- | --- |
 | 型号一致性 | `tools/gate.py` | 目标主控与工程实际主控是否同一颗；不一致直接阻断，不再往下算 |
 | 旧板事实来源 | `tools/gate.py` | 声明的工程快照（`enet_sha256`）与 `old_device` 里的是不是同一次；手写件必须显式声明 `synthetic` |
+| 板载晶振 | `tools/gate.py` | 板级事实里的晶振（`crystals` 或 `mcu.hse_hz`）与约束里的 HSE 是否同一颗；多颗 MHz 级晶振或没有记录 → PENDING。两份事实的比对，不需要手册页码 |
 | 旧板 → 新板变化 | `tools/gate.py`（`--new`） | 旧板与新板的网表 diff：变化的引脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`），且新板网络与 `board_net` 一致。不给新板网表时这条不执行，迁移结论恒为 `PENDING` |
 | 引脚占用与复用 | `tools/gate.py` + `tools/pin_check.py` | 目标脚在板级事实里是否已被别的网络占用；这颗片子能不能把它复用成该信号（ST 官方引脚数据）。给了 `--new` 就以新板为准 |
 | 固件适配性 | `tools/gate.py` + `tools/fw_pins.py` | 固件里真的把信号配到了约束声明的那颗脚上吗；固件声明的时钟（HSE / PLL / 总线分频）与 CAN 位时序是否与约束一致（CubeMX `.ioc` 或固件 C 文件） |
@@ -99,7 +100,7 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 数据手册 Table 9（`devices/evidence/STM32F407VGTx.af-map.json`），芯片上限来自手册页码核对。
 三方拼接时每一条都带来源；缺哪一条，对应判据就是 PENDING。
 
-## 5. 七个可运行案例
+## 5. 十二个可运行案例
 
 一条命令跑完并核对预期：
 
@@ -107,21 +108,22 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 python tools/run_cases.py
 ```
 
-结果写进 `cases/ACCEPTANCE.md`。当前十一个案例：
+结果写进 `cases/ACCEPTANCE.md`。当前十二个案例：
 
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
 | A 型号错配拦截 | 板子还停在 STM32F103C8T6，目标却声明为 STM32F407VGT6 | `FAIL` | 第一道判据直接阻断，时钟与体积两段标记「跳过」，不做无效计算 |
-| B 全链路通过 | 换成 STM32F407VGT6，HSE 8MHz（沿用原板晶振），USB 占 PA11/PA12，CAN 改走 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，引脚表与约束一致 | `PASS` | 六道判据全绿：引脚占用/复用、固件适配、168MHz 时钟、500kbps 位时序（85.71%）、体积 448 B；AF 编号与芯片上限都有页码来源 |
+| B 全链路通过 | 换成 STM32F407VGT6，HSE 8MHz（沿用原板晶振），USB 占 PA11/PA12，CAN 改走 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，引脚表与约束一致 | `PASS` | 执行的七道判据全 PASS（未给新板网表，「旧板→新板变化」不执行）：板载晶振 8MHz、引脚占用/复用、固件适配、168MHz 时钟、500kbps 位时序（85.71%）、体积 448 B；AF 编号与芯片上限都有页码来源 |
 | C 固件体积门禁 | Black Magic Probe 官方 native 固件（真实产品产物）放到 Blue Pill 的 64KB Flash 预算上 | `FAIL` | 实测 94,140 B，超出 28,604 B；体积门禁直接拦下，不允许进入烧录 |
 | D 固件放得下 | 同板同预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物 | `PENDING`（体积判据 `PASS`） | 实测 3,216 B，余量 62,320 B——同一个门禁对另一份固件说行，它不能只会说不 |
 | E 真实工程作为旧硬件 | 旧硬件不是手写文件，而是从**真实立创 EDA 工程**导出的网表推导：主控 U5 = `STM32F407VET6TR`（100 脚）、X1 = 25MHz；目标声明同型号但未按手册核实 | `PENDING`（时钟 `PASS`） | 型号一致但无核实来源 → PENDING；时钟按 F407 族常数照算并通过；无 ELF，体积 PENDING |
 | F 真实工程上的引脚占用冲突 | 同一块真板（U5 = STM32F407VET6TR，**PB8 = I2C1_SCL**）+ 上游真实固件（`1.ioc` 里 CAN1_RX 在 PD0）；约束提议把 CAN1_RX 挪到 PB8 | `FAIL` | 引脚判据：PB8 已被 I2C1_SCL 占用；固件判据：固件里 CAN1_RX 在 PD0、PB8 是 I2C1_SCL。这是本仓库第一次在真实工程上抓住「脚被占了」 |
-| G 真实工程 + 真实固件的完整通过 | 同板同固件，CAN1 保持在 PD0/PD1；目标订货码按 DS8626 逐位核实；固件是上游工程经 GCC 移植编译出的真实 ELF | `PASS` | 六道判据全 PASS：引脚、固件、时钟、型号、来源、体积（20,508 B / 512 KB）。这是本仓库第一次在真实工程上给出完整 PASS |
+| G 真实工程 + 真实固件的完整通过 | 同板同固件，CAN1 保持在 PD0/PD1；目标订货码按 DS8626 逐位核实；固件是上游工程经 GCC 移植编译出的真实 ELF | `PASS` | 执行的七道判据全 PASS：型号、来源、板载晶振（X1=25MHz）、引脚、固件、时钟、体积（20,508 B / 512 KB）。这是本仓库第一次在真实工程上给出完整 PASS |
 | H 真实固件的 CAN 配置与约束不一致 | 同一块真板、同一份上游固件（`1.ioc`：**CAN 1 Mbps、BS1/BS2=3TQ、采样点 57.14%**），约束却把 CAN 目标写成 500 kbps | `FAIL` | 固件侧时钟/CAN 入判据后，门禁在真实文件上抓出「约束 500k / 固件 1M / 复算 1M」。旧版只看引脚，会放行 |
-| I 板子改了，约束与固件都没跟上 | 由真实网表派生的 rev2（PA2/PA3 网络对调，**合成件**，`_provenance.kind=synthetic`），约束没有声明这次改动 | `FAIL` | 「旧板→新板变化」：变化的脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`）。这是旧版六道判据看不见的一类。合成件只为隔离验证这条判据自己的牙——它抓的脚不在 `pins_mapping` 里，别的判据都看不见 |
+| I 板子改了，约束与固件都没跟上 | 由真实网表派生的 rev2（PA2/PA3 网络对调，**合成件**，`_provenance.kind=synthetic`），约束没有声明这次改动 | `FAIL` | 「旧板→新板变化」：变化的脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`）。这是旧版判据看不见的一类。合成件只为隔离验证这条判据自己的牙——它抓的脚不在 `pins_mapping` 里，别的判据都看不见 |
 | J 真实 rev2 改了板子，约束没跟上 | **真实改版**：同一工程改 8 行（两路 CAN 收发器对调），客户端重新导出网表；约束的 `pins_mapping` 还是 rev1 的说法 | `FAIL` | 「旧板→新板变化」判 4 个脚的网络变了却没声明；「引脚占用与复用」同时判约束里的 `board_net` 已过期。固件引脚没动，时钟与体积照常 PASS |
-| K 真实 rev2 的变化被声明后放行 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS` | 七道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**这是本仓库第一次在真实改版上给出完整 PASS** |
+| K 真实 rev2 的变化被声明后放行 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS` | 八道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**这是本仓库第一次在真实改版上给出完整 PASS** |
+| M 板载晶振与设计不一致 | 约束与固件一致地按 8 MHz 晶振设计（固件是 `1.ioc` 的两行改动，合成缺陷件），而 EPOCH-20 板上 X1 是 25 MHz | `FAIL` | 「板载晶振」：约束 HSE 8 MHz ≠ 板载 25 MHz。旧版门禁在「两边一起错」时放行；这条判据不需要手册页码，是两份事实的比对。除晶振外其余七道全 PASS |
 
 案例 B 的时钟输出（真实运行结果）：
 
@@ -149,11 +151,12 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_d_fit/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：106 项测试通过，11/11 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
-| 9 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
-| 9 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 10 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录 | `runs/`、[docs/PARALLEL.md](docs/PARALLEL.md) |
-| 11 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，六道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：120 项测试通过，12/12 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
+| 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
+| 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
+| 12 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录 | `runs/`、[docs/PARALLEL.md](docs/PARALLEL.md) |
+| 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 
 ## 7. 双模型分工（DeepSeek + MiniMax）
 
@@ -205,7 +208,7 @@ DSH 侧的模型授权细节（为什么"已经在跑的会话"加不进 MiniMax
 | Python | 必需 | 本仓库在 3.10.8 上实测，其他版本未验证 |
 | pytest | 跑测试时必需 | `python -m pip install pytest`；`tools/` 下的工具只用标准库 |
 | `DEEPSEEK_API_KEY`、`MINIMAX_CN_API_KEY` | 否 | 只有带模型的流程需要（`tools/migrate.py`、`tools/agent_fanout.py`、`verify.py` 的第三段）；不设也能跑完全部确定性判据 |
-| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；十一个案例不需要 |
+| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；十二个案例不需要 |
 | ARM 交叉工具链 | 否 | 只有重新构建案例固件时需要，见 [docs/BUILD.md](docs/BUILD.md) |
 
 ```powershell
@@ -215,7 +218,7 @@ python -m pip install pytest
 python tools/verify.py --skip-models
 ```
 
-最后一条命令依次跑单元测试与十一个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
+最后一条命令依次跑单元测试与十二个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
 预期是否一致；全部一致时退出码为 0。
 
 ### 9.2 验证整个仓库
@@ -272,10 +275,11 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 12. **旧板新鲜度靠 `enet_sha256`。** 手写的旧硬件描述必须显式声明 `old_device._provenance.kind = synthetic`；真实工程必须与 `constraints.old_source.enet_sha256` 对齐，对不上判 FAIL。
 13. **触发器是可选的。** `.githooks/pre-commit`、`.githooks/commit-msg` 与 `run.ps1` 已提供；`core.hooksPath` 需要执行一次 `tools/install_hooks.ps1`（本机已设置）；CI 见 `.github/workflows/verify.yml`。
 14. **案例 G 的 ELF 是 GCC 移植，不是作者 MDK 产物。** 编译清单取自上游 `uvprojx`，startup 与链接脚本换成 GCC 版；没有上板。型号核实的是订货码字符串（DS8626），不是芯片丝印。
-15. **固件侧时钟/CAN 只认能抽到的声明。** 抽不到时钟配置、而约束声明了时钟 → PENDING（不猜）；C 固件不声明 HSE（板级事实），这一项不比。`.ioc` 的派生频率必须能被 HSE/M/N/P 复算出来，否则判「.ioc 自相矛盾」——案例 G 就是这么自证一遍的。
+15. **固件侧时钟/CAN 只认能抽到的声明。** 抽不到时钟配置、而约束声明了时钟 → PENDING（不猜）；C 固件写了 `#define HSE_VALUE` 就比 HSE，没写就不比（提取结果里 `hse_source` 会标注来源）。`.ioc` 的派生频率必须能被 HSE/M/N/P 复算出来，否则判「.ioc 自相矛盾」——案例 G 就是这么自证一遍的。
 16. **固件没声明 CAN 时只作提示。** 没启用 CAN 不等于参数不匹配，报告写明「未比对」，不当作匹配证据。采样点只有约束显式填写 `sample_point_pct` 才判（容差 2.5 个百分点）；87.5% 是 CiA 惯例，不是硬限。
 17. **「旧板→新板变化」需要完整旧板事实。** 没有 `--new` 时迁移结论恒为 PENDING（只校验约束方案）；合成新板（`synthetic`）可用于证伪，报告会标注「结论只对这份合成事实成立」。案例 I 的 rev2 是合成件，保留它是为了隔离验证这条判据；**真实改版见案例 J / K**（同一工程改 8 行后由客户端导出网表，`cases/case_j_real_rev2/rev2.patch` 可重建）。rev2 只改了原理图，PCB 没有同步改线——门禁读的是原理图网表，这一点如实记在 [docs/FORMAT-NOTES.md](docs/FORMAT-NOTES.md) 第十一节。
 18. **中断 / DMA / 外设实例映射不在判据内。** 换主控后 IRQn 与 DMA 通道会变，这一类还没有带页码的数据源；需要按 RM 的表逐条录入，见 `PLAN.local.md` §十五 N4-1。
+19. **板载晶振判据的边界。** 只认 `crystals` 里 MHz 级的值（32.768 kHz 的 LSE 不参与）；多于一颗 MHz 级晶振时 PENDING，不猜哪颗接在 OSC_IN 上；`mcu.hse_hz` 只作手写夹具的退路。
 
 ## 11. 依赖核查结论（实测，不是推断）
 
@@ -292,7 +296,7 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 tools/            确定性工具 + 路由 + 编排 + 并行执行 + 验收 + 立创工程链路
 devices/          器件常数（带来源与 verified 开关）+ ST 官方引脚数据
 hardware/         导入的真实开源硬件工程（含许可证与出处）
-cases/            十一个案例 + 自动生成的验收表
+cases/            十二个案例 + 自动生成的验收表与变异击杀表
 plans/            双模型并行任务计划
 runs/             带模型运行的可复现记录
 examples/         最小 F407 固件源码（案例 B 的产物由它编出）

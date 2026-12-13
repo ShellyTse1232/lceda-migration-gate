@@ -4,6 +4,35 @@
 
 ---
 
+## 2026-12-13 · 板载晶振：变异测试抓到的第一个真窟窿
+
+### 做了什么
+
+- **变异自证（`tools/mutate.py`）。** 15 条已知缺陷注入案例输入，逐条看门禁抓不抓得到。
+  首跑 13/15：存活的两条都指向晶振——`old_device.crystals` 只有 `enet_facts.py` 在产出，
+  `gate.py` / `clock_tree.py` / `fw_pins.py` 都不读它。
+- **新增第八道判据「板载晶振」。** 板级事实里的晶振（`crystals`，退路 `mcu.hse_hz`）与
+  约束里的 HSE 比对；多颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
+  这是两份事实的比对，不需要手册页码。
+- **C 固件的 HSE 也认。** `fw_pins.py` 现在读 `#define HSE_VALUE`（真实固件常写在
+  `stm32f4xx_hal_conf.h`）；`.ioc` 路径不变。
+- **案例 M**：约束与固件一致地按 8 MHz 设计（固件是 `1.ioc` 的两行改动，合成缺陷件），
+  板载 X1 是 25 MHz → 只有「板载晶振」FAIL，其余七道 PASS。
+
+### 拿什么证明
+
+- `python tools/mutate.py`：15/15 击杀，exit 0（修复前 13/15，两条存活记在当时的 `cases/MUTATION.md`）。
+- `python tools/verify.py --skip-models`：120 项测试 + 12 案例，判决与 `case.json` 一致，exit 0。
+- 案例 M 的报告里同时给出「板载晶振 X1 = 25MHz」与「约束 HSE = 8000000 Hz」。
+
+### 还差什么
+
+- 晶振只认 MHz 级值与唯一候选；多晶振板（HSE + 有源时钟）还没有夹具。
+- 真实世界的同类缺陷（BlackPill F411 板载 25 MHz、固件沿用默认 8 MHz）只作为背景引用，
+  没有做成案例——第三方板级事实还没拿到结构化数据。
+
+---
+
 ## 2026-12-12 · 真实 rev2：合成件旁边多了两个真案例
 
 ### 做了什么
@@ -506,4 +535,3 @@ IO 与 Protection 在 `off` 下**逐像素完全一致**。
   和云端原图做叠图比较。`eda.sch_ManufactureData.getPngFile` 存在但签名未取到，
   这次没继续挖。
 - 3/6 文件带 `preferenceConfig` 缺口时，客户端是否在某些操作上仍会拒绝，未测。
-

@@ -2,14 +2,14 @@
 
 由 ```python tools/mutate.py``` 生成，不要手改。
 
-击杀 13/15（86.7%）；漏判 2；语义偏差 0；变异失败 0。
+击杀 15/15（100.0%）；漏判 0；语义偏差 0；变异失败 0。
 
 | # | 变异 | 案例 | 目标环节 | 预期 | 实际 | 结论 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | fw-pin-move | case_h_fw_can_mismatch | 固件适配性 | FAIL | FAIL | 击杀 |
 | 2 | fw-hse-8m | case_h_fw_can_mismatch | 固件适配性 | FAIL | FAIL | 击杀 |
-| 3 | both-hse-8m | case_g_real_hold | 板载晶振 | FAIL | 环节不存在 | 漏判 |
-| 4 | board-crystal-8m | case_g_real_hold | 板载晶振 | FAIL | 环节不存在 | 漏判 |
+| 3 | both-hse-8m | case_g_real_hold | 板载晶振 | FAIL | FAIL | 击杀 |
+| 4 | board-crystal-8m | case_g_real_hold | 板载晶振 | FAIL | FAIL | 击杀 |
 | 5 | fw-can-psc | case_h_fw_can_mismatch | 固件适配性 | FAIL | FAIL | 击杀 |
 | 6 | ioc-sysclk | case_h_fw_can_mismatch | 固件适配性 | FAIL | FAIL | 击杀 |
 | 7 | device-apb1 | case_g_real_hold | 时钟与 CAN 位时序 | FAIL | FAIL | 击杀 |
@@ -41,11 +41,6 @@
 | elf-bigger | 94 KB 的真实固件放进 64 KB 预算 |
 | model-other | 目标型号与工程实际型号不是同一颗 |
 | pin-boot0 | 目标脚 BOOT0 不在官方引脚数据里：缺证据，按纪律应 PENDING |
-
-## 已知漏判（预期击杀却存活或环节不存在）
-
-- **both-hse-8m**（case_g_real_hold，目标环节 板载晶振）：实际 环节不存在，总判决 PASS。约束与固件一致地按 8 MHz 设计，板载晶振是 25 MHz（两边一起错）
-- **board-crystal-8m**（case_g_real_hold，目标环节 板载晶振）：实际 环节不存在，总判决 PASS。板载晶振改成 8 MHz，约束与固件仍按 25 MHz 设计
 
 ## 边界
 

@@ -1,0 +1,20 @@
+{
+  "title": "案例 M：板载晶振与设计不一致（合成缺陷）",
+  "description": "约束与固件一致地按 8 MHz 晶振设计，而真实工程 EPOCH-20 的 X1 是 25 MHz。旧版门禁在「两边一起错」时放行；新增「板载晶振」判据后判 FAIL。固件是两行改动的合成缺陷件，板级事实来自真实网表。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "FAIL",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

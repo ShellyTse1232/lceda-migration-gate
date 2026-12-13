@@ -65,6 +65,10 @@ _HPRE = {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1,
          8: 2, 9: 4, 10: 8, 11: 16, 12: 64, 13: 128, 14: 256, 15: 512}
 _PPRE = {0: 1, 1: 1, 2: 1, 3: 1, 4: 2, 5: 4, 6: 8, 7: 16}
 
+#: C 固件里的 HSE 声明：#define HSE_VALUE ((uint32_t)8000000)
+#: 真实固件常把它写在 stm32f4xx_hal_conf.h 里，而不是 CubeMX 的 .ioc。
+_C_HSE_RE = re.compile(r"#\s*define\s+HSE_VALUE\s+[^\n]*?(\d{5,})")
+
 
 def _unescape(text: str) -> str:
     """CubeMX 的转义：空格写作 `\\ `，冒号写作 `\\:`。"""
@@ -193,9 +197,11 @@ def _clock_from_c(text: str):
     pp = 2 * (((value >> 16) & 0x3) + 1)      # 00->2 01->4 10->6 11->8
     qq = (value >> 24) & 0xF
 
+    m_hse = _C_HSE_RE.search(text)
     clock = {
         "source": "c",
-        "hse_hz": None,                        # 板级事实，C 固件不声明
+        "hse_hz": int(m_hse.group(1)) if m_hse else None,
+        "hse_source": "define HSE_VALUE" if m_hse else None,
         "pll": {"m": mm, "n": nn, "p": pp, "q": qq},
         "sysclk_hz": None, "hclk_hz": None, "pclk1_hz": None, "pclk2_hz": None,
         "vco_in_hz": None, "vco_out_hz": None, "pll48_hz": None,

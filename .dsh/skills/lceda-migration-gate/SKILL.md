@@ -1,6 +1,6 @@
 ---
 name: lceda-migration-gate
-description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改版（换主控、挪引脚、换晶振）之后，想知道固件还成不成立、怎么跑、边界在哪时使用。读立创 EDA 专业版工程（.eprj3）的板级事实，核对固件的引脚/时钟/CAN 声明与旧板→新板变化，用确定性工具出 PASS / FAIL / PENDING；九个案例可复现。
+description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改版（换主控、挪引脚、换晶振）之后，想知道固件还成不成立、怎么跑、边界在哪时使用。读立创 EDA 专业版工程（.eprj3）的板级事实，核对固件的引脚/时钟/CAN 声明、板载晶振与旧板→新板变化，用确定性工具出 PASS / FAIL / PENDING；十二个案例可复现。
 ---
 
 # 立创 EDA 软硬件约束迁移门禁
@@ -8,7 +8,7 @@ description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改�
 ## 这一段在做什么
 
 读真实立创 EDA 工程里的板级事实（引脚↔网络、主控型号、晶振），用确定性工具核对
-型号、来源新鲜度、旧板→新板变化、引脚占用与复用、固件适配（引脚 + 时钟 + CAN）、
+型号、来源新鲜度、板载晶振、旧板→新板变化、引脚占用与复用、固件适配（引脚 + 时钟 + CAN）、
 时钟树与 CAN 位时序、固件体积，输出 PASS / FAIL / PENDING。
 
 三态语义是本项目的纪律：`PENDING` 与 `FAIL` 在放行上等价，**缺证据不得降级为 PASS**。
@@ -46,6 +46,7 @@ tools/epru2eprj3.py  →  客户端 open  →  tools/netlist_check.py export
 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
+- 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
 - 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）。
 - 立创 EDA 读取端**不识别 `up`**（online 模式实测），重建 `.eprj3` 必须用 `--flip-mode off`；

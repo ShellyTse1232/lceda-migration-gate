@@ -87,3 +87,24 @@ def test_parse_c_clock(tmp_path):
     assert info["clock"]["apb1_prescaler"] == 4
     assert info["clock"]["apb2_prescaler"] == 2
     assert info["can"] == {}
+
+
+def test_parse_c_hse_define(tmp_path):
+    """真实固件的 HSE 常写在 stm32f4xx_hal_conf.h，不在 .ioc 里。"""
+    p = tmp_path / "stm32f4xx_hal_conf.h"
+    p.write_text(
+        "#define HSE_VALUE ((uint32_t)8000000)\n"
+        "RCC_PLLCFGR = (8UL << 0) | (336UL << 6) | (0UL << 16) | (1UL << 22) | (7UL << 24);\n",
+        encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["clock"]["hse_hz"] == 8000000
+    assert info["clock"]["hse_source"] == "define HSE_VALUE"
+
+
+def test_parse_c_without_hse_define_leaves_it_none(tmp_path):
+    p = tmp_path / "main.c"
+    p.write_text(
+        "static const pin_cfg_t t[] = { {\"CAN1_TX\", \"PB9\", 9} };\n"
+        "RCC_PLLCFGR = (8UL << 0) | (336UL << 6) | (0UL << 16) | (1UL << 22) | (7UL << 24);\n",
+        encoding="utf-8")
+    assert fw_pins.extract(p)["clock"]["hse_hz"] is None

@@ -8,6 +8,13 @@
     "source": "https://easyeda.com/api/products/C12345/components",
     "device_ref": "devices/stm32f407vgt6.json"
   },
+  "crystals": [
+    {
+      "designator": "X1",
+      "value": "8MHz",
+      "source": "cases/case_b_clock/design.json（Blue Pill 原理图的 X1；HSE 沿用原板晶振）"
+    }
+  ],
   "_provenance": {
     "kind": "synthetic",
     "note": "手写的旧硬件描述（案例夹具），不是 EDA 导出的板级事实。"
