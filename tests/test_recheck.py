@@ -1,0 +1,49 @@
+"""recheck.py 的测试：单变量对账与实际判决变化。"""
+
+import pytest
+
+import recheck
+
+
+def test_h_to_g_changes_only_constraints():
+    before = recheck.load_case("case_h_fw_can_mismatch")
+    after = recheck.load_case("case_g_real_hold")
+    rows = recheck.diff_fingerprints(recheck.fingerprint(before), recheck.fingerprint(after))
+    assert [r["role"] for r in rows if r["changed"]] == ["constraints"]
+
+
+def test_j_to_k_changes_only_constraints():
+    """J 与 K 的旧板 / 新板文件路径不同，内容必须相同——否则不是单变量对账。"""
+    before = recheck.load_case("case_j_real_rev2")
+    after = recheck.load_case("case_k_real_rev2_declared")
+    rows = recheck.diff_fingerprints(recheck.fingerprint(before), recheck.fingerprint(after))
+    assert [r["role"] for r in rows if r["changed"]] == ["constraints"]
+
+
+def test_render_pair_reports_verdict_change():
+    text = recheck.render_pair(recheck.load_case("case_h_fw_can_mismatch"),
+                               recheck.load_case("case_g_real_hold"), "CAN 500k→1M")
+    assert "`FAIL` → `PASS`" in text
+    assert "单变量对账" in text
+    assert "固件适配性" in text
+    assert "FAIL | PASS" in text
+
+
+def test_all_pairs_are_single_variable():
+    for before_id, after_id, _ in recheck.PAIRS:
+        before = recheck.load_case(before_id)
+        after = recheck.load_case(after_id)
+        rows = recheck.diff_fingerprints(recheck.fingerprint(before), recheck.fingerprint(after))
+        assert [r["role"] for r in rows if r["changed"]] == ["constraints"], (before_id, after_id)
+
+
+def test_render_all_has_every_pair():
+    text = recheck.render_all(recheck.PAIRS)
+    for before_id, after_id, _ in recheck.PAIRS:
+        assert f"{before_id} → {after_id}" in text
+    assert text.count("单变量对账") == len(recheck.PAIRS)
+
+
+def test_missing_case_raises():
+    with pytest.raises(FileNotFoundError):
+        recheck.load_case("case_not_here")
