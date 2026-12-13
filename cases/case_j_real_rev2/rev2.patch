@@ -1,0 +1,95 @@
+diff --git a/EPOCH-20/EPOCH-20.eprj3 b/EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+similarity index 99%
+rename from EPOCH-20/EPOCH-20.eprj3
+rename to EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+index 5d97b8e..82d2fd1 100644
+--- a/EPOCH-20/EPOCH-20.eprj3
++++ b/EPOCH-20-rev2/EPOCH-20-rev2.eprj3
+@@ -1,5 +1,5 @@
+ {
+-  "name": "EPOCH-20",
++  "name": "EPOCH-20-rev2",
+   "owner_uuid": "f37f86e1250440018ed23c3b3b22e2af",
+   "creator_uuid": "f37f86e1250440018ed23c3b3b22e2af",
+   "created_at": "2026-12-07 13:11:20",
+diff --git a/EPOCH-20/pcb/PCB1_2.epcb2 b/EPOCH-20-rev2/pcb/PCB1_2.epcb2
+similarity index 100%
+rename from EPOCH-20/pcb/PCB1_2.epcb2
+rename to EPOCH-20-rev2/pcb/PCB1_2.epcb2
+diff --git a/EPOCH-20/sch/Schematic1_2/IO.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/IO.esch2
+similarity index 100%
+rename from EPOCH-20/sch/Schematic1_2/IO.esch2
+rename to EPOCH-20-rev2/sch/Schematic1_2/IO.esch2
+diff --git a/EPOCH-20/sch/Schematic1_2/MCU.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
+similarity index 99%
+rename from EPOCH-20/sch/Schematic1_2/MCU.esch2
+rename to EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
+index 431f769..2f94923 100644
+--- a/EPOCH-20/sch/Schematic1_2/MCU.esch2
++++ b/EPOCH-20-rev2/sch/Schematic1_2/MCU.esch2
+@@ -333,11 +333,11 @@
+ {"type":"ELE_PLACEHOLDER","ticket":331,"id":"placeholder59"}||{"dataType":"ATTR","max":530}|
+ {"type":"ATTR","ticket":332,"id":"e2526"}||{"groupId":"","locked":false,"zIndex":245,"parentId":"e1992","key":"NET","value":"VCC","keyVisible":false,"valueVisible":false,"x":680,"y":-770,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":333,"id":"placeholder60"}||{"dataType":"ATTR","max":14}|
+-{"type":"ATTR","ticket":334,"id":"e2541"}||{"groupId":"","locked":false,"zIndex":332,"parentId":"e2539","key":"NET","value":"CAN_1_TX","keyVisible":false,"valueVisible":true,"x":275,"y":-530,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":"RIGHT_BOTTOM","version":"2.0"}|
++{"type":"ATTR","ticket":334,"id":"e2541"}||{"groupId":"","locked":false,"zIndex":332,"parentId":"e2539","key":"NET","value":"CAN_1_TX","keyVisible":false,"valueVisible":true,"x":55,"y":-310,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":335,"id":"placeholder61"}||{"dataType":"ATTR","max":3}|
+-{"type":"ATTR","ticket":336,"id":"e2545"}||{"groupId":"","locked":false,"zIndex":334,"parentId":"e2543","key":"NET","value":"CAN_1_RX","keyVisible":false,"valueVisible":true,"x":275,"y":-540,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":"RIGHT_BOTTOM","version":"2.0"}|
++{"type":"ATTR","ticket":336,"id":"e2545"}||{"groupId":"","locked":false,"zIndex":334,"parentId":"e2543","key":"NET","value":"CAN_1_RX","keyVisible":false,"valueVisible":true,"x":55,"y":-250,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":337,"id":"placeholder62"}||{"dataType":"ATTR","max":4}|
+-{"type":"ATTR","ticket":338,"id":"e2550"}||{"groupId":"","locked":false,"zIndex":336,"parentId":"e2548","key":"NET","value":"CAN_2_RX","keyVisible":false,"valueVisible":true,"x":55,"y":-250,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
++{"type":"ATTR","ticket":338,"id":"e2550"}||{"groupId":"","locked":false,"zIndex":336,"parentId":"e2548","key":"NET","value":"CAN_2_RX","keyVisible":false,"valueVisible":true,"x":275,"y":-540,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":"RIGHT_BOTTOM","version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":339,"id":"placeholder63"}||{"dataType":"ATTR","max":10}|
+ {"type":"ATTR","ticket":340,"id":"e2561"}||{"groupId":"","locked":false,"zIndex":338,"parentId":"e2559","key":"NET","value":"SPI2_MOSI","keyVisible":false,"valueVisible":true,"x":275,"y":-690,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":"RIGHT_BOTTOM","version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":341,"id":"placeholder64"}||{"dataType":"ATTR","max":3}|
+@@ -379,7 +379,7 @@
+ {"type":"ELE_PLACEHOLDER","ticket":377,"id":"placeholder82"}||{"dataType":"ATTR","max":2}|
+ {"type":"ATTR","ticket":378,"id":"e2647"}||{"groupId":"","locked":false,"zIndex":376,"parentId":"e2646","key":"NET","value":"SPI2_SCK","keyVisible":false,"valueVisible":true,"x":55,"y":-240,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":379,"id":"placeholder83"}||{"dataType":"ATTR","max":1}|
+-{"type":"ATTR","ticket":380,"id":"e2649"}||{"groupId":"","locked":false,"zIndex":378,"parentId":"e2648","key":"NET","value":"CAN_2_TX","keyVisible":false,"valueVisible":true,"x":55,"y":-310,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
++{"type":"ATTR","ticket":380,"id":"e2649"}||{"groupId":"","locked":false,"zIndex":378,"parentId":"e2648","key":"NET","value":"CAN_2_TX","keyVisible":false,"valueVisible":true,"x":275,"y":-530,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":"RIGHT_BOTTOM","version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":381,"id":"placeholder84"}||{"dataType":"ATTR","max":4}|
+ {"type":"ATTR","ticket":382,"id":"e2654"}||{"groupId":"","locked":false,"zIndex":380,"parentId":"e2652","key":"NET","value":"I2C2_SCL","keyVisible":false,"valueVisible":true,"x":55,"y":-270,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"strikeout":null,"underline":null,"italic":null,"fontWeight":null,"align":null,"version":"2.0"}|
+ {"type":"ELE_PLACEHOLDER","ticket":383,"id":"placeholder85"}||{"dataType":"ATTR","max":3}|
+@@ -602,13 +602,13 @@
+ {"type":"LINE","ticket":600,"id":"a05636e3871e68c3"}||{"lineGroup":"e1994","startX":540,"startY":-730,"endX":580,"endY":-730,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":601,"id":"placeholder148"}||{"dataType":"WIRE","max":544}|
+ {"type":"WIRE","ticket":602,"id":"e2539"}||{"groupId":"","locked":false,"zIndex":331}|
+-{"type":"LINE","ticket":603,"id":"cbde50dda304705a"}||{"lineGroup":"e2539","startX":275,"startY":-530,"endX":215,"endY":-530,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
++{"type":"LINE","ticket":603,"id":"cbde50dda304705a"}||{"lineGroup":"e2539","startX":115,"startY":-310,"endX":55,"endY":-310,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":604,"id":"placeholder149"}||{"dataType":"WIRE","max":3}|
+ {"type":"WIRE","ticket":605,"id":"e2543"}||{"groupId":"","locked":false,"zIndex":333}|
+-{"type":"LINE","ticket":606,"id":"a1cc2a0ddf477bff"}||{"lineGroup":"e2543","startX":275,"startY":-540,"endX":215,"endY":-540,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
++{"type":"LINE","ticket":606,"id":"a1cc2a0ddf477bff"}||{"lineGroup":"e2543","startX":115,"startY":-250,"endX":55,"endY":-250,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":607,"id":"placeholder150"}||{"dataType":"WIRE","max":4}|
+ {"type":"WIRE","ticket":608,"id":"e2548"}||{"groupId":"","locked":false,"zIndex":335}|
+-{"type":"LINE","ticket":609,"id":"4a526987b54199b6"}||{"lineGroup":"e2548","startX":115,"startY":-250,"endX":55,"endY":-250,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
++{"type":"LINE","ticket":609,"id":"4a526987b54199b6"}||{"lineGroup":"e2548","startX":275,"startY":-540,"endX":215,"endY":-540,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":610,"id":"placeholder151"}||{"dataType":"WIRE","max":10}|
+ {"type":"WIRE","ticket":611,"id":"e2559"}||{"groupId":"","locked":false,"zIndex":337}|
+ {"type":"LINE","ticket":612,"id":"afe0e0f68a248ffd"}||{"lineGroup":"e2559","startX":275,"startY":-690,"endX":215,"endY":-690,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+@@ -671,7 +671,7 @@
+ {"type":"LINE","ticket":669,"id":"1c3dc84371f04087"}||{"lineGroup":"e2646","startX":115,"startY":-240,"endX":55,"endY":-240,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":670,"id":"placeholder171"}||{"dataType":"WIRE","max":1}|
+ {"type":"WIRE","ticket":671,"id":"e2648"}||{"groupId":"","locked":false,"zIndex":377}|
+-{"type":"LINE","ticket":672,"id":"55017171fa457654"}||{"lineGroup":"e2648","startX":115,"startY":-310,"endX":55,"endY":-310,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
++{"type":"LINE","ticket":672,"id":"55017171fa457654"}||{"lineGroup":"e2648","startX":275,"startY":-530,"endX":215,"endY":-530,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+ {"type":"ELE_PLACEHOLDER","ticket":673,"id":"placeholder172"}||{"dataType":"WIRE","max":3}|
+ {"type":"WIRE","ticket":674,"id":"e2652"}||{"groupId":"","locked":false,"zIndex":379}|
+ {"type":"LINE","ticket":675,"id":"fd977f869e4994cb"}||{"lineGroup":"e2652","startX":55,"startY":-270,"endX":115,"endY":-270,"strokeColor":null,"strokeStyle":null,"fillColor":null,"strokeWidth":null,"fillStyle":null}|
+diff --git a/EPOCH-20/sch/Schematic1_2/POWER.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/POWER.esch2
+similarity index 100%
+rename from EPOCH-20/sch/Schematic1_2/POWER.esch2
+rename to EPOCH-20-rev2/sch/Schematic1_2/POWER.esch2
+diff --git a/EPOCH-20/sch/Schematic1_2/Protection.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/Protection.esch2
+similarity index 100%
+rename from EPOCH-20/sch/Schematic1_2/Protection.esch2
+rename to EPOCH-20-rev2/sch/Schematic1_2/Protection.esch2
+diff --git a/EPOCH-20/sch/Schematic1_2/SIGNAL.esch2 b/EPOCH-20-rev2/sch/Schematic1_2/SIGNAL.esch2
+similarity index 100%
+rename from EPOCH-20/sch/Schematic1_2/SIGNAL.esch2
+rename to EPOCH-20-rev2/sch/Schematic1_2/SIGNAL.esch2
+diff --git a/EPOCH-20/sch/Schematic1_2/Schematic1_2.evar b/EPOCH-20-rev2/sch/Schematic1_2/Schematic1_2.evar
+similarity index 100%
+rename from EPOCH-20/sch/Schematic1_2/Schematic1_2.evar
+rename to EPOCH-20-rev2/sch/Schematic1_2/Schematic1_2.evar

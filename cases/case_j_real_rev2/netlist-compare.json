@@ -1,0 +1,52 @@
+{
+  "components": {
+    "a": 177,
+    "b": 177
+  },
+  "pins": {
+    "a": 713,
+    "b": 713
+  },
+  "nets": {
+    "a": 168,
+    "b": 168
+  },
+  "counts": {
+    "structural": 4,
+    "text": 0,
+    "encoding_artifact": 0
+  },
+  "diffs": [
+    {
+      "kind": "structural",
+      "path": "components.gge117.pinInfoMap.51.net",
+      "a": "CAN_2_RX",
+      "b": "CAN_1_RX",
+      "note": "引脚网络不同"
+    },
+    {
+      "kind": "structural",
+      "path": "components.gge117.pinInfoMap.81.net",
+      "a": "CAN_1_RX",
+      "b": "CAN_2_RX",
+      "note": "引脚网络不同"
+    },
+    {
+      "kind": "structural",
+      "path": "components.gge117.pinInfoMap.82.net",
+      "a": "CAN_1_TX",
+      "b": "CAN_2_TX",
+      "note": "引脚网络不同"
+    },
+    {
+      "kind": "structural",
+      "path": "components.gge117.pinInfoMap.92.net",
+      "a": "CAN_2_TX",
+      "b": "CAN_1_TX",
+      "note": "引脚网络不同"
+    }
+  ],
+  "verdict": "FAIL",
+  "a": "runs\\eprj3\\EPOCH-20\\netlist-local.enet",
+  "b": "runs\\eprj3\\EPOCH-20-rev2\\netlist-rev2.enet"
+}

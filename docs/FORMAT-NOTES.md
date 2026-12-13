@@ -303,4 +303,66 @@ python tools/gate.py --constraints <case>/constraints.json --old old_device.json
 > 而本工程是 **512 KB** 的 VET6。没有 ELF 时体积环节是 PENDING、容量没被用到；
 > 一旦开始量体积，必须先补 `devices/stm32f407vet6.json`，否则余量算错。
 
+## 十一、真实 rev2：改 8 行，由客户端重新导出网表（2026-12-12 实测）
+
+### 改版内容
+
+同一份工程复制成 `EPOCH-20-rev2`，只改 `sch/Schematic1_2/MCU.esch2` 的 **8 行**：
+
+| 记录 | 原 | 改后 |
+| --- | --- | --- |
+| `LINE a1cc2a0ddf477bff`（线 `e2543`，挂 `CAN_1_RX` 标签） | (275,-540)→(215,-540)，接 PD0 | (115,-250)→(55,-250)，接 PB12 |
+| `LINE 4a526987b54199b6`（线 `e2548`，挂 `CAN_2_RX` 标签） | (115,-250)→(55,-250)，接 PB12 | (275,-540)→(215,-540)，接 PD0 |
+| `LINE cbde50dda304705a`（线 `e2539`，挂 `CAN_1_TX` 标签） | (275,-530)→(215,-530)，接 PD1 | (115,-310)→(55,-310)，接 PB6 |
+| `LINE 55017171fa457654`（线 `e2648`，挂 `CAN_2_TX` 标签） | (115,-310)→(55,-310)，接 PB6 | (275,-530)→(215,-530)，接 PD1 |
+| 4 条 `ATTR`（`key=NET`） | 标签的 `x` / `y` / `align` | 跟着线段走 |
+
+网络标签是挂在 WIRE 上的 `ATTR`（`parentId` 指向线），线段换到哪颗脚，标签就把那个网络命名到哪颗脚。
+收发器一侧（SIGNAL 页）不动。结果是**连接关系真的变了**：
+
+| U5 引脚 | rev1 | rev2 |
+| --- | --- | --- |
+| PB12 (51) | `CAN_2_RX` | `CAN_1_RX` |
+| PD0 (81) | `CAN_1_RX` | `CAN_2_RX` |
+| PD1 (82) | `CAN_1_TX` | `CAN_2_TX` |
+| PB6 (92) | `CAN_2_TX` | `CAN_1_TX` |
+
+> ⚠️ **只改网络名不算「板子改了」。** 把两条网络的标签对调名字，各网络的成员集合不变，
+> 门禁的「旧板→新板变化」却会判 4 个脚变了——那是假阳性。必须让线的端点真的换脚。
+
+### 复现
+
+```powershell
+# 1) 从 rev1 重建 rev2（在仓库根目录执行）
+git -c core.autocrlf=false apply --directory=runs/eprj3 cases/case_j_real_rev2/rev2.patch
+
+# 2) 打开工程拿会话（--headless；用完 --destroy）
+& 'D:\lceda-pro\lceda-pro.exe' open --path runs/eprj3/EPOCH-20-rev2/EPOCH-20-rev2.eprj3 --headless | Out-String
+
+# 3) 导出网表
+python tools/netlist_check.py export --session <sid> --out runs/eprj3/EPOCH-20-rev2/netlist-rev2.enet
+
+# 4) 与 rev1 对账（预期 FAIL：结构差异恰好 4 处）
+python tools/netlist_check.py compare runs/eprj3/EPOCH-20/netlist-local.enet runs/eprj3/EPOCH-20-rev2/netlist-rev2.enet --json runs/eprj3/EPOCH-20-rev2/netlist-compare.json
+
+# 5) 网表 → 门禁的新板事实
+python tools/enet_facts.py runs/eprj3/EPOCH-20-rev2/netlist-rev2.enet --provenance project --out cases/case_j_real_rev2/new_board.json
+```
+
+实测对账：`元件 177 / 引脚 713 / 网络 168`，结构差异 4、文本差异 0、编码伪影 0。
+补丁重建结果与工作副本**逐字节相同**（8 个文件）。改动前后 `MCU.esch2` 字节数相同，只有 8 行不同。
+
+### 三个坑
+
+1. **`git apply` 在仓库子目录里会被整份忽略。** 必须从仓库根目录用 `--directory=runs/eprj3`；
+   还要加 `-c core.autocrlf=false`，否则本机全局 `core.autocrlf=true` 会把文件写成 CRLF
+   （`.esch2` 协议要求 LF，见第二节）。
+2. **模式刚切到 half-offline 的头两次新建会话加载不到工程。** 现象：`invoke` 探针里
+   `dmt_Project.getCurrentProjectInfo()` 为空、`getNetlistFile` 报 `no schematic pages`；
+   之后同一个工程再 `open` 就正常（5 页、导出 591,685 字节）。**原因未查清，只记现象。**
+   排除法：同一时刻用未改动的 rev1 副本做对照，能正常加载并导出 → 不是工程文件的问题。
+3. **rev2 只改了原理图，PCB 没有同步。** `pcb/PCB1_2.epcb2` 里 `PAD_NET` 仍是 rev1 的网络，
+   走线也没动；客户端导出的网表按原理图算，门禁读的也是这份。真实改版里 PCB 要跟着改线，
+   这一步本仓库没有做，也不假装做了。
+
 
