@@ -25,7 +25,8 @@
 ### 拿什么证明
 
 - `python tools/run_cases.py`：20/20 与 `case.json` 的预期一致（`cases/ACCEPTANCE.md` 重新生成）。
-- `python tools/verify.py --skip-models`：154 项测试 + 20 案例全过。
+- `python tools/verify.py --skip-models`：156 项测试 + 20 案例全过。
+- 验收表新增「板级事实来源」列（`tools/run_cases.py` 从 `_provenance` 自动判定，不手写）：立创EDA导出 7、立创EDA导出 + rev2 实导 2、立创EDA导出 + 派生新板 1、立创EDA导出（含合成改动）3、无旧板 1、合成夹具 6。
 - 新案例的约束/固件/网表均为可复现输入；合成件（N/P/S/T 与 R 的映射提议）在 `case.json` 里写明。
 
 ### 还差什么

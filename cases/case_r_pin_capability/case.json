@@ -1,6 +1,7 @@
 {
   "title": "案例 R：把 CAN2_RX 挪到 PB9，芯片不支持该复用",
   "description": "在案例 G 的约束上追加 pins_mapping：CAN2_RX → PB9（旧板上 PB9 未连线）；ST 官方引脚数据里 PB9 不支持 CAN2_RX → 引脚占用与复用 FAIL；固件里 CAN2_RX 仍在 PB12 → 固件适配性 FAIL。填上「引脚能力不支持」分支。",
+  "source_note": "立创EDA导出（含合成改动）",
   "constraints": "constraints.json",
   "old": "old_device.json",
   "elf": "../../hardware/epoch20/firmware/epoch_main.elf",

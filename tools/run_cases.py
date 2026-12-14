@@ -62,9 +62,11 @@ def run_one(case_dir: Path) -> dict:
     new = resolve(case_dir, spec.get("new"))
     elf = resolve(case_dir, spec.get("elf"))
     device = resolve(case_dir, spec.get("device") or "../../devices/stm32f407vgt6.json")
+    source = case_source(case_dir, spec)
 
     if constraints is None or not constraints.is_file():
         return {"id": case_dir.name, "title": spec.get("title", case_dir.name),
+                "source": source,
                 "error": f"约束文件不存在：{constraints}", "expect": spec.get("expect", {}),
                 "actual": None, "stages": {}, "match": False}
 
@@ -83,6 +85,7 @@ def run_one(case_dir: Path) -> dict:
         "id": case_dir.name,
         "title": spec.get("title", case_dir.name),
         "description": spec.get("description", ""),
+        "source": source,
         "expect": expect,
         "actual": actual,
         "stages": stages,
@@ -91,16 +94,58 @@ def run_one(case_dir: Path) -> dict:
     }
 
 
+SOURCE_ORDER = ["立创EDA导出", "立创EDA导出 + rev2 实导", "立创EDA导出 + 派生新板",
+                "立创EDA导出（含合成改动）", "无旧板", "合成夹具"]
+
+
+def case_source(case_dir: Path, spec: dict) -> str:
+    """板级事实的来源：从 old_device / new_board 的 _provenance 读，不手写。
+
+    案例可以带 source_note 覆盖（例如在真实事实之上加了合成改动），但默认由文件说话。
+    """
+    if spec.get("source_note"):
+        return spec["source_note"]
+
+    def kind(rel):
+        path = resolve(case_dir, rel)
+        if not path or not path.is_file():
+            return None
+        return (json.loads(path.read_text(encoding="utf-8")).get("_provenance") or {}).get("kind")
+
+    old_kind, new_kind = kind(spec.get("old")), kind(spec.get("new"))
+    if old_kind == "project":
+        if new_kind == "project":
+            return "立创EDA导出 + rev2 实导"
+        if new_kind:
+            return "立创EDA导出 + 派生新板"
+        return "立创EDA导出"
+    if old_kind == "synthetic":
+        return "合成夹具"
+    if old_kind is None:
+        return "无旧板"
+    return f"其他（{old_kind}）"
+
+
 def render_table(results: list[dict]) -> str:
-    L = ["| 案例 | 预期 | 实际 | 逐环节 | 结论 |", "| --- | --- | --- | --- | --- |"]
+    L = ["| 案例 | 板级事实来源 | 预期 | 实际 | 逐环节 | 结论 |",
+         "| --- | --- | --- | --- | --- | --- |"]
     for r in results:
         if r.get("error"):
-            L.append(f"| {r['title']} | - | - | - | 无法运行：{r['error']} |")
+            L.append(f"| {r['title']} | {r.get('source', '-')} | - | - | - | 无法运行：{r['error']} |")
             continue
         stages = "；".join(f"{k}={v}" for k, v in r["stages"].items())
         mark = "一致" if r["match"] else "**不一致**"
-        L.append(f"| {r['title']} | {r['expect'].get('verdict', '-')} | {r['actual']} | {stages} | {mark} |")
+        L.append(f"| {r['title']} | {r.get('source', '-')} | {r['expect'].get('verdict', '-')} | "
+                 f"{r['actual']} | {stages} | {mark} |")
     return chr(10).join(L)
+
+
+def source_summary(results: list[dict]) -> str:
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r.get("source", "未知")] = counts.get(r.get("source", "未知"), 0) + 1
+    ordered = [k for k in SOURCE_ORDER if k in counts] + [k for k in counts if k not in SOURCE_ORDER]
+    return "；".join(f"{k} {counts[k]}" for k in ordered)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -127,6 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.check:
         L = ["# 案例验收表", "",
              "由 " + BT * 3 + "python tools/run_cases.py" + BT * 3 + " 生成，不要手改。", "",
+             "板级事实来源（由 `_provenance` 自动判定，不手写）：" + source_summary(results) + "。", "",
              table, ""]
         if bad:
             L += ["## 未通过的案例", ""]

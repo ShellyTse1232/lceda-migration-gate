@@ -1,6 +1,7 @@
 {
   "title": "案例 T：旧板事实与声明的工程快照不一致",
   "description": "约束 old_source.enet_sha256 指向上一版导出的快照（合成缺陷），与 old_device._provenance 的摘要不同 → 旧板事实来源 FAIL；其余六项按 G 全过。填上「旧板事实来源」判据此前没有 FAIL 案例的空缺。",
+  "source_note": "立创EDA导出（含合成改动）",
   "constraints": "constraints.json",
   "old": "old_device.json",
   "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
