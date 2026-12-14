@@ -3,7 +3,7 @@
   "description": "在案例 B 上把 memory_budget.flash_bytes.capacity 设为真实 ELF 的已用字节 448 B（headroom=0）→ 体积判 PASS。验证边界：恰好等于容量不拦。（不超即过）",
   "constraints": "constraints.json",
   "old": "old_device.json",
-  "elf": "fw.elf",
+  "elf": "../case_b_clock/fw.elf",
   "device": "../../devices/stm32f407vgt6.json",
   "expect": {
     "verdict": "PASS",
