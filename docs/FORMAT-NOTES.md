@@ -374,4 +374,22 @@ python tools/enet_facts.py runs/eprj3/EPOCH-20-rev2/netlist-rev2.enet --provenan
    走线也没动；客户端导出的网表按原理图算，门禁读的也是这份。真实改版里 PCB 要跟着改线，
    这一步本仓库没有做，也不假装做了。
 
+### 复导与快照哈希（2026-12-14 实测）
+
+`tools/lceda_workflow.py` 把 §十 的链路包成一条命令（EPOCH-20 实测：K 约束 → 8 项 PASS，
+J 约束 → 2 项 FAIL，模板 → PENDING）。复导时又踩到三件事：
+
+1. **`--project` 传相对路径会拿不到页面。** 直接 `lceda-pro open --path runs\eprj3\...` 时，
+   客户端按自己的 cwd 解析路径，session 里记的是相对路径，导出恒报 `no schematic pages`；
+   传绝对路径就正常。`lceda_workflow.py` 已自动 `resolve()`。
+2. **工程是异步加载的。** `open` 返回 session 后约 17–20 秒才能导出；之前一直报
+   `no schematic pages`（与上面坑 3 同一现象，不是工程坏了）。workflow 里带重试：
+   每 3 秒一次、最多 12 次。
+3. **原始字节哈希不稳定：只差 `projectId`。** 同一份网表从两个路径打开，导出 591,685 字节、
+   `netlist_check.py compare --strict` 通过（结构 0 / 文本 0），但字节 hash 不同——差异只有
+   `projectId`（由工程位置/名字派生）。快照 id 改由**网表内容哈希**（剔除 `projectId`，
+   `enet_facts.content_sha256`）决定：`netlist-local.enet` → `1445cab71c64be00…`，
+   `netlist-rev2.enet` → `819f792a16d0d9a4…`。旧的原始字节哈希（`e37093a4…` / `66ff64ef…`）
+   已在 26 个文件里全部替换（`old_device.json` / `new_board.json` / `constraints.json`）。
+   案例 T 的「旧快照摘要」故意保持过期，不受影响。
 

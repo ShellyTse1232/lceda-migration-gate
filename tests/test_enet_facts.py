@@ -32,6 +32,13 @@ def test_picks_most_pins():
     assert "引脚数最多" in reason
 
 
+def test_content_hash_ignores_project_id():
+    a = {"version": "2.0.0", "projectId": "aaa", "components": {"u": comp("U5", 10)}}
+    b = dict(a, projectId="bbb")
+    assert ef.content_sha256(a) == ef.content_sha256(b)
+    assert ef.content_sha256(a) != ef.content_sha256({**a, "version": "2.0.1"})
+
+
 def test_tie_prefers_u_designator():
     data = nl({"a": comp("J1", 10), "b": comp("U2", 10)})
     cid, _, _ = ef.pick_mcu(data)

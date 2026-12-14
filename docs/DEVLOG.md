@@ -4,6 +4,44 @@
 
 ---
 
+## 2026-12-14 · lceda_workflow：从 .eprj3 一条命令到判决（附三个复导坑）
+
+### 做了什么
+
+- 新增 `tools/lceda_workflow.py`：`lceda-pro open → netlist_check export → enet_facts → [gate]`，
+  一条命令把真实的立创 EDA 工程变成门禁输入；产物有 `old.enet`、`old_device.json`（含 `board_pins` 全表）、
+  `constraints.template.json`，给了 `--new-project` 时另有 `new.enet` / `new_board.json`。
+  带导出重试、绝对路径解析、按订货码自动匹配 `devices/`。
+- 快照哈希改为**网表内容哈希**（`enet_facts.content_sha256`，剔除 `projectId`）：
+  同一份网表换路径重导，id 不变。26 个文件里的旧原始字节哈希（`e37093a4…` / `66ff64ef…`）
+  更新为内容哈希（`1445cab71c64be00…` / `819f792a16d0d9a4…`）；案例 T 的旧快照摘要故意保持过期。
+- 案例 A 改挂真实工程：旧板 = EPOCH-20 导出（STM32F407VET6TR），目标故意写成同系列 1 MB 的
+  STM32F407VGT6（订货码错配）。来源分布：立创EDA导出 8 + rev2 实导 2 + 派生新板 1 +
+  含合成改动 3 + 无旧板 1 + 合成夹具 5。
+- 测试 +4（`content_sha256`、workflow 3 项）：160 项。
+
+### 实测（2026-12-14，本机真跑）
+
+- EPOCH-20 + rev2 → 案例 K 的约束：**8 项 PASS，退出码 0**；案例 J 的约束：**2 项 FAIL，退出码 1**；
+  未填模板：**PENDING，退出码 2**。
+- 重导的 `old.enet` 与 `netlist-local.enet`：`netlist_check compare --strict` → 177/713/168、
+  结构 0 / 文本 0；字节只差 `projectId`（工程位置派生）。
+- 三个坑：① 相对路径传给客户端 → 拿不到页面（必须绝对路径）；② 工程异步加载，约 17–20 s 后才能导出；
+  ③ `projectId` 让原始字节哈希不稳定 → 快照哈希改内容哈希。已写进 `docs/FORMAT-NOTES.md`。
+
+### 拿什么证明
+
+- 实测产物在 `demo.local/work/live-k`、`live-j`、`tpl`（本地，不入库；`runs/work/` 已加入 `.gitignore`）。
+- `python tools/verify.py --skip-models`：160 项测试 + 20 案例全过（`run_cases` 20/20）。
+- README §9.4 写了完整命令与产物；SKILL.md 的链路块同步成一条命令。
+
+### 还差什么
+
+- 合成夹具仍有 5 个（B/C/D/P/S）：B/C/D 需要第二块真实立创工程（F103 旧板）才能换；P/S 是 B 的派生。
+- 目前只在 EPOCH-20 一块真实工程上跑通；第二块真实工程待用户提供或从立创云端取。
+
+---
+
 ## 2026-12-14 · 门禁案例 13 → 20：补齐八道判据的 FAIL 路径与边界
 
 ### 做了什么

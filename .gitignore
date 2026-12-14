@@ -229,3 +229,6 @@ research/
 
 # 立创 EDA 重建工程与两侧网表（可由 tools/epru2eprj3.py 重建；含第三方工程的派生数据，不入库）
 runs/eprj3/
+
+# lceda_workflow 导出的中间事实（可由 .eprj3 重新导出；体积大，不入库）
+runs/work/

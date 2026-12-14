@@ -34,21 +34,29 @@ python tools/gate.py --constraints cases/case_i_board_change/constraints.json `
                      --device devices/stm32f407vet6.json
 ```
 
-立创 EDA 工程链路（需要本机客户端 `lceda-pro`）：
+立创 EDA 工程链路（需要本机客户端 `lceda-pro`；一条命令）：
 
-```
-tools/epru2eprj3.py  →  客户端 open  →  tools/netlist_check.py export
-                     →  tools/enet_facts.py --provenance project  →  tools/gate.py
+```powershell
+# 打开 .eprj3 → 导出网表 → 板级事实 → （可选）直接判决；自己的工程也可这样跑
+python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] `
+    [--constraints <case>/constraints.json --elf <fw.elf>] --out runs/work/x
 ```
 
-新板事实与旧板同一套生成方式：`enet_facts.py <rev2.enet> --out new_board.json --provenance project`
-（派生/合成件用 `--provenance synthetic`，报告会标注结论只对合成事实成立）。
+内部就是 `epru2eprj3.py → 客户端 open → netlist_check.py export → enet_facts.py → gate.py`；
+只导出事实时去掉 `--constraints`，会多给一份 `constraints.template.json`（`board_pins` 与
+`old_source` 已填）。已导出过 `.enet` 时可用 `--from-enet/--new-enet` 离线跑。
+注意：工程路径由工具解析成绝对路径（相对路径客户端会按自己的 cwd 解析、拿不到页面）；
+导出要等工程异步加载（约 17–20 s），工具带重试。
+
+快照哈希是**网表内容哈希**（`enet_facts.content_sha256`，剔除 `projectId`）：同一份网表
+换路径重导，id 不变；案例 T 的「旧快照」是故意保留的过期摘要。
 
 字段级细节与实测结论见 `docs/FORMAT-NOTES.md`；做成了什么、还差什么见 `docs/DEVLOG.md`。
 
 ## 现在的边界（别当成已完成）
 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
+- 20 个案例里：14 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q 纯导出；J/K 含 rev2 实导；I 新板派生；N/R/T 加合成改动）+ 1 个无旧板（O）+ 5 个纯合成夹具（B/C/D/P/S，`_provenance.kind=synthetic`，只用来隔离判据逻辑）。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复只改临时副本，不改仓库里的案例与真实工程；体积超限、引脚冲突这类进 `human_eco`，不要硬凑「修好了」。

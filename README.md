@@ -63,7 +63,7 @@ python tools/verify.py --skip-models
 
 | 数据 | 来源 | 核实级别 |
 | --- | --- | --- |
-| 板级事实（引脚↔网络、晶振） | **真实立创 EDA 专业版工程**：云端记录流 → `.eprj3` → 客户端导出网表（`tools/epru2eprj3.py` → `netlist_check.py` → `enet_facts.py`）；另保留 KiCad 导入样例 `hardware/easyduino/` | 网表两侧逐字段对账；导入件有源文件 SHA-256 |
+| 板级事实（引脚↔网络、晶振） | **真实立创 EDA 专业版工程**：云端记录流 → `.eprj3` → 客户端导出网表（`tools/epru2eprj3.py` → `netlist_check.py` → `enet_facts.py`）；一条命令走完见 `tools/lceda_workflow.py`（§9.4）。另保留 KiCad 导入样例 `hardware/easyduino/` | 网表两侧逐字段对账；快照哈希 = 网表内容哈希（剔除 `projectId`，重导不变）；导入件有源文件 SHA-256 |
 | 改版后的新板事实（rev2） | 同一工程改 8 行（两路 CAN 收发器对调）后由客户端重新导出网表；`cases/case_j_real_rev2/rev2.patch` 可从 rev1 逐字节重建 | rev1↔rev2 网表对账：177/713/168 不变，结构差异恰好 4 处（PD0/PD1/PB12/PB6），文本差异 0 |
 | 器件身份与容量 | 立创 / EasyEDA 器件库 API，`tools/fetch_device.py` 现拉，带 `source` 与 `fetched_at` | 有 URL 与时间戳 |
 | 容量（Flash/RAM 大小） | 公开器件库记录，带 URL、字段名、拉取时间 | `memory.capacity_verified`，够判体积 |
@@ -122,7 +122,7 @@ python tools/run_cases.py
 
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
-| A 型号错配拦截 | 板子还停在 STM32F103C8T6，目标却声明为 STM32F407VGT6 | `FAIL` | 第一道判据直接阻断，时钟与体积两段标记「跳过」，不做无效计算 |
+| A 型号错配拦截 | 板子实际是 STM32F407VET6TR（512KB，真实工程导出），约束的目标型号却写成 STM32F407VGT6（1MB，同系列不同订货码） | `FAIL` | 第一道判据直接阻断，其余各段标记「跳过」，不做无效计算。订货码逐位不同即错配 |
 | B 全链路通过 | 换成 STM32F407VGT6，HSE 8MHz（沿用原板晶振），USB 占 PA11/PA12，CAN 改走 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，引脚表与约束一致 | `PASS` | 执行的七道判据全 PASS（未给新板网表，「旧板→新板变化」不执行）：板载晶振 8MHz、引脚占用/复用、固件适配、168MHz 时钟、500kbps 位时序（85.71%）、体积 448 B；AF 编号与芯片上限都有页码来源 |
 | C 固件体积门禁 | Black Magic Probe 官方 native 固件（真实产品产物）放到 Blue Pill 的 64KB Flash 预算上 | `FAIL` | 实测 94,140 B，超出 28,604 B；体积门禁直接拦下，不允许进入烧录 |
 | D 固件放得下 | 同板同预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物 | `PENDING`（体积判据 `PASS`） | 实测 3,216 B，余量 62,320 B——同一个门禁对另一份固件说行，它不能只会说不 |
@@ -146,8 +146,8 @@ python tools/run_cases.py
 新增 N–T 之后：**八道判据每一条都有至少一个 FAIL 案例**（型号 A、来源 T、晶振 M、变化 I/J、引脚 F/J/R、固件 H/L/P、时钟 P、体积 C），PENDING 路径也覆盖到「多颗晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状。
 
 **板级事实从哪来（`cases/ACCEPTANCE.md` 的「板级事实来源」列，由 `_provenance` 自动判定）：**
-立创 EDA 导出的 13 个（E/F/G/H/L/M/Q 为纯导出；J/K 含 rev2 实导；I 的新板是派生；N/R/T 在真实事实上加了合成改动）
-+ 无旧板 1 个（O）+ 纯合成夹具 6 个（A/B/C/D/P/S）。**测试本身是纯 Python 门禁，不调用立创 EDA 客户端**；
+立创 EDA 导出的 14 个（A/E/F/G/H/L/M/Q 为纯导出；J/K 含 rev2 实导；I 的新板是派生；N/R/T 在真实事实上加了合成改动）
++ 无旧板 1 个（O）+ 纯合成夹具 5 个（B/C/D/P/S）。**测试本身是纯 Python 门禁，不调用立创 EDA 客户端**；
 客户端只在「把 `.eprj3` 工程导出成网表事实」那一步出现（§3）。合成夹具只用来隔离判据逻辑，
 不代表真实工程。
 
@@ -205,7 +205,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_d_fit/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：156 项测试通过，20/20 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：160 项测试通过，20/20 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
@@ -355,7 +355,38 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 给人看的简版输出加 `--brief`：每个环节一行，只有不通过时才列 1–2 条原因
 （录屏与演示用；判决与退出码不变）。
 
-### 9.4 退出码与编码
+### 9.4 用你自己的立创 EDA 工程（一条命令）
+
+需要本机有 `lceda-pro`（立创 EDA 专业版客户端；实测 v4.1.126）。`tools/lceda_workflow.py`
+把「打开工程 → 导出网表 → 生成板级事实 → 跑门禁」串成一条命令：
+
+```powershell
+# 1) 只导出事实 + 生成约束模板（给自己的工程）
+python tools/lceda_workflow.py --project path\to\MyBoard.eprj3 --out runs\work\MyBoard
+
+# 2) 改版前后直接出判决（EPOCH-20 实测：K 的约束 → PASS，J 的约束 → FAIL）
+python tools/lceda_workflow.py `
+  --project runs\eprj3\EPOCH-20\EPOCH-20.eprj3 `
+  --new-project runs\eprj3\EPOCH-20-rev2\EPOCH-20-rev2.eprj3 `
+  --constraints cases\case_k_real_rev2_declared\constraints.json `
+  --elf hardware\epoch20\firmware\epoch_main.elf `
+  --out runs\work\EPOCH-20-live
+
+# 3) 已经导出过 .enet：离线跑（不开客户端）
+python tools/lceda_workflow.py --from-enet old.enet --new-enet new.enet --out runs\work\x
+```
+
+产物：`old.enet`、`old_device.json`（含 `board_pins` 全表）、`constraints.template.json`；
+给了 `--new-project` 时另有 `new.enet`、`new_board.json`。模板里 `board_pins` 与 `old_source`
+已按导出填好，填 `target_mcu_model / pins_mapping / clock_requirements / firmware` 后再跑。
+
+实测（2026-12-14，EPOCH-20 真实工程）：K 约束 → 8 项 PASS（退出码 0）；J 约束 → 2 项 FAIL（退出码 1）；
+未填模板 → PENDING（退出码 2）。**快照哈希是网表内容哈希（剔除 `projectId`）**，同一份网表重导 id 不变；
+`netlist_check.py compare` 证明新旧导出语义一致（结构 0 / 文本 0）。`--project` 可以是相对路径
+（本工具会解析成绝对路径；直接传给客户端时相对路径会被按客户端 cwd 解析，拿不到页面）。
+导出前要等工程异步加载（实测约 17–20 s），工具内已带重试。
+
+### 9.5 退出码与编码
 
 退出码：`PASS=0 / FAIL=1 / PENDING=2`。Windows 控制台若中文乱码，先 `chcp 65001`。
 

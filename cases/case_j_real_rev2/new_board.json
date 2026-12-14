@@ -2,7 +2,7 @@
   "_comment": "由 tools/enet_facts.py 从真实工程网表生成；只含网表里存在的字段。",
   "_source": {
     "enet": "runs\\eprj3\\EPOCH-20-rev2\\netlist-rev2.enet",
-    "sha256": "66ff64efbefe51e5e386833fd733764fb5fb610e0e7707836b5d7fa2f908b25e"
+    "sha256": "819f792a16d0d9a4a5d5a66ad579ee810386dba3191c9a90a4a75e8338770cc2"
   },
   "_selection": {
     "component_id": "gge117",
@@ -431,7 +431,7 @@
   ],
   "_provenance": {
     "kind": "project",
-    "enet_sha256": "66ff64efbefe51e5e386833fd733764fb5fb610e0e7707836b5d7fa2f908b25e",
+    "enet_sha256": "819f792a16d0d9a4a5d5a66ad579ee810386dba3191c9a90a4a75e8338770cc2",
     "generated_by": "tools/enet_facts.py",
     "note": "网表由客户端导出；工程本体不在仓库内，此处只保留推导结果与摘要。"
   }

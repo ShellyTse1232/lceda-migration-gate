@@ -27,7 +27,7 @@ def test_source_labels_follow_provenance():
     assert source("case_i_board_change") == "立创EDA导出 + 派生新板"
     assert source("case_n_crystal_two") == "立创EDA导出（含合成改动）"
     assert source("case_o_no_old_board") == "无旧板"
-    assert source("case_a") == "合成夹具"
+    assert source("case_a") == "立创EDA导出"          # 2026-12-14 改挂真实板子 + 错订货码
     assert source("case_b_clock") == "合成夹具"
 
 

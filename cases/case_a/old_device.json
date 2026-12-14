@@ -1,15 +1,33 @@
 {
-  "_comment": "改版前的硬件：主控 STM32F103C8T6。身份字段来自公开器件库（立创编号 C8734），可随时用 tools/fetch_device.py 重拉核对。本文件刻意不含引脚网络——那是具体工程设计的数据，不能凭空造。",
-  "mcu": {
-    "part_number": "STM32F103C8T6",
-    "vendor": "STMicroelectronics",
-    "package": "48-pin LQFP",
-    "lcsc": "C8734",
-    "source": "https://easyeda.com/api/products/C8734/components",
-    "device_ref": "devices/stm32f103c8t6.json"
+  "_comment": "由 tools/enet_facts.py 从真实工程网表生成，不是手写。",
+  "_selection": {
+    "component_id": "gge117",
+    "designator": "U5",
+    "pins": 100,
+    "reason": "引脚数最多（100 脚）"
   },
+  "mcu": {
+    "part_number": "STM32F407VET6TR",
+    "designator": "U5",
+    "vendor": "ST(意法半导体)",
+    "package": null,
+    "package_note": "网表只存封装的 uuid，不含封装名；需另查器件库才能填",
+    "lcsc": "C5269943",
+    "pin_count": 100,
+    "source": null,
+    "device_ref": null
+  },
+  "crystals": [
+    {
+      "designator": "X1",
+      "value": "25MHz ±10ppm 12pF"
+    }
+  ],
   "_provenance": {
-    "kind": "synthetic",
-    "note": "手写的旧硬件描述（案例夹具），不是 EDA 导出的板级事实。"
+    "project": "EPOCH-20 主控板（STM32F407VET6，立创 EDA 专业版工程）",
+    "enet_sha256": "1445cab71c64be00714b993d5c7c52f1b27ab6d3a3f0807077c16374c86cb2aa",
+    "generated_by": "tools/enet_facts.py",
+    "note": "网表由客户端 sch_ManufactureData.getNetlistFile('JLCEDA') 导出；工程本体不在仓库内，此处只保留推导结果与摘要。",
+    "kind": "project"
   }
 }

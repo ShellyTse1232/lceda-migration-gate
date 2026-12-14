@@ -11,7 +11,7 @@
 ----
 - 只填网表里**确实存在**的字段，取不到的写 `null`，并说明为什么取不到。
 - 选主控靠**引脚数最多**这条可判定的规则，不靠型号正则；有疑问用 `--designator` 指定。
-- 输出带 `_source`（网表路径 + sha256），便于回溯到具体某次导出。
+- 输出带 `_source`（网表路径 + 内容 sha256：剔除 `projectId`，同一份网表换路径重导 id 不变）。
 
 用法
 ----
@@ -39,6 +39,18 @@ def load(path: Path) -> dict:
     if not isinstance(data, dict) or "components" not in data:
         raise ValueError(f"{path} 不是 JLCEDA 网表：缺少 components")
     return data
+
+
+def content_sha256(nl: dict) -> str:
+    """网表内容哈希（快照 id）。
+
+    `projectId` 由工程位置/名字派生，换个路径或重导一次就会变（实测：同一份网表从两个
+    路径打开，只有 projectId 不同，原始字节哈希不同）。快照 id 应该由「连了什么」决定，
+    所以剔除 projectId 后按稳定 JSON 序列化再哈希。
+    """
+    payload = {k: v for k, v in nl.items() if k != "projectId"}
+    blob = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
 
 
 def pin_count(comp: dict) -> int:
@@ -121,7 +133,7 @@ def facts(path: Path, nl: dict, designator: str | None = None,
         "_comment": "由 tools/enet_facts.py 从真实工程网表生成；只含网表里存在的字段。",
         "_source": {
             "enet": str(path),
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "sha256": content_sha256(nl),
         },
         "_selection": {
             "component_id": cid,
@@ -150,7 +162,8 @@ def facts(path: Path, nl: dict, designator: str | None = None,
             "kind": provenance,
             "enet_sha256": result["_source"]["sha256"],
             "generated_by": "tools/enet_facts.py",
-            "note": "网表由客户端导出；工程本体不在仓库内，此处只保留推导结果与摘要。",
+            "note": "网表由客户端导出；sha256 是网表内容哈希（剔除 projectId），同一份网表重导不因工程路径变化而变。"
+                    "工程本体不在仓库内，此处只保留推导结果与摘要。",
         }
     return result
 
