@@ -13,7 +13,7 @@
 
 用法：
     python tools/recheck.py --before case_h_fw_can_mismatch --after case_g_real_hold
-    python tools/recheck.py --all            # 跑内置三对，写 cases/RECHECK.md
+    python tools/recheck.py --all            # 跑内置五对，写 cases/RECHECK.md
     python tools/recheck.py --all --out /tmp/recheck.md
 """
 
@@ -37,6 +37,8 @@ PAIRS = [
     ("case_h_fw_can_mismatch", "case_g_real_hold", "CAN 目标 500 kbps → 1 Mbps"),
     ("case_j_real_rev2", "case_k_real_rev2_declared", "补 4 处 rev2 网络对调声明"),
     ("case_l_sample_point", "case_g_real_hold", "去掉采样点目标 87.5%"),
+    ("case_y_sample_edge", "case_q_sample_point_ok", "采样点目标 88.5% → 87.5%"),
+    ("case_ac_partial_declare", "case_k_real_rev2_declared", "只声明 2 根 → 补齐 4 根"),
 ]
 
 ROLES = ("constraints", "old", "new", "elf", "firmware", "device")
@@ -175,7 +177,7 @@ def main(argv=None) -> int:
     ap.add_argument("--before", help="改前的案例 id")
     ap.add_argument("--after", help="改后的案例 id")
     ap.add_argument("--label", default="手动指定的一对", help="改动说明")
-    ap.add_argument("--all", action="store_true", help="跑内置三对并写 cases/RECHECK.md")
+    ap.add_argument("--all", action="store_true", help="跑内置五对并写 cases/RECHECK.md")
     ap.add_argument("--out", default=None, help="输出路径；--all 默认 cases/RECHECK.md")
     args = ap.parse_args(argv)
 

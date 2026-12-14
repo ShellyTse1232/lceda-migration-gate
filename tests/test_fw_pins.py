@@ -1,8 +1,12 @@
-"""fw_pins.py 的解析测试：只测提取，不测判决。"""
+"""fw_pins.py 的解析测试：提取为主；缺 CAN 配置的提示路径直接调 gate.check_firmware。"""
 
+import json
 from pathlib import Path
 
 import fw_pins
+import gate
+
+REPO = Path(__file__).resolve().parent.parent
 
 
 def test_parse_ioc_lines(tmp_path):
@@ -108,3 +112,89 @@ def test_parse_c_without_hse_define_leaves_it_none(tmp_path):
         "RCC_PLLCFGR = (8UL << 0) | (336UL << 6) | (0UL << 16) | (1UL << 22) | (7UL << 24);\n",
         encoding="utf-8")
     assert fw_pins.extract(p)["clock"]["hse_hz"] is None
+
+
+# ------------------------------------------------------------ 新边界：采样点 / 180MHz / 缺 CAN 配置
+
+def test_ioc_bs1_5_bs2_1_gives_85_71_and_1m():
+    """案例 Q/Y 的固件 1.ioc：BS1=5 / BS2=1 → 采样点 85.71%、波特率 1 Mbps。"""
+    ioc = REPO / "cases" / "case_q_sample_point_ok" / "fw.ioc"
+    info = fw_pins.extract(ioc)
+    can1 = info["can"]["CAN1"]
+    assert can1 == {"prescaler": 6, "bs1_tq": 5, "bs2_tq": 1,
+                    "sjw_tq": None, "baudrate_bps": 1000000}
+    total_tq = 1 + can1["bs1_tq"] + can1["bs2_tq"]
+    assert total_tq == 7
+    sample = (1 + can1["bs1_tq"]) / total_tq * 100.0
+    assert round(sample, 2) == 85.71
+    pclk1 = info["clock"]["pclk1_hz"]
+    assert pclk1 == 42_000_000
+    actual_baud = pclk1 / (can1["prescaler"] * total_tq)
+    assert actual_baud == 1_000_000.0
+    assert actual_baud == can1["baudrate_bps"]
+    # 同一个 85.71%：目标 87.5% 差 1.79（Q 在容差内），目标 88.5% 差 2.79（Y 刚出容差）
+    assert abs(sample - 87.5) <= 2.5
+    assert abs(sample - 88.5) > 2.5
+
+
+def test_parse_c_clock_168mhz_and_180mhz(tmp_path):
+    """C 固件只写 RCC_PLLCFGR 位段：N=336 → 168MHz，N=360 → 180MHz，由 HSE/M/N/P 推导。"""
+    base = (REPO / "examples" / "f407_minimal" / "main.c").read_text(encoding="utf-8")
+    assert "(336UL << 6)" in base
+    text_168 = "#define HSE_VALUE ((uint32_t)8000000)\n" + base
+    p168 = tmp_path / "main_168.c"
+    p168.write_text(text_168, encoding="utf-8")
+    p180 = tmp_path / "main_180.c"
+    p180.write_text(text_168.replace("(336UL << 6)", "(360UL << 6)"), encoding="utf-8")
+
+    def derived_sysclk(info):
+        ck, pll = info["clock"], info["clock"]["pll"]
+        return ck["hse_hz"] // pll["m"] * pll["n"] // pll["p"]
+
+    i168, i180 = fw_pins.extract(p168), fw_pins.extract(p180)
+    assert i168["clock"]["hse_hz"] == 8_000_000
+    assert i168["clock"]["pll"] == {"m": 8, "n": 336, "p": 2, "q": 7}
+    assert derived_sysclk(i168) == 168_000_000
+    assert i180["clock"]["hse_hz"] == 8_000_000
+    assert i180["clock"]["pll"] == {"m": 8, "n": 360, "p": 2, "q": 7}
+    assert derived_sysclk(i180) == 180_000_000
+    # 180MHz 只改 PLLN：分频系数不变；C 源不声明 SYSCLK，频率必须从位段推导
+    for info in (i168, i180):
+        assert info["clock"]["sysclk_hz"] is None
+        assert (info["clock"]["ahb_prescaler"], info["clock"]["apb1_prescaler"],
+                info["clock"]["apb2_prescaler"]) == (1, 4, 2)
+
+
+def test_missing_can_config_is_hint_not_failure(tmp_path):
+    """固件没有 CAN 配置时，约束里的 CAN 波特率只作提示、不误判 FAIL，提取返回空 can。"""
+    fw = tmp_path / "main.c"
+    fw.write_text(
+        '#define TARGET_MCU "STM32F407VGT6"\n'
+        'static const pin_cfg_t t[] = { {"CAN1_TX", "PB9", 9} };\n'
+        "RCC_PLLCFGR = (8UL << 0) | (336UL << 6) | (0UL << 16) | (1UL << 22) | (7UL << 24);\n"
+        "cfgr |= (0UL << 4);\n"
+        "cfgr |= (5UL << 10);\n"
+        "cfgr |= (4UL << 13);\n",
+        encoding="utf-8")
+    info = fw_pins.extract(fw)
+    assert info["can"] == {}
+
+    constraints = {
+        "target_mcu_model": {"part_number": "STM32F407VGT6", "verified": True},
+        "pins_mapping": [{"signal": "CAN1_TX", "target_pin": "PB9", "board_net": "PB9"}],
+        "board_pins": [{"name": "PB9", "net": "PB9"}],
+        "clock_requirements": {
+            "sysclk_hz": 168000000, "hse_hz": 8000000,
+            "pll": {"source": "HSE", "m": 8, "n": 336, "p": 2, "q": 7},
+            "ahb_prescaler": 1, "apb1_prescaler": 4, "apb2_prescaler": 2,
+            "can_bit_timing": {"baudrate_bps": 500000},
+        },
+        "firmware": {"pins": "main.c"},
+    }
+    cpath = tmp_path / "constraints.json"
+    cpath.write_text(json.dumps(constraints, ensure_ascii=False), encoding="utf-8")
+    device = json.loads((REPO / "devices" / "stm32f407vgt6.json").read_text(encoding="utf-8"))
+    stage = gate.check_firmware(constraints, cpath, device)
+    assert stage["verdict"] == gate.PASS, stage
+    assert any("固件未声明 CAN 配置" in d and "未比对" in d for d in stage["detail"]), stage
+    assert stage["reasons"] == []

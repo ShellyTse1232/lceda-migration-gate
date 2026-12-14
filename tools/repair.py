@@ -187,6 +187,32 @@ def plan_declare_rev2(ctx: FixCtx) -> None:
     save_constraints(ctx)
 
 
+def plan_sample_target(ctx: FixCtx) -> None:
+    """案例 Y：约束把采样点目标写到 88.5%，固件 85.71% 差 2.79 个百分点；改回 87.5%。"""
+    can = (ctx.constraints.get("clock_requirements") or {}).get("can_bit_timing")
+    if not isinstance(can, dict) or can.get("sample_point_pct") is None:
+        raise ValueError(f"{ctx.case_id}：约束里没有 can_bit_timing.sample_point_pct")
+    current = can.get("sample_point_pct")
+    if current != 88.5:
+        raise ValueError(f"{ctx.case_id}：采样点目标写的是 {current!r}，不是预期的 88.5")
+    can["sample_point_pct"] = 87.5
+    save_constraints(ctx)
+
+
+def plan_board_net(ctx: FixCtx) -> None:
+    """案例 U：rev2 的 PD1 实际接 CAN_2_TX，约束却写回旧网络 CAN_1_TX。"""
+    mapping = ctx.constraints.get("pins_mapping") or []
+    hits = [item for item in mapping if item.get("signal") == "CAN1_TX"]
+    if len(hits) != 1:
+        raise ValueError(f"{ctx.case_id}：pins_mapping 里 CAN1_TX 有 {len(hits)} 条（要求恰好 1 条）")
+    item = hits[0]
+    current = (item.get("board_net") or "").strip()
+    if current != "CAN_1_TX":
+        raise ValueError(f"{ctx.case_id}：CAN1_TX.board_net 是 {current!r}，不是预期的 CAN_1_TX")
+    item["board_net"] = "CAN_2_TX"
+    save_constraints(ctx)
+
+
 PLANS: list[Plan] = [
     Plan("fw-can-sample", "case_l_sample_point",
          "真固件采样点 57.14% 低于项目目标 87.5%：把 CAN1 的 BS1/BS2 从 3/3 改成 5/1，"
@@ -198,6 +224,12 @@ PLANS: list[Plan] = [
     Plan("declare-rev2", "case_j_real_rev2",
          "真实 rev2 的两路 CAN 收发器对调：补 CAN2 的两条，改 CAN1 的两条 board_net",
          plan_declare_rev2),
+    Plan("sample-target", "case_y_sample_edge",
+         "约束把采样点目标写成 88.5%，固件 85.71% 差 2.79 个百分点；改回 87.5% 后落入 ±2.5 容差",
+         plan_sample_target),
+    Plan("board-net", "case_u_declared_net_wrong",
+         "rev2 的 PD1 实际接 CAN_2_TX，约束却写回旧网络 CAN_1_TX：把 board_net 改正",
+         plan_board_net),
 ]
 
 #: 明确不自动修的：要改代码或改板，属于设计决定。

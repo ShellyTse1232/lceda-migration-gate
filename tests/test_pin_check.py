@@ -73,3 +73,17 @@ def test_official_data_confirms_blue_pill_can_pins():
     assert pin_check.check(pins, "CAN1_RX", "PB8")["ok"] is True
     assert pin_check.check(pins, "USB_DM", "PA11")["ok"] is True
     assert pin_check.check(pins, "CAN1_TX", "PA11")["ok"] is False
+
+
+def test_official_data_pb9_is_not_can2_rx_and_pb8_is_can1_rx():
+    # 案例 R 的判据依据：PB9 只有 CAN1_TX，不能当 CAN2_RX；CAN2_RX 实际在 PB12/PB5。
+    pins = pin_check.load_pin_data(OFFICIAL)
+    assert "CAN2_RX" not in pins["PB9"]
+    r = pin_check.check(pins, "CAN2_RX", "PB9")
+    assert r["ok"] is False and r["matched"] is None
+    assert "PB9 不支持 CAN2_RX" in r["reason"]
+    assert "CAN1_TX" in r["available"]          # 该脚真正支持的 CAN 功能是 CAN1_TX
+
+    assert "CAN1_RX" in pins["PB8"]
+    assert pin_check.check(pins, "CAN1_RX", "PB8")["ok"] is True
+    assert pin_check.check(pins, "CAN2_RX", "PB12")["ok"] is True

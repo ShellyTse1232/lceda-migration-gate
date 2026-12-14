@@ -10,7 +10,7 @@
 
 | 输入角色 | 是否变化 | 说明 |
 | --- | --- | --- |
-| constraints | 变了 | 0e657a3339fc… → c4081f36429d… |
+| constraints | 变了 | 773683b0bf18… → 1a4df7a7e83d… |
 | old | 没变 | 同一份（路径不同） |
 | elf | 没变 | 同一份 |
 | firmware | 没变 | 同一份 |
@@ -34,7 +34,7 @@
 
 | 输入角色 | 是否变化 | 说明 |
 | --- | --- | --- |
-| constraints | 变了 | 46a7be1192ae… → f14e4f3326bb… |
+| constraints | 变了 | 49372076ace9… → 1cf581129d94… |
 | old | 没变 | 同一份 |
 | new | 没变 | 同一份 |
 | elf | 没变 | 同一份 |
@@ -60,7 +60,7 @@
 
 | 输入角色 | 是否变化 | 说明 |
 | --- | --- | --- |
-| constraints | 变了 | 4cb8ac8e8fea… → c4081f36429d… |
+| constraints | 变了 | ff4f6e5211c3… → 1a4df7a7e83d… |
 | old | 没变 | 同一份（路径不同） |
 | elf | 没变 | 同一份 |
 | firmware | 没变 | 同一份 |
@@ -75,6 +75,55 @@
 | 固件适配性 | FAIL | PASS |
 
 迁移结论（改后）：`PENDING` — 未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论
+
+---
+
+## case_y_sample_edge → case_q_sample_point_ok
+
+改动：采样点目标 88.5% → 87.5%
+
+| 输入角色 | 是否变化 | 说明 |
+| --- | --- | --- |
+| constraints | 变了 | 6a7433eb22a5… → 5f2f85891fe8… |
+| old | 没变 | 同一份（路径不同） |
+| elf | 没变 | 同一份 |
+| firmware | 没变 | 同一份（路径不同） |
+| device | 没变 | 同一份 |
+
+只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。
+
+总判决：`FAIL` → `PASS`
+
+| 环节 | 改前 | 改后 |
+| --- | --- | --- |
+| 固件适配性 | FAIL | PASS |
+
+迁移结论（改后）：`PENDING` — 未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论
+
+---
+
+## case_ac_partial_declare → case_k_real_rev2_declared
+
+改动：只声明 2 根 → 补齐 4 根
+
+| 输入角色 | 是否变化 | 说明 |
+| --- | --- | --- |
+| constraints | 变了 | 635b3cd76c34… → 1cf581129d94… |
+| old | 没变 | 同一份 |
+| new | 没变 | 同一份 |
+| elf | 没变 | 同一份 |
+| firmware | 没变 | 同一份 |
+| device | 没变 | 同一份 |
+
+只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。
+
+总判决：`FAIL` → `PASS`
+
+| 环节 | 改前 | 改后 |
+| --- | --- | --- |
+| 旧板→新板变化 | FAIL | PASS |
+
+迁移结论（改后）：`PASS` — 旧板 → 新板的变化均已声明
 
 ---
 

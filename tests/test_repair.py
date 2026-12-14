@@ -65,7 +65,7 @@ def test_render_lists_repairs_and_human_eco(tmp_path):
     rows = [repair.run_plan(p, tmp_path) for p in repair.PLANS]
     text = repair.render(rows)
     assert "修复复验表" in text
-    assert "自动修复 4/4" in text
+    assert "自动修复 6/6" in text
     assert "human_eco" in text and "case_c_size" in text
     assert "不是把门禁调松" in text
 
@@ -77,3 +77,30 @@ def test_repair_never_writes_the_repo_cases(tmp_path):
     repair.run_plan(plan("fw-can-sample"), tmp_path)
     after = {p.name: p.read_bytes() for p in case_dir.iterdir() if p.is_file()}
     assert before == after
+
+
+def test_new_repairs_reach_pass_with_field_diffs(tmp_path):
+    """P2 新增两份：sample-target（Y 改回采样点目标）、board-net（U 改正声明里的网络名）。"""
+    ids = {p.id for p in repair.PLANS}
+    assert len(repair.PLANS) == 6
+    assert {"sample-target", "board-net"} <= ids
+    assert {"fw-can-sample", "fw-can-baud", "fw-hse-25m", "declare-rev2"} <= ids
+
+    sample = repair.run_plan(plan("sample-target"), tmp_path)
+    assert sample["error"] is None, sample
+    assert (sample["before"], sample["after"]) == ("FAIL", "PASS")
+    assert sample["touched"] == ["constraints.json"]
+    assert any("sample_point_pct" in x and "87.5" in x
+               for x in sample["constraints_changes"])
+    assert any(s["stage"] == "固件适配性" and (s["before"], s["after"]) == ("FAIL", "PASS")
+               for s in sample["stages"])
+
+    board = repair.run_plan(plan("board-net"), tmp_path)
+    assert board["error"] is None, board
+    assert (board["before"], board["after"]) == ("FAIL", "PASS")
+    assert board["touched"] == ["constraints.json"]
+    assert any("board_net" in x and "CAN_2_TX" in x
+               for x in board["constraints_changes"])
+    stages = {s["stage"]: (s["before"], s["after"]) for s in board["stages"]}
+    assert stages["旧板→新板变化"] == ("FAIL", "PASS")
+    assert stages["引脚占用与复用"] == ("FAIL", "PASS")

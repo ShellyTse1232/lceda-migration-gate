@@ -2,7 +2,7 @@
 
 由 ```python tools/mutate.py``` 生成，不要手改。
 
-击杀 15/15（100.0%）；漏判 0；语义偏差 0；变异失败 0。
+击杀 20/20（100.0%）；漏判 0；语义偏差 0；变异失败 0。
 
 | # | 变异 | 案例 | 目标环节 | 预期 | 实际 | 结论 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -21,6 +21,11 @@
 | 13 | elf-bigger | case_d_fit | 固件体积 | FAIL | FAIL | 击杀 |
 | 14 | model-other | case_g_real_hold | 型号一致性 | FAIL | FAIL | 击杀 |
 | 15 | pin-boot0 | case_g_real_hold | 引脚占用与复用 | PENDING | PENDING | 击杀 |
+| 16 | new-source-sha | case_k_real_rev2_declared | 旧板→新板变化 | FAIL | FAIL | 击杀 |
+| 17 | crystal-two | case_g_real_hold | 板载晶振 | PENDING | PENDING | 击杀 |
+| 18 | ram-over | case_b_clock | 固件体积 | FAIL | FAIL | 击杀 |
+| 19 | old-kind | case_g_real_hold | 旧板事实来源 | FAIL | FAIL | 击杀 |
+| 20 | sample-edge | case_q_sample_point_ok | 固件适配性 | FAIL | FAIL | 击杀 |
 
 ## 每条变异在证明什么
 
@@ -41,9 +46,14 @@
 | elf-bigger | 94 KB 的真实固件放进 64 KB 预算 |
 | model-other | 目标型号与工程实际型号不是同一颗 |
 | pin-boot0 | 目标脚 BOOT0 不在官方引脚数据里：缺证据，按纪律应 PENDING |
+| new-source-sha | 约束里的新板快照摘要换回旧板摘要：新板事实与声明不是同一次导出 |
+| crystal-two | 板上多了一颗 8 MHz 晶振：两颗 MHz 级晶振，无法判定哪颗是 HSE |
+| ram-over | RAM 预算只有 2048 B，真实 ELF 实占 3072 B，超出预算 |
+| old-kind | 约束按 synthetic 引用旧板，old_device 的来源实际是 project（类型不一致） |
+| sample-edge | 采样点目标挪到 88.5%：固件 85.71% 差 2.79 个百分点，超出 ±2.5 容差 |
 
 ## 边界
 
 - 变异只改案例输入，不改 `tools/` 的代码；门禁的判定函数保持原样。
-- 击杀率不是覆盖率：目录里只有 15 条，新增判据时应同步加变异。
+- 击杀率不是覆盖率：目录里只有 20 条，新增判据时应同步加变异。
 - 等价变异会虚高击杀率；每条变异都写清「为什么这是缺陷」，可逐条复核。

@@ -215,6 +215,14 @@ def evaluate(elf_path: Path | None, device: dict, constraints: dict | None = Non
     m["ram"]["capacity_bytes"] = ram_cap
     m["ram"]["headroom_bytes"] = (ram_cap - m["ram"]["used_bytes"]) if ram_cap is not None else None
 
+    # 与 Flash 对称：约束里若填了 RAM 预算，以它作为本 case 的 RAM 总容量上限。
+    # 不填则沿用器件表（分区合计或 ram_total）；分区明细仍按器件表展示，这里只覆盖总预算。
+    ram_budget = ((constraints or {}).get("memory_budget") or {}).get("ram_bytes") or {}
+    if ram_budget.get("capacity") is not None:
+        ram_cap = int(ram_budget["capacity"])
+        m["ram"]["capacity_bytes"] = ram_cap
+        m["ram"]["headroom_bytes"] = ram_cap - m["ram"]["used_bytes"]
+
     report["computed"] = {
         "elf": str(elf_path),
         "machine": hex(elf["e_machine"]),

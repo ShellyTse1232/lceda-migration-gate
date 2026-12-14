@@ -1,0 +1,20 @@
+{
+  "title": "案例 Y：采样点刚出容差",
+  "description": "在案例 Q 的真板 + 真固件（fw.ioc：BS1/BS2=5/1，采样点 85.71%）上，只把约束的采样点目标从 87.5% 改成 88.5%±2.5：85.71% 与 88.5% 相差 2.79 个百分点，刚出容差 → 「固件适配性」FAIL；其余六项按 G/Q 全过。与 Q（容差内 PASS）构成正负边界。板级事实为真实导出，固件由 Q 派生：old_device.json 与 fw.ioc 均与 Q 逐字节相同（constraints 里 firmware.pins=fw.ioc），保证复验 Y→Q 只有 constraints 变。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

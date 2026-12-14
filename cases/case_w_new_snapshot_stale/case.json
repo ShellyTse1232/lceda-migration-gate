@@ -1,0 +1,23 @@
+{
+  "title": "案例 W：新板快照过期",
+  "description": "与案例 K 同一份 rev2 事实（old / new 直接引用案例 J 的文件）与同一组声明，唯一区别：约束 new_source.enet_sha256 写回旧板摘要（1445cab…），与 new_board._provenance 的 rev2 摘要（819f79…）不一致。变化本身都已声明，但引用的新板快照对不上 → 「旧板→新板变化」FAIL（sha256 不同：新板事实可能过期，或导出的是另一版工程）；其余七项按 K 全过。填上 new_source 校验分支（T 是旧板来源 sha 不一致）。",
+  "source_note": "立创EDA导出（含合成改动）",
+  "constraints": "constraints.json",
+  "old": "../case_j_real_rev2/old_device.json",
+  "new": "../case_j_real_rev2/new_board.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "旧板→新板变化": "FAIL",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

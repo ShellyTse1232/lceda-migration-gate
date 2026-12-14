@@ -4,6 +4,7 @@
 真实导出用 `python tools/netlist_check.py export --session <sid> --out x.enet`。
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -111,3 +112,20 @@ def test_nets_counted():
     b = make_netlist({"u1": comp("U1", {"1": "VCC", "2": "GND"})})
     nc.compare(a, b)
     assert nc.nets_of(a) == {"VCC", "GND"}
+
+
+def test_cli_compare_strict_passes_when_only_project_id_differs(tmp_path, capsys):
+    # 回归：真实导出换路径/重导只会改 projectId；CLI 的 --strict 必须仍判 PASS。
+    a = make_netlist({"u1": comp("U1", {"1": "VCC", "2": "GND"})}, project_id="proj-a")
+    b = make_netlist({"u1": comp("U1", {"1": "VCC", "2": "GND"})}, project_id="proj-b")
+    pa, pb = tmp_path / "a.enet", tmp_path / "b.enet"
+    pa.write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    pb.write_text(json.dumps(b, ensure_ascii=False), encoding="utf-8")
+    report_path = tmp_path / "report.json"
+
+    assert nc.main(["compare", str(pa), str(pb), "--strict", "--json", str(report_path)]) == 0
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["verdict"] == "PASS"
+    assert report["counts"] == {"structural": 0, "text": 0, "encoding_artifact": 0}
+    assert report["diffs"] == []
+    assert "结论：PASS" in capsys.readouterr().out

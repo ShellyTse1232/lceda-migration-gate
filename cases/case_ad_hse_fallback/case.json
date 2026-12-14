@@ -1,0 +1,21 @@
+{
+  "title": "案例 AD：mcu.hse_hz 退路",
+  "description": "与案例 G 同一块真板、同一份真固件与同一份约束，唯一区别：old_device 去掉 crystals，改为在 mcu.hse_hz 写 25000000 作为 HSE 退路。板载晶振走 hse_hz 退路取到 25MHz，与约束 HSE 一致 → 「板载晶振」PASS；已执行的七项按 G 全过（全 PASS）。填上 SKILL 提过但此前没有案例的晶振 fallback 分支（Z 是「只剩 RTC 晶振且无退路 → PENDING」）。",
+  "source_note": "立创EDA导出（含合成改动）",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

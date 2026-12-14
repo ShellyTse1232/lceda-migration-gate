@@ -1,0 +1,21 @@
+{
+  "title": "案例 X：RAM 超限",
+  "description": "与案例 B 同一块合成板、同一份固件与 ELF（ELF 引用案例 B 的 fw.elf），唯一区别：memory_budget.ram_bytes.capacity 设为 2048 B，而真实 ELF 的 RAM 实占 3072 B → 「固件体积」FAIL（RAM 超限 3072 > 2048，超 1024 B）；其余六项按 B 全过。C/S/AB 只测 Flash，本案例补上 RAM 分支。",
+  "source_note": "合成夹具",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "FAIL"
+    }
+  }
+}

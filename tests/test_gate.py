@@ -507,3 +507,217 @@ def test_brief_render_is_one_line_per_stage(tmp_path):
     # 全量模式仍然有 detail
     full = gate.render(rep, brief=False)
     assert "输入：" in full
+
+
+# ------------------------------------------------------------ 新板来源与迁移声明
+
+def test_new_source_snapshot_mismatch_fails(tmp_path):
+    """W 的单元形态：新板是 project 快照，约束引用的 sha256 是旧值 → 变化 FAIL。"""
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": ""})
+    new = write(tmp_path, "new.json", {
+        "_provenance": {"kind": "project", "enet_sha256": "b" * 64},
+        "board_pins": [{"name": "PA2", "net": "USART2_TX"}, {"name": "PA3", "net": ""}],
+    })
+    c = constraints(tmp_path, extra={
+        "pins_mapping": [],
+        "new_source": {"kind": "project", "enet_sha256": "a" * 64},
+    })
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["旧板→新板变化"]
+    assert stage["verdict"] == gate.FAIL
+    assert "快照不一致" in stage["summary"]
+    assert any("sha256" in r for r in stage["reasons"]), stage
+    assert rep["board_change"] == []
+    assert rep["verdict"] == gate.FAIL
+    assert rep["migration"]["verdict"] == gate.FAIL
+
+
+def test_new_source_kind_mismatch_fails(tmp_path):
+    """AA 的单元形态：新板实际是 synthetic，约束却按 project 引用 → 来源类型 FAIL。"""
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": ""})
+    new = new_board(tmp_path, {"PA2": "USART2_TX", "PA3": ""})   # kind="synthetic"
+    c = constraints(tmp_path, extra={
+        "pins_mapping": [],
+        "new_source": {"kind": "project", "enet_sha256": "a" * 64},
+    })
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["旧板→新板变化"]
+    assert stage["verdict"] == gate.FAIL
+    assert "类型与声明不一致" in stage["summary"]
+    assert any("project" in r and "synthetic" in r for r in stage["reasons"]), stage
+    assert rep["verdict"] == gate.FAIL
+    assert rep["migration"]["verdict"] == gate.FAIL
+
+
+def test_unknown_new_source_kind_is_pending(tmp_path):
+    """新板来源类型不在 project / synthetic 之内：不猜，PENDING。"""
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": ""})
+    new = new_board(tmp_path, {"PA2": "USART2_TX", "PA3": ""}, kind="mystery")
+    rep = gate.run(constraints(tmp_path), old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["旧板→新板变化"]
+    assert stage["verdict"] == gate.PENDING
+    assert "未知的新板来源类型" in stage["summary"]
+    assert any("只认识 project / synthetic" in r for r in stage["reasons"]), stage
+    assert rep["verdict"] == gate.PENDING
+
+
+def test_unknown_old_source_kind_is_pending(tmp_path):
+    """旧板来源类型不在 synthetic / project 之内：不猜，PENDING。"""
+    c = constraints(tmp_path, extra={"old_source": {"kind": "mystery"}})
+    od = old_device(tmp_path, "STM32F407VGT6", kind="mystery")
+    rep = gate.run(c, od, None, DEVICE_PATH)
+    stage = stages_of(rep)["旧板事实来源"]
+    assert stage["verdict"] == gate.PENDING
+    assert "未知的来源类型" in stage["summary"]
+    assert any("只认识 synthetic / project" in r for r in stage["reasons"]), stage
+    assert rep["verdict"] == gate.PENDING
+
+
+def test_previous_pin_declares_only_its_old_pin(tmp_path):
+    """previous_pin 让「只出现在旧板侧」的变化算已声明；它不能替别的脚背书。"""
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": "USART2_TX"})
+    # PA3 新旧都接 USART2_TX（没变）；唯一变化是旧脚 PA2 断开，只写在 previous_pin 里。
+    new = new_board(tmp_path, {"PA2": "", "PA3": "USART2_TX"})
+    c = constraints(tmp_path, extra={
+        "pins_mapping": [{"signal": "USART2_TX", "target_pin": "PA3",
+                          "previous_pin": "PA2", "board_net": "USART2_TX"}],
+    })
+    old_dict, new_dict = (json.loads(p.read_text(encoding="utf-8")) for p in (old, new))
+    stage = gate.check_board_change(
+        json.loads(c.read_text(encoding="utf-8")), old_dict, new_dict)
+    assert stage["verdict"] == gate.PASS, stage
+    assert [(x["pin"], x["old_net"], x["new_net"], x["declared"])
+            for x in stage["changes"]] == [("PA2", "USART2_TX", "", True)]
+    assert any("PA2" in d and "已声明" in d for d in stage["detail"])
+
+    # 再改一个既不在 target_pin 也不在 previous_pin 的脚 → 仍 FAIL
+    new2 = new_board(tmp_path, {"PA2": "", "PA3": "USART2_TX", "PA4": "LED"},
+                     name="new2.json")
+    stage2 = gate.check_board_change(
+        json.loads(c.read_text(encoding="utf-8")), old_dict,
+        json.loads(new2.read_text(encoding="utf-8")))
+    assert stage2["verdict"] == gate.FAIL
+    undeclared = {x["pin"]: x["declared"] for x in stage2["changes"]}
+    assert undeclared == {"PA2": True, "PA4": False}
+    assert any("PA4" in r and "没有声明" in r for r in stage2["reasons"]), stage2
+
+
+# ------------------------------------------------------------ 新案例整案（U/V/W/AA/AD/Z）
+
+def run_case(name):
+    """按 case.json 的路径引用跑真实案例，返回 gate 报告。"""
+    case_dir = REPO / "cases" / name
+    spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+
+    def res(key, default=None):
+        rel = spec.get(key)
+        return (case_dir / rel).resolve() if rel else default
+
+    return gate.run(res("constraints"), res("old"), res("elf"),
+                    res("device", DEVICE_PATH), res("new"))
+
+
+def test_case_u_declared_net_mismatch_fails_change_and_pins():
+    """U：K 的约束把 CAN1_TX 的网络名写回旧值 → 变化 FAIL 且引脚 FAIL（其余 PASS）。"""
+    rep = run_case("case_u_declared_net_wrong")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.FAIL
+    for name in ("旧板→新板变化", "引脚占用与复用"):
+        assert stages[name]["verdict"] == gate.FAIL, name
+    change_reasons = stages["旧板→新板变化"]["reasons"]
+    assert any("PD1" in r and "CAN_2_TX" in r and "CAN_1_TX" in r for r in change_reasons)
+    pin_reasons = stages["引脚占用与复用"]["reasons"]
+    assert any("PD1" in r and "CAN_2_TX" in r and "CAN_1_TX" in r for r in pin_reasons)
+    for name in ("型号一致性", "旧板事实来源", "板载晶振", "固件适配性",
+                 "时钟与 CAN 位时序", "固件体积"):
+        assert stages[name]["verdict"] == gate.PASS, name
+    # 4 个变化脚都在映射里（declared=True）：FAIL 来自网络名写错，不是漏声明
+    changes = {c["pin"]: c for c in rep["board_change"]}
+    assert {p: c["declared"] for p, c in changes.items()} == {
+        "PB12": True, "PB6": True, "PD0": True, "PD1": True}
+    assert changes["PD1"]["new_net"] == "CAN_2_TX"
+
+
+def test_case_v_old_source_kind_fails_without_skipping_downstream():
+    """V：真实工程旧板却按 synthetic 引用 → 来源 FAIL；后续判据照常执行且全 PASS。"""
+    rep = run_case("case_v_old_source_kind")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.FAIL
+    src = stages["旧板事实来源"]
+    assert src["verdict"] == gate.FAIL
+    assert "类型不一致" in src["summary"]
+    assert any("synthetic" in r and "project" in r for r in src["reasons"]), src
+    for name in ("型号一致性", "板载晶振", "引脚占用与复用", "固件适配性",
+                 "时钟与 CAN 位时序", "固件体积"):
+        assert stages[name].get("skipped") is None, name
+        assert stages[name]["verdict"] == gate.PASS, name
+
+
+def test_case_w_new_snapshot_stale_fails_change_stage():
+    """W：new_source.enet_sha256 指向旧值 → 变化 FAIL；摘要校验先于网表 diff。"""
+    rep = run_case("case_w_new_snapshot_stale")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.FAIL
+    assert rep["migration"]["verdict"] == gate.FAIL
+    change = stages["旧板→新板变化"]
+    assert change["verdict"] == gate.FAIL
+    assert "快照不一致" in change["summary"]
+    assert any("sha256" in r for r in change["reasons"]), change
+    # 摘要不通过时不再做网表 diff，后续环节仍按 K 的事实 PASS
+    assert rep["board_change"] == []
+    for name in ("型号一致性", "旧板事实来源", "板载晶振", "引脚占用与复用",
+                 "固件适配性", "时钟与 CAN 位时序", "固件体积"):
+        assert stages[name]["verdict"] == gate.PASS, name
+
+
+def test_case_aa_new_source_kind_mismatch_fails():
+    """AA：派生新板是 synthetic，约束却写 new_source.kind=project → 变化 FAIL。"""
+    rep = run_case("case_aa_new_source_kind")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.FAIL
+    assert rep["migration"]["verdict"] == gate.FAIL
+    change = stages["旧板→新板变化"]
+    assert change["verdict"] == gate.FAIL
+    assert "类型与声明不一致" in change["summary"]
+    assert any("project" in r and "synthetic" in r for r in change["reasons"]), change
+    assert rep["board_change"] == []
+    for name in ("型号一致性", "旧板事实来源", "板载晶振", "引脚占用与复用",
+                 "固件适配性", "时钟与 CAN 位时序", "固件体积"):
+        assert stages[name]["verdict"] == gate.PASS, name
+
+
+def test_case_ad_hse_fallback_passes():
+    """AD：G 的板子去掉 crystals、只留 mcu.hse_hz=25MHz → 晶振判据走退路并 PASS。"""
+    case_dir = REPO / "cases" / "case_ad_hse_fallback"
+    spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+    old = json.loads((case_dir / spec["old"]).read_text(encoding="utf-8"))
+    assert not old.get("crystals"), "AD 必须没有 MHz 晶振记录，才走 mcu.hse_hz 退路"
+    assert old["mcu"]["hse_hz"] == 25000000
+
+    rep = run_case("case_ad_hse_fallback")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.PASS, stages
+    crystal = stages["板载晶振"]
+    assert crystal["verdict"] == gate.PASS
+    assert "一致" in crystal["summary"]
+    assert any("25000000" in d for d in crystal["detail"]), crystal["detail"]
+
+
+def test_case_z_rtc_only_crystal_stage_pending():
+    """Z：只有 32.768kHz RTC 晶振、没有 mcu.hse_hz → 晶振 PENDING（其余按 G 全 PASS）。"""
+    case_dir = REPO / "cases" / "case_z_rtc_only"
+    spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+    old = json.loads((case_dir / spec["old"]).read_text(encoding="utf-8"))
+    assert len(old["crystals"]) == 1 and "32.768kHz" in old["crystals"][0]["value"]
+    assert not old["mcu"].get("hse_hz"), "Z 必须没有 mcu.hse_hz 退路"
+
+    rep = run_case("case_z_rtc_only")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.PENDING
+    crystal = stages["板载晶振"]
+    assert crystal["verdict"] == gate.PENDING
+    assert "无法判定" in crystal["summary"]
+    assert any("没有晶振记录" in r for r in crystal["reasons"]), crystal
+    # LSE 不参与 HSE 判定，也不会把时钟/固件/体积拖成 PENDING
+    for name in ("时钟与 CAN 位时序", "固件适配性", "固件体积"):
+        assert stages[name]["verdict"] == gate.PASS, name

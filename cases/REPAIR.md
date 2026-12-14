@@ -4,7 +4,7 @@
 
 每行回答三件事：**改哪里**（哪些输入）、**改完能不能过**（判决）、**只改了那里吗**（逐行 / 逐字段差异）。
 
-自动修复 4/4 项到达 PASS；不能自动修的 2 项见文末。
+自动修复 6/6 项到达 PASS；不能自动修的 2 项见文末。
 
 | # | 修复 | 案例 | 改前 | 改后 | 改了哪个输入 |
 | --- | --- | --- | --- | --- | --- |
@@ -12,6 +12,8 @@
 | 2 | fw-can-baud | case_h_fw_can_mismatch | FAIL | PASS | fw.ioc |
 | 3 | fw-hse-25m | case_m_crystal_mismatch | FAIL | PASS | constraints.json, fw.ioc |
 | 4 | declare-rev2 | case_j_real_rev2 | FAIL | PASS | constraints.json |
+| 5 | sample-target | case_y_sample_edge | FAIL | PASS | constraints.json |
+| 6 | board-net | case_u_declared_net_wrong | FAIL | PASS | constraints.json |
 
 ## 逐项
 
@@ -120,6 +122,35 @@
 - pins_mapping[1].note: '真实工程里 CAN1_RX 已在 PD0。' → 'rev2：PD0 改接第二路收发器（CAN_2_RX），引脚不变。'
 - pins_mapping[2]: （新增）{"signal": "CAN2_RX", "peripheral": "CAN2", "target_pin": "PB12", "board_net": "
 - pins_mapping[3]: （新增）{"signal": "CAN2_TX", "peripheral": "CAN2", "target_pin": "PB6", "board_net": "C
+
+### sample-target · case_y_sample_edge
+
+为什么：约束把采样点目标写成 88.5%，固件 85.71% 差 2.79 个百分点；改回 87.5% 后落入 ±2.5 容差
+
+判决：`FAIL` → `PASS`
+
+| 环节 | 改前 | 改后 |
+| --- | --- | --- |
+| 固件适配性 | FAIL | PASS |
+
+约束差异：
+
+- clock_requirements.can_bit_timing.sample_point_pct: 88.5 → 87.5
+
+### board-net · case_u_declared_net_wrong
+
+为什么：rev2 的 PD1 实际接 CAN_2_TX，约束却写回旧网络 CAN_1_TX：把 board_net 改正
+
+判决：`FAIL` → `PASS`
+
+| 环节 | 改前 | 改后 |
+| --- | --- | --- |
+| 旧板→新板变化 | FAIL | PASS |
+| 引脚占用与复用 | FAIL | PASS |
+
+约束差异：
+
+- pins_mapping[0].board_net: 'CAN_1_TX' → 'CAN_2_TX'
 
 ## 不能自动修的（human_eco）
 

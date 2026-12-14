@@ -3,6 +3,7 @@
 不依赖客户端——用合成网表验证「选谁」「认不认成晶体」。
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -37,6 +38,27 @@ def test_content_hash_ignores_project_id():
     b = dict(a, projectId="bbb")
     assert ef.content_sha256(a) == ef.content_sha256(b)
     assert ef.content_sha256(a) != ef.content_sha256({**a, "version": "2.0.1"})
+
+
+def test_content_hash_changes_when_components_change():
+    base = {
+        "version": "2.0.0", "projectId": "aaa",
+        "components": {"u": comp("U5", 10), "r": comp("R1", 2)},
+    }
+    # 键序不影响内容哈希（稳定序列化），但任一元件内容变化都必须改变哈希。
+    reordered = {
+        "components": {"r": base["components"]["r"], "u": base["components"]["u"]},
+        "projectId": "bbb", "version": "2.0.0",
+    }
+    assert ef.content_sha256(base) == ef.content_sha256(reordered)
+
+    changed_net = json.loads(json.dumps(base))
+    changed_net["components"]["u"]["pinInfoMap"]["3"]["net"] = "SCK"
+    assert ef.content_sha256(base) != ef.content_sha256(changed_net)
+
+    changed_prop = json.loads(json.dumps(base))
+    changed_prop["components"]["r"]["props"]["Designator"] = "R2"
+    assert ef.content_sha256(base) != ef.content_sha256(changed_prop)
 
 
 def test_tie_prefers_u_designator():

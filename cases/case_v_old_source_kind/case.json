@@ -1,0 +1,21 @@
+{
+  "title": "案例 V：旧板来源类型写错",
+  "description": "与案例 G 同一块真板、同一份真固件与同一份约束，唯一区别：约束的 old_source.kind 写成 synthetic，而 old_device._provenance.kind 仍是 project。旧板事实本身没变，只是引用类型对不上 → 「旧板事实来源」FAIL（约束按 synthetic 引用，文件却是 project）；其余六项按 G 全过。与案例 T（摘要不一致）互补，填上来源「类型不一致」分支。",
+  "source_note": "立创EDA导出（含合成改动）",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "FAIL",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

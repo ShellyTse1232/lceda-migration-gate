@@ -47,3 +47,25 @@ def test_render_all_has_every_pair():
 def test_missing_case_raises():
     with pytest.raises(FileNotFoundError):
         recheck.load_case("case_not_here")
+
+
+def test_new_pairs_are_declared_and_flip_fail_to_pass():
+    """P2 新增两对：Y→Q（采样点目标）、AC→K（补齐声明），只改 constraints 且 FAIL→PASS。"""
+    pairs = [(b, a) for b, a, _ in recheck.PAIRS]
+    assert len(recheck.PAIRS) == 5
+    expected = {
+        ("case_y_sample_edge", "case_q_sample_point_ok"): ["固件适配性"],
+        ("case_ac_partial_declare", "case_k_real_rev2_declared"): ["旧板→新板变化"],
+    }
+    for (before_id, after_id), flipped in expected.items():
+        assert (before_id, after_id) in pairs
+        before, after = recheck.load_case(before_id), recheck.load_case(after_id)
+        rows = recheck.diff_fingerprints(recheck.fingerprint(before), recheck.fingerprint(after))
+        assert [r["role"] for r in rows if r["changed"]] == ["constraints"], (before_id, after_id)
+        rep_b, rep_a = recheck.run_gate(before), recheck.run_gate(after)
+        assert (rep_b["verdict"], rep_a["verdict"]) == ("FAIL", "PASS"), (before_id, after_id)
+        changes = recheck.compare_reports(rep_b, rep_a)
+        assert [c["stage"] for c in changes] == flipped, (before_id, after_id, changes)
+        text = recheck.render_pair(before, after, "新增对")
+        assert "`FAIL` → `PASS`" in text
+        assert "只改了这一份输入" in text

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -237,6 +238,62 @@ def m_pin_boot0(ctx: MutCtx) -> None:
         {"signal": "CAN1_TX", "target_pin": "BOOT0", "board_net": "BOOT0"})
 
 
+def m_new_source_sha(ctx: MutCtx) -> None:
+    """新板事实的来源摘要换回旧板摘要：约束引用的新板快照与文件不是同一次。"""
+    old = json.loads(ctx.old.read_text(encoding="utf-8"))
+    old_sha = ((old.get("_provenance") or {}).get("enet_sha256")
+               or (ctx.constraints.get("old_source") or {}).get("enet_sha256"))
+    if not old_sha:
+        raise ValueError("旧板事实里没有可用的 enet_sha256")
+    new_source = ctx.constraints.get("new_source")
+    if not isinstance(new_source, dict) or not new_source.get("enet_sha256"):
+        raise ValueError("约束里没有 new_source.enet_sha256")
+    new_source["enet_sha256"] = old_sha
+
+
+def _crystal_hz(value) -> int:
+    """从晶振描述里取频率；与 gate.board_hse 的 MHz 判定同口径。"""
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(M|k)Hz", str(value or ""), re.I)
+    if not m:
+        return 0
+    scale = 1_000_000 if m.group(2).upper() == "M" else 1_000
+    return int(round(float(m.group(1)) * scale))
+
+
+def m_crystal_two(ctx: MutCtx) -> None:
+    """板上再加一颗 8 MHz 晶振：两颗 MHz 级晶振，无法判定哪颗接在 OSC_IN 上。"""
+    old = json.loads(ctx.old.read_text(encoding="utf-8"))
+    crystals = list(old.get("crystals") or [])
+    if not any(_crystal_hz(c.get("value")) >= 1_000_000 for c in crystals):
+        raise ValueError("旧板事实里没有 MHz 级晶振")
+    crystals.append({"designator": "X2", "value": "8MHz ±20ppm 20pF"})
+    old["crystals"] = crystals
+    ctx.old = ctx.write_json("old-two-crystals.json", old)
+
+
+def m_ram_over(ctx: MutCtx) -> None:
+    """RAM 预算压到 2048 B：真实 ELF 实占 3072 B，超出预算。"""
+    budget = ctx.constraints.setdefault("memory_budget", {})
+    ram = budget.setdefault("ram_bytes", {})
+    ram["capacity"] = 2048
+
+
+def m_old_kind(ctx: MutCtx) -> None:
+    """约束把旧板来源类型写成 synthetic，而 old_device 的来源实际是 project。"""
+    old_source = ctx.constraints.get("old_source")
+    if not isinstance(old_source, dict) or not old_source.get("kind"):
+        raise ValueError("约束里没有 old_source.kind")
+    old_source["kind"] = "synthetic"
+
+
+def m_sample_edge(ctx: MutCtx) -> None:
+    """采样点目标从 87.5 挪到 88.5：固件 85.71% 偏离 2.79 个百分点，超出 ±2.5 容差。"""
+    can = (ctx.constraints.get("clock_requirements") or {}).get("can_bit_timing")
+    if not isinstance(can, dict) or can.get("sample_point_pct") is None:
+        raise ValueError("约束里没有 can_bit_timing.sample_point_pct")
+    can["sample_point_pct"] = 88.5
+
+
 MUTATIONS: list[Mutation] = [
     Mutation("fw-pin-move", "case_h_fw_can_mismatch", "固件适配性", ("FAIL",),
              "固件把 CAN1_RX 从 PD0 挪到 PB8，约束仍声明 PD0", m_fw_pin_to_pb8),
@@ -268,6 +325,16 @@ MUTATIONS: list[Mutation] = [
              "目标型号与工程实际型号不是同一颗", m_model_other),
     Mutation("pin-boot0", "case_g_real_hold", "引脚占用与复用", ("PENDING",),
              "目标脚 BOOT0 不在官方引脚数据里：缺证据，按纪律应 PENDING", m_pin_boot0),
+    Mutation("new-source-sha", "case_k_real_rev2_declared", "旧板→新板变化", ("FAIL",),
+             "约束里的新板快照摘要换回旧板摘要：新板事实与声明不是同一次导出", m_new_source_sha),
+    Mutation("crystal-two", "case_g_real_hold", "板载晶振", ("PENDING",),
+             "板上多了一颗 8 MHz 晶振：两颗 MHz 级晶振，无法判定哪颗是 HSE", m_crystal_two),
+    Mutation("ram-over", "case_b_clock", "固件体积", ("FAIL",),
+             "RAM 预算只有 2048 B，真实 ELF 实占 3072 B，超出预算", m_ram_over),
+    Mutation("old-kind", "case_g_real_hold", "旧板事实来源", ("FAIL",),
+             "约束按 synthetic 引用旧板，old_device 的来源实际是 project（类型不一致）", m_old_kind),
+    Mutation("sample-edge", "case_q_sample_point_ok", "固件适配性", ("FAIL",),
+             "采样点目标挪到 88.5%：固件 85.71% 差 2.79 个百分点，超出 ±2.5 容差", m_sample_edge),
 ]
 
 
@@ -366,7 +433,7 @@ def render(rows: list[dict]) -> str:
 
     L += ["## 边界", "",
           "- 变异只改案例输入，不改 `tools/` 的代码；门禁的判定函数保持原样。",
-          "- 击杀率不是覆盖率：目录里只有 15 条，新增判据时应同步加变异。",
+          f"- 击杀率不是覆盖率：目录里只有 {len(rows)} 条，新增判据时应同步加变异。",
           "- 等价变异会虚高击杀率；每条变异都写清「为什么这是缺陷」，可逐条复核。", ""]
     return "\n".join(L)
 

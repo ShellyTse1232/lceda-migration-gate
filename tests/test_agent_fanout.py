@@ -5,6 +5,7 @@
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -149,3 +150,34 @@ def test_agent_error_is_captured_not_raised(tmp_path):
     result = fan.run_agent({"role": "architect", "task": "x", "tools": []}, Boom(),
                            tmp_path / "architect", max_turns=1)
     assert result["error"] and "boom" in result["error"]
+
+
+def test_plans_reference_existing_case_files():
+    # 每个 plan 都要能通过校验，且任务文本里点名的案例/器件文件必须真实存在。
+    plans = sorted((REPO / "plans").glob("*.json"))
+    assert plans, "plans/ 下至少应有一份可运行计划"
+    refs: set[str] = set()
+    for plan_path in plans:
+        plan = fan.load_plan(plan_path)
+        for agent in plan["agents"]:
+            refs.update(re.findall(r"(?<![A-Za-z0-9_])(?:cases|devices|tools|plans)/[A-Za-z0-9_./-]+",
+                                   agent["task"]))
+    refs = {r.rstrip(".") for r in refs}
+    assert refs, "计划任务里应引用仓库内的案例/器件文件"
+
+    missing = sorted(r for r in refs if not (REPO / r).exists())
+    assert missing == [], f"计划引用的文件不存在：{missing}"
+
+    # 案例文件所属的案例目录本身也要完整（有 case.json）。
+    for ref in refs:
+        parts = Path(ref).parts
+        if parts and parts[0] == "cases" and len(parts) >= 3:
+            assert (REPO / "cases" / parts[1] / "case.json").is_file(), ref
+
+    # 当前唯一计划 case_b_audit 点名的案例 B 文件都在（防止正则什么都没匹配到）。
+    assert {
+        "cases/case_b_clock/constraints.json",
+        "cases/case_b_clock/old_device.json",
+        "cases/case_b_clock/fw.elf",
+        "devices/stm32f407vgt6.json",
+    } <= refs

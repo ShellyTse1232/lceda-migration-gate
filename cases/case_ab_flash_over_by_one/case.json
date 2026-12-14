@@ -1,0 +1,21 @@
+{
+  "title": "案例 AB：Flash 超 1 字节",
+  "description": "与案例 B 同一块合成板、同一份固件与 ELF（ELF 引用案例 B 的 fw.elf），唯一区别：memory_budget.flash_bytes.capacity 设为 447 B，而真实 ELF 的 Flash 已用 448 B → 「固件体积」FAIL（448 > 447，超 1 字节）；其余六项按 B 全过。与案例 S（448 == 448 等号边界 PASS）构成正负边界。",
+  "source_note": "合成夹具",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "FAIL"
+    }
+  }
+}
