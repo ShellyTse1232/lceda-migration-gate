@@ -196,8 +196,11 @@ python tools/predict_ledger.py
 
 当前 13 个案例 × 2 家 = 26 次预测，记录在 `runs/20261213T152721Z-predict-ledger/`：
 总判决相符 19、不符 4、未作答 3、过度自信 0。DeepSeek 关掉思考后 13/13 作答，4 处判错
-（案例 B/K 把「容量未核实」误当成 PENDING；案例 C 的 ELF 对模型不可见）；MiniMax 答对 10 个，
-另外 3 个空响应。**预测不进 verdict**：它只回答「模型会不会在该说不准的时候说不准」。
+（B/G/K 把 PASS 判成 PENDING，C 把 FAIL 判成 PENDING——方向全是低估，没有一次高估）；
+MiniMax 答对 10 个、3 个空响应，重试能补回 2 个。**预测不进 verdict**：它只回答
+「模型会不会在该说不准的时候说不准」。逐环节复测把归因分开了（2026-12-14）：C 是 ELF 对模型不可见
+（补上段表后两家都答 FAIL）；B/G/K 是聚合/保守偏差（8 个环节全判 PASS，总判决却写 PENDING），
+见 [docs/DEVLOG.md](docs/DEVLOG.md)。
 题目为什么只有两个字段：把 8 个环节逐项问一遍时，MiniMax-M4 在 3000 / 8192 token 预算下
 只输出思考、没有正文（记录见 [docs/DEVLOG.md](docs/DEVLOG.md) 2026-12-13）。
 
