@@ -338,37 +338,44 @@ def render(entries: list[dict]) -> str:
 
 # ---------------------------------------------------------------- 执行
 
-def _ask_and_parse(router, role: str, user: str, system: str) -> dict:
+def _ask_and_parse(router, vendor: str, user: str, system: str) -> dict:
     """调一次模型并解析；空响应或截断时重试一次（只要求 JSON，不要思考过程）。"""
-    extra = {"thinking": {"type": "disabled"}} if role == "architect" else None
-    result = router.ask(role, user, system=system, max_tokens=1200, temperature=0.0,
-                        extra_body=extra)
+    # DeepSeek 支持关思考；其他厂商没有这个开关，传了反而报错。
+    extra = {"thinking": {"type": "disabled"}} if vendor == "deepseek" else None
+    result = router.ask_vendor(vendor, user, system=system, max_tokens=1200, temperature=0.0,
+                               extra_body=extra)
     raw = (result.text or "")[:600]
     try:
         pred = parse_prediction(result.text)
     except (ValueError, json.JSONDecodeError):
         retry_user = (user + "\n\n上次的回复为空或被截断。只输出 JSON 对象本身："
                              "不要思考过程，不要解释，不要 Markdown 代码块。")
-        result = router.ask(role, retry_user, system=system, max_tokens=1200, temperature=0.0,
-                            extra_body=extra)
+        result = router.ask_vendor(vendor, retry_user, system=system, max_tokens=1200, temperature=0.0,
+                                   extra_body=extra)
         raw = (result.text or "")[:600]
         pred = parse_prediction(result.text)
     return {"model": result.model, "raw": raw, "_pred": pred}
 
 
-def run_ledger(case_paths: list[Path], router, recorder=None) -> tuple[list[dict], str | None]:
+def default_vendors() -> list[str]:
+    return [router_mod.ROLES[role]["provider"] for role in router_mod.ROLES]
+
+
+def run_ledger(case_paths: list[Path], router, recorder=None,
+               vendors: list[str] | None = None) -> tuple[list[dict], str | None]:
     entries = []
+    vendors = vendors or default_vendors()
     for case_dir in case_paths:
         case = load_case(case_dir)
         actual = actual_view(case)
         system, user = build_prompt(case)
-        for role in router_mod.ROLES:
-            print(f"[ledger] {case['id']} / {role}", file=sys.stderr, flush=True)
-            entry = {"case": case["id"], "vendor": role, "model": None,
+        for vendor in vendors:
+            print(f"[ledger] {case['id']} / {vendor}", file=sys.stderr, flush=True)
+            entry = {"case": case["id"], "vendor": vendor, "model": None,
                      "predicted_verdict": None, "actual": actual,
                      "comparison": None, "error": None, "raw": None}
             try:
-                entry.update(_ask_and_parse(router, role, user, system))
+                entry.update(_ask_and_parse(router, vendor, user, system))
                 pred = entry.pop("_pred")
                 entry["predicted_verdict"] = _norm_verdict(pred.get("verdict"))
                 entry["comparison"] = compare(pred, actual)
@@ -391,6 +398,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="模型预测台账：先预测，再与门禁逐项比对")
     ap.add_argument("--run", default=str(REPO / "runs"), help="记录根目录")
     ap.add_argument("--cases", default=None, help="只跑这些案例 id，逗号分隔")
+    ap.add_argument("--vendors", default=None, help="厂商名，逗号分隔（默认两家角色厂商）")
     ap.add_argument("--dry-run", action="store_true", help="只打印 prompt 规模，不调模型")
     args = ap.parse_args(argv)
 
@@ -409,9 +417,13 @@ def main(argv=None) -> int:
             print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
         return 0
 
+    vendors = [x.strip() for x in args.vendors.split(",") if x.strip()] if args.vendors else None
+    for vendor in vendors or default_vendors():
+        router_mod.provider_of(vendor)  # 未配置就早点报错，别跑到一半才发现
+
     recorder = router_mod.RunRecorder.create(Path(args.run), label="predict-ledger")
     router = router_mod.ModelRouter(recorder=recorder)
-    entries, out_dir = run_ledger(dirs, router, recorder)
+    entries, out_dir = run_ledger(dirs, router, recorder, vendors)
     print(render(entries))
     print(f"记录目录：{out_dir}")
     failed = [e for e in entries if e.get("error")]

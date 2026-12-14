@@ -37,6 +37,8 @@ def api_key(monkeypatch, tmp_path):
     monkeypatch.setenv("MINIMAX_CN_API_KEY", "sk-test-minimax")
     # 环境变量优先，凭据库指向一个不存在的路径，防止误读本机真凭据。
     monkeypatch.setattr(model_router, "CREDENTIALS", tmp_path / "absent.yaml")
+    # 本机的 providers.local.json 不参与测试：测试要能复现「只有内置两家」。
+    monkeypatch.setattr(model_router, "LOCAL_PROVIDERS", tmp_path / "absent-providers.json")
 
 
 def fake_transport(captured):
@@ -142,3 +144,59 @@ def test_check_reports_both_vendors(api_key):
     report = router.check()
     assert set(report) == {"deepseek", "minimax"}
     assert all(v["ok"] for v in report.values())
+
+
+# ------------------------------------------------------------ 多厂商
+
+def test_local_providers_merge_and_override(monkeypatch, tmp_path):
+    local = tmp_path / "providers.json"
+    local.write_text(json.dumps({
+        "glm": {"protocol": "openai", "endpoint": "https://example.test/v4/chat/completions",
+                "key_env": "GLM_API_KEY", "model": "glm-test"},
+        "minimax": {"model": "MiniMax-test"},
+    }), encoding="utf-8")
+    monkeypatch.setattr(model_router, "LOCAL_PROVIDERS", local)
+
+    table = model_router.providers()
+    assert table["glm"]["model"] == "glm-test"
+    assert table["minimax"]["model"] == "MiniMax-test"      # 本地覆盖
+    assert table["minimax"]["protocol"] == "anthropic"      # 其余字段保留
+    assert {"deepseek", "minimax", "glm"} <= set(table)
+
+
+def test_ask_vendor_uses_its_own_endpoint_and_key(monkeypatch, tmp_path):
+    local = tmp_path / "providers.json"
+    local.write_text(json.dumps({
+        "glm": {"protocol": "openai", "endpoint": "https://example.test/v4/chat/completions",
+                "key_env": "GLM_API_KEY", "model": "glm-test"},
+    }), encoding="utf-8")
+    monkeypatch.setattr(model_router, "LOCAL_PROVIDERS", local)
+    monkeypatch.setenv("GLM_API_KEY", "sk-test-glm")
+
+    captured = []
+
+    def transport(url, headers, payload, timeout):
+        captured.append({"url": url, "headers": headers, "payload": payload})
+        return 200, {"model": "glm-test", "choices": [{"message": {"content": "PONG"}}]}
+
+    router = ModelRouter(transport=transport)
+    result = router.ask_vendor("glm", "hi", max_tokens=8, temperature=0.0)
+    assert captured[0]["url"] == "https://example.test/v4/chat/completions"
+    assert captured[0]["headers"]["Authorization"] == "Bearer sk-test-glm"
+    assert captured[0]["payload"]["model"] == "glm-test"
+    assert result.text == "PONG" and result.provider == "glm"
+
+
+def test_unknown_vendor_raises():
+    with pytest.raises(LlmError):
+        model_router.provider_of("no-such-vendor")
+
+
+def test_provider_missing_field_is_reported(monkeypatch, tmp_path):
+    local = tmp_path / "providers.json"
+    local.write_text(json.dumps({"kimi": {"protocol": "openai", "endpoint": "https://x.test",
+                                          "model": "kimi-test"}}), encoding="utf-8")
+    monkeypatch.setattr(model_router, "LOCAL_PROVIDERS", local)
+    with pytest.raises(LlmError) as exc:
+        model_router.provider_of("kimi")
+    assert "key_env" in str(exc.value)

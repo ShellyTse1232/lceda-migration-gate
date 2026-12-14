@@ -10,21 +10,22 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 class FakeRouter:
-    """按角色返回固定的预测文本。"""
+    """按厂商返回固定的预测文本。"""
 
     def __init__(self, payload: dict, fail_role=None):
         self.payload = payload
         self.fail_role = fail_role
         self.calls = []
 
-    def ask(self, role, prompt, system=None, max_tokens=1200, temperature=0.0, extra_body=None):
-        self.calls.append(role)
-        if role == self.fail_role:
-            raise RuntimeError("假路由：这个角色失败")
+    def ask_vendor(self, vendor, prompt, system=None, max_tokens=1200, temperature=0.0,
+                   extra_body=None, role=None):
+        self.calls.append(vendor)
+        if vendor == self.fail_role:
+            raise RuntimeError("假路由：这个厂商失败")
 
         class Result:
             text = "```json\n" + json.dumps(self.payload, ensure_ascii=False) + "\n```"
-            model = f"fake-{role}"
+            model = f"fake-{vendor}"
 
         return Result()
 
@@ -77,14 +78,14 @@ def test_run_ledger_records_both_roles_and_flags_overconfidence():
     router = FakeRouter(payload)
     entries, out_dir = pl.run_ledger([case_dir("case_m_crystal_mismatch")], router, None)
     assert out_dir is None
-    assert {e["vendor"] for e in entries} == {"architect", "runner"}
-    assert router.calls == ["architect", "runner"]
+    assert {e["vendor"] for e in entries} == {"deepseek", "minimax"}
+    assert router.calls == ["deepseek", "minimax"]
     summary = pl.summarize(entries)
     assert summary["overconfident"] and summary["overconfident"][0]["actual"] == "FAIL"
 
 
 def test_run_ledger_keeps_going_when_one_role_fails():
-    router = FakeRouter({"verdict": "PASS", "deciding_stage": "NONE"}, fail_role="runner")
+    router = FakeRouter({"verdict": "PASS", "deciding_stage": "NONE"}, fail_role="minimax")
     entries, _ = pl.run_ledger([case_dir("case_g_real_hold")], router, None)
     assert len(entries) == 2
     assert entries[1]["error"] and "假路由" in entries[1]["error"]

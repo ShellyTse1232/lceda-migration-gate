@@ -39,9 +39,9 @@ from typing import Any, Callable
 
 REPO = Path(__file__).resolve().parent.parent
 
-# ------------------------------------------------------------------ 角色 → 厂商
+# ------------------------------------------------------------------ 角色与厂商
 
-#: 角色表是唯一的路由真相。加角色就加在这里，别在调用点写 provider 名字。
+#: 角色表是迁移流程的路由真相：哪个角色用哪家。加角色加这里，别在调用点写厂商名。
 ROLES: dict[str, dict[str, str]] = {
     # 结构化判断与方案：DeepSeek 负责读约束与判定，产出迁移方案（严格 JSON）。
     "architect": {"provider": "deepseek", "model": "deepseek-flash"},
@@ -49,17 +49,51 @@ ROLES: dict[str, dict[str, str]] = {
     "runner": {"provider": "minimax", "model": "MiniMax-M4"},
 }
 
-ENDPOINTS = {
-    "deepseek": "https://api.deepseek.com/chat/completions",
-    "minimax": "https://api.minimaxi.com/anthropic/v1/messages",
+#: 内置厂商。字段：protocol=openai|anthropic；endpoint=完整 URL；key_env=密钥名；model=模型名。
+#: 新增厂商不写进代码：放 providers.local.json（默认在 ~/.dsh/，不进 git），或加在这里并附实测记录。
+PROVIDERS: dict[str, dict[str, str]] = {
+    "deepseek": {"protocol": "openai",
+                 "endpoint": "https://api.deepseek.com/chat/completions",
+                 "key_env": "DEEPSEEK_API_KEY", "model": "deepseek-flash"},
+    "minimax": {"protocol": "anthropic",
+                "endpoint": "https://api.minimaxi.com/anthropic/v1/messages",
+                "key_env": "MINIMAX_CN_API_KEY", "model": "MiniMax-M4"},
 }
 
-KEY_ENV = {
-    "deepseek": "DEEPSEEK_API_KEY",
-    "minimax": "MINIMAX_CN_API_KEY",
-}
+#: 本地厂商配置：默认 ~/.dsh/providers.local.json，可用 DSH_MG_PROVIDERS 指向别处（测试用）。
+LOCAL_PROVIDERS = Path(os.environ.get("DSH_MG_PROVIDERS") or (Path.home() / ".dsh" / "providers.local.json"))
 
 CREDENTIALS = Path.home() / ".dsh" / ".credentials.yaml"
+
+
+def providers() -> dict[str, dict[str, str]]:
+    """内置厂商 + 本地配置；同名时本地覆盖内置（换模型名不用改代码）。"""
+    merged = {name: dict(conf) for name, conf in PROVIDERS.items()}
+    if LOCAL_PROVIDERS.is_file():
+        try:
+            local = json.loads(LOCAL_PROVIDERS.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise LlmError("config", f"{LOCAL_PROVIDERS} 不是合法 JSON：{exc}")
+        if not isinstance(local, dict):
+            raise LlmError("config", f"{LOCAL_PROVIDERS} 顶层必须是对象")
+        for name, conf in local.items():
+            if not isinstance(conf, dict):
+                raise LlmError("config", f"厂商 {name} 的配置不是对象")
+            merged[name] = {**merged.get(name, {}), **conf}
+    return merged
+
+
+def provider_of(name: str) -> dict[str, str]:
+    table = providers()
+    if name not in table:
+        raise LlmError(name, f"未配置的厂商：{name}（已配置：{', '.join(sorted(table))}）")
+    conf = table[name]
+    for field in ("protocol", "endpoint", "key_env", "model"):
+        if not conf.get(field):
+            raise LlmError(name, f"厂商 {name} 缺少字段 {field}（检查 {LOCAL_PROVIDERS}）")
+    if conf["protocol"] not in ("openai", "anthropic"):
+        raise LlmError(name, f"厂商 {name} 的 protocol 只认 openai / anthropic")
+    return conf
 
 
 class LlmError(RuntimeError):
@@ -74,9 +108,8 @@ class LlmError(RuntimeError):
 
 # ------------------------------------------------------------------ 密钥
 
-def load_api_key(provider: str) -> str:
-    """环境变量优先，其次 DSH 凭据库（只读 refs 段，不碰其它记录）。"""
-    env_name = KEY_ENV[provider]
+def load_api_key(env_name: str) -> str:
+    """按密钥名取值：环境变量优先，其次 DSH 凭据库（只读 refs 段，不碰其它记录）。"""
     value = os.environ.get(env_name)
     if value:
         return value.strip()
@@ -89,7 +122,7 @@ def load_api_key(provider: str) -> str:
                 candidate = stripped.split(":", 1)[1].strip()
                 if candidate:
                     return candidate
-    raise LlmError(provider, f"缺少密钥：环境变量 {env_name} 未设置，且 {CREDENTIALS} 的 refs 段里没有它")
+    raise LlmError(env_name, f"缺少密钥：环境变量 {env_name} 未设置，且 {CREDENTIALS} 的 refs 段里没有它")
 
 
 # ------------------------------------------------------------------ 传输层
@@ -231,14 +264,24 @@ class ModelRouter:
     def ask(self, role: str, prompt: str, *, system: str | None = None,
             max_tokens: int = 2048, temperature: float = 0.2,
             extra_body: dict[str, Any] | None = None) -> LlmResult:
-        payload = self._build_ask_payload(role, prompt, system, max_tokens, temperature)
+        return self.ask_vendor(ROLES[role]["provider"], prompt, system=system, max_tokens=max_tokens,
+                               temperature=temperature, extra_body=extra_body, role=role)
+
+    def ask_vendor(self, vendor: str, prompt: str, *, system: str | None = None,
+                   max_tokens: int = 2048, temperature: float = 0.2,
+                   extra_body: dict[str, Any] | None = None, role: str | None = None) -> LlmResult:
+        """按厂商名调用；角色只是 ask() 的便利层。"""
+        conf = provider_of(vendor)
+        payload = self._build_ask_payload(conf["protocol"], conf["model"], prompt, system,
+                                          max_tokens, temperature)
         if extra_body:
             payload.update(extra_body)
-        result = self._dispatch(role, payload, record_extra={"prompt": prompt, "system": system,
-                                                             "prompt_sha256": _sha256([system or "", prompt])})
-        text, usage = self._parse_text(result["provider"], result["body"])
+        result = self._dispatch(vendor, conf, payload, role=role,
+                                record_extra={"prompt": prompt, "system": system,
+                                              "prompt_sha256": _sha256([system or "", prompt])})
+        text, usage = self._parse_text(conf["protocol"], result["body"])
         self._augment_record(result["record_path"], {"response_text": text})
-        return LlmResult(text=text, provider=result["provider"], model=result["body"].get("model", result["model"]),
+        return LlmResult(text=text, provider=vendor, model=result["body"].get("model") or conf["model"],
                          usage=usage, latency_ms=result["latency_ms"], record_path=result["record_path"],
                          raw=result["body"])
 
@@ -248,9 +291,10 @@ class ModelRouter:
                  tools: list[dict[str, Any]] | None = None, max_tokens: int = 4096,
                  temperature: float = 0.2) -> ConverseResult:
         provider = self._provider_of(role)
-        if provider != "minimax":
-            raise LlmError(provider, "工具循环目前只支持 MiniMax（Anthropic messages 接口）；"
-                                     "DeepSeek 侧请用 ask()，不要静默降级")
+        conf = provider_of(provider)
+        if conf["protocol"] != "anthropic":
+            raise LlmError(provider, "工具循环只走 Anthropic messages 接口（MiniMax）；"
+                                     "OpenAI 兼容厂商请用 ask() 或 converse_openai()，不要静默降级")
         payload: dict[str, Any] = {
             "model": self._model_of(role),
             "max_tokens": max_tokens,
@@ -262,7 +306,7 @@ class ModelRouter:
         if tools:
             payload["tools"] = tools
 
-        result = self._dispatch(role, payload,
+        result = self._dispatch(provider, conf, payload, role=role,
                                 record_extra={"messages": messages, "system": system, "tools": tools,
                                               "messages_sha256": _sha256(
                                                   [system or "", json.dumps(messages, ensure_ascii=False, sort_keys=True),
@@ -275,7 +319,7 @@ class ModelRouter:
         self._augment_record(result["record_path"], {"response_text": text, "stop_reason": body.get("stop_reason")})
         return ConverseResult(text=text, blocks=[b for b in blocks if isinstance(b, dict)],
                               stop_reason=body.get("stop_reason"), provider=provider,
-                              model=body.get("model", result["model"]), usage=body.get("usage", {}),
+                              model=body.get("model") or conf["model"], usage=body.get("usage", {}),
                               latency_ms=result["latency_ms"], record_path=result["record_path"])
 
     def converse_openai(self, role: str, messages: list[dict[str, Any]], *, system: str | None = None,
@@ -287,8 +331,9 @@ class ModelRouter:
         OpenAI 用 message.tool_calls + role=tool。硬揉成一个函数只会两边都别扭。
         """
         provider = self._provider_of(role)
-        if provider != "deepseek":
-            raise LlmError(provider, "converse_openai 只用于 OpenAI 兼容厂商；MiniMax 请用 converse()")
+        conf = provider_of(provider)
+        if conf["protocol"] != "openai":
+            raise LlmError(provider, "converse_openai 只用于 OpenAI 兼容厂商；Anthropic 接口请用 converse()")
 
         full_messages: list[dict[str, Any]] = []
         if system:
@@ -305,7 +350,7 @@ class ModelRouter:
         if tools:
             payload["tools"] = tools
 
-        result = self._dispatch(role, payload,
+        result = self._dispatch(provider, conf, payload, role=role,
                                 record_extra={"messages": messages, "system": system, "tools": tools,
                                               "messages_sha256": _sha256(
                                                   [system or "", json.dumps(messages, ensure_ascii=False, sort_keys=True),
@@ -320,21 +365,20 @@ class ModelRouter:
         calls = message.get("tool_calls") or []
         self._augment_record(result["record_path"], {"response_text": text, "tool_calls": calls})
         return ConverseResult(text=text, blocks=[], stop_reason=message.get("finish_reason"),
-                              provider=provider, model=body.get("model", result["model"]),
+                              provider=provider, model=body.get("model") or conf["model"],
                               usage=body.get("usage", {}), latency_ms=result["latency_ms"],
                               record_path=result["record_path"], tool_calls=calls)
 
-    def check(self) -> dict[str, Any]:
-        """两家各发一句，确认密钥、网络、模型名都对。不写记录。"""
+    def check(self, vendors: list[str] | None = None) -> dict[str, Any]:
+        """给每个厂商发一句 PONG，确认密钥、网络、模型名都对。不写记录。"""
         out: dict[str, Any] = {}
-        for role, spec in ROLES.items():
-            provider = spec["provider"]
+        for vendor in (vendors or sorted(providers())):
             try:
-                r = self.ask(role, "Reply with exactly: PONG", max_tokens=16, temperature=0.0)
-                out[provider] = {"ok": True, "model": r.model, "text": r.text.strip()[:40],
-                                 "latency_ms": r.latency_ms, "usage": r.usage}
+                r = self.ask_vendor(vendor, "Reply with exactly: PONG", max_tokens=16, temperature=0.0)
+                out[vendor] = {"ok": True, "model": r.model, "text": r.text.strip()[:40],
+                               "latency_ms": r.latency_ms, "usage": r.usage}
             except LlmError as exc:
-                out[provider] = {"ok": False, "error": str(exc)}
+                out[vendor] = {"ok": False, "error": str(exc)}
         return out
 
     # ---- 内部
@@ -348,18 +392,16 @@ class ModelRouter:
         provider = self._provider_of(role)
         return os.environ.get(f"DSH_MG_{provider.upper()}_MODEL", ROLES[role]["model"])
 
-    def _build_ask_payload(self, role: str, prompt: str, system: str | None,
+    def _build_ask_payload(self, protocol: str, model: str, prompt: str, system: str | None,
                            max_tokens: int, temperature: float) -> dict[str, Any]:
-        provider = self._provider_of(role)
-        model = self._model_of(role)
-        if provider == "deepseek":
+        if protocol == "openai":
             messages: list[dict[str, str]] = []
             if system:
                 messages.append({"role": "system", "content": system})
             messages.append({"role": "user", "content": prompt})
             return {"model": model, "messages": messages, "max_tokens": max_tokens,
                     "temperature": temperature, "stream": False}
-        if provider == "minimax":
+        if protocol == "anthropic":
             payload: dict[str, Any] = {
                 "model": model,
                 "max_tokens": max_tokens,
@@ -369,44 +411,43 @@ class ModelRouter:
             if system:
                 payload["system"] = system
             return payload
-        raise LlmError(provider, "未实现的 provider")
+        raise LlmError(protocol, "未实现的协议（只认 openai / anthropic）")
 
-    def _dispatch(self, role: str, payload: dict[str, Any], record_extra: dict[str, Any]) -> dict[str, Any]:
-        provider = self._provider_of(role)
-        model = self._model_of(role)
-        key = load_api_key(provider)
-        headers = self._headers(provider, key)
+    def _dispatch(self, vendor: str, conf: dict[str, str], payload: dict[str, Any],
+                  role: str | None = None, record_extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        key = load_api_key(conf["key_env"])
+        headers = self._headers(conf["protocol"], key)
 
         started = time.time()
-        status, body = self.transport(ENDPOINTS[provider], headers, payload, self.timeout)
+        status, body = self.transport(conf["endpoint"], headers, payload, self.timeout)
         latency_ms = int((time.time() - started) * 1000)
         if status >= 400:
-            raise LlmError(provider, f"HTTP {status}", status=status,
+            raise LlmError(vendor, f"HTTP {status}", status=status,
                            body=json.dumps(body, ensure_ascii=False)[:2000])
 
         record_path = None
         if self.recorder is not None:
             record = {
-                "provider": provider,
+                "provider": vendor,
                 "role": role,
-                "model_requested": model,
+                "model_requested": conf["model"],
                 "model_returned": body.get("model"),
-                "endpoint": ENDPOINTS[provider],
+                "endpoint": conf["endpoint"],
                 "response_raw": body,
                 "usage": body.get("usage", {}),
                 "latency_ms": latency_ms,
                 "http_status": status,
                 "started_at": dt.datetime.fromtimestamp(started, dt.timezone.utc).isoformat(timespec="seconds"),
-                **record_extra,
+                **(record_extra or {}),
             }
             record_path = self.recorder.record_llm(record)
             self.recorder.record_event("llm", {
-                "role": role, "provider": provider, "model": body.get("model"),
+                "role": role, "provider": vendor, "model": body.get("model"),
                 "usage": body.get("usage", {}), "latency_ms": latency_ms,
                 "record": record_path.name,
             })
 
-        return {"provider": provider, "model": model, "body": body, "latency_ms": latency_ms,
+        return {"provider": vendor, "body": body, "latency_ms": latency_ms,
                 "record_path": record_path}
 
     @staticmethod
@@ -422,38 +463,41 @@ class ModelRouter:
         path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     @staticmethod
-    def _headers(provider: str, key: str) -> dict[str, str]:
-        if provider == "deepseek":
+    def _headers(protocol: str, key: str) -> dict[str, str]:
+        if protocol == "openai":
             return {"Authorization": f"Bearer {key}"}
-        if provider == "minimax":
+        if protocol == "anthropic":
             return {"x-api-key": key, "anthropic-version": "2023-06-01"}
-        raise LlmError(provider, "未实现的 provider")
+        raise LlmError(protocol, "未实现的协议（只认 openai / anthropic）")
 
     @staticmethod
-    def _parse_text(provider: str, body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-        if provider == "deepseek":
+    def _parse_text(protocol: str, body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        if protocol == "openai":
             try:
                 text = body["choices"][0]["message"]["content"] or ""
             except (KeyError, IndexError, TypeError) as exc:
-                raise LlmError(provider, f"响应结构异常：{exc}", body=json.dumps(body)[:800]) from exc
+                raise LlmError(protocol, f"响应结构异常：{exc}", body=json.dumps(body)[:800]) from exc
             return text, body.get("usage", {})
 
-        if provider == "minimax":
+        if protocol == "anthropic":
             blocks = body.get("content")
             if not isinstance(blocks, list):
-                raise LlmError(provider, "响应里没有 content 数组", body=json.dumps(body)[:800])
+                raise LlmError(protocol, "响应里没有 content 数组", body=json.dumps(body)[:800])
             text = "".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text")
             return text, body.get("usage", {})
 
-        raise LlmError(provider, "未实现的 provider")
+        raise LlmError(protocol, "未实现的协议（只认 openai / anthropic）")
 
 
 # ------------------------------------------------------------------ 命令行
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="双厂商模型路由：DeepSeek + MiniMax")
-    ap.add_argument("--check", action="store_true", help="两家各发一句，确认可用")
+    ap = argparse.ArgumentParser(description="模型路由：角色/厂商 → 协议、端点、密钥、模型")
+    ap.add_argument("--check", action="store_true", help="给已配置厂商各发一句，确认可用")
+    ap.add_argument("--list", action="store_true", help="列出已配置厂商")
+    ap.add_argument("--vendors", default=None, help="只测这些厂商，逗号分隔")
     ap.add_argument("--role", choices=sorted(ROLES), help="按角色调用")
+    ap.add_argument("--vendor", default=None, help="按厂商名调用（绕过角色表）")
     ap.add_argument("--prompt", help="用户消息")
     ap.add_argument("--system", default=None)
     ap.add_argument("--max-tokens", type=int, default=512)
@@ -466,15 +510,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"记录目录：{recorder.run_dir}")
     router = ModelRouter(recorder=recorder)
 
+    if args.list:
+        table = providers()
+        for name in sorted(table):
+            conf = table[name]
+            print(f"{name:<12} {conf.get('protocol', '?'):<10} {conf.get('model', '?'):<28} {conf.get('endpoint', '?')}")
+        return 0
+
     if args.check:
-        report = router.check()
+        wanted = [x.strip() for x in args.vendors.split(",") if x.strip()] if args.vendors else None
+        report = router.check(wanted)
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if all(v.get("ok") for v in report.values()) else 1
 
-    if not args.role or not args.prompt:
-        ap.error("要么 --check，要么同时给 --role 和 --prompt")
+    if not args.prompt or not (args.role or args.vendor):
+        ap.error("要么 --check / --list，要么给 --prompt 加 --role 或 --vendor")
 
-    result = router.ask(args.role, args.prompt, system=args.system, max_tokens=args.max_tokens)
+    if args.vendor:
+        result = router.ask_vendor(args.vendor, args.prompt, system=args.system, max_tokens=args.max_tokens)
+    else:
+        result = router.ask(args.role, args.prompt, system=args.system, max_tokens=args.max_tokens)
     print(result.text)
     print(f"\n--- {result.provider}/{result.model}  {result.latency_ms}ms  "
           f"usage={json.dumps(result.usage, ensure_ascii=False)}", file=sys.stderr)

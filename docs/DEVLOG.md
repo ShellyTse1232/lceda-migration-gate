@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-12-14 · 厂商表可配置：新增厂商不再改代码
+
+### 做了什么
+
+- `model_router` 从「两家写死在代码里」改成「厂商表 + 本地配置」：
+  内置 deepseek / minimax，其余放 `~/.dsh/providers.local.json`（不进 git），
+  字段是 `protocol / endpoint / key_env / model`；`--list` 看已配置，`--check` 逐个探活，
+  `--vendor` 按厂商名调用；`load_api_key` 改成按密钥名取值，不再和厂商名绑死。
+- 预测台账支持 `--vendors`，默认仍是两家；台账里的 `vendor` 字段改用厂商名（此前是角色名）。
+- 用户确认放开厂商名单，铁律 3 改为「清单以 PLAN §十八 为准，新增厂商先实测」。
+
+### 拿什么证明
+
+- `python -m pytest tests -q`：147 项通过（新增 4 项多厂商测试：本地配置合并、覆盖、按厂商调用、缺字段报错）。
+- `python tools/model_router.py --list`：列出 5 家（deepseek / minimax 已实测，glm / kimi / doubao 待填密钥）。
+- `python tools/model_router.py --check --vendors glm,kimi,doubao`：三家各自报缺哪个密钥 / 字段，不假装通过。
+
+### 还差什么
+
+- glm / kimi / doubao 的密钥与模型名还没填；`--check` 通过前不写进 README 与提交表单。
+- doubao 的模型字段要填方舟的 endpoint ID，不是模型名。
+
+---
+
 ## 2026-12-14 · 修复复验：从「只改声明」走到「改工程本身」
 
 ### 做了什么
