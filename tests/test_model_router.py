@@ -200,3 +200,22 @@ def test_provider_missing_field_is_reported(monkeypatch, tmp_path):
     with pytest.raises(LlmError) as exc:
         model_router.provider_of("kimi")
     assert "key_env" in str(exc.value)
+
+
+def test_vendor_can_pin_temperature(monkeypatch, tmp_path):
+    """Kimi 只接受 temperature=1：写在厂商配置里，调用方传 0 也要被覆盖。"""
+    local = tmp_path / "providers.json"
+    local.write_text(json.dumps({
+        "kimi": {"protocol": "openai", "endpoint": "https://example.test/v1/chat/completions",
+                 "key_env": "KIMI_KEY", "model": "kimi-test", "temperature": 1.0},
+    }), encoding="utf-8")
+    monkeypatch.setattr(model_router, "LOCAL_PROVIDERS", local)
+    monkeypatch.setenv("KIMI_KEY", "sk-test-kimi")
+    captured = []
+
+    def transport(url, headers, payload, timeout):
+        captured.append(payload)
+        return 200, {"model": "kimi-test", "choices": [{"message": {"content": "PONG"}}]}
+
+    ModelRouter(transport=transport).ask_vendor("kimi", "hi", max_tokens=8, temperature=0.0)
+    assert captured[0]["temperature"] == 1.0

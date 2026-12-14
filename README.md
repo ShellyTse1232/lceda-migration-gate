@@ -187,15 +187,15 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录；预测台账 26 次（总判决相符 19、不符 4、未作答 3） | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
+| 12 | 四家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：DeepSeek / MiniMax / GLM / Kimi 四家逐次记录；预测台账 52 次（相符 41、不符 5、未作答 5、过度自信 1） | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：三对单变量对账（H→G、J→K、L→G）都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：四份计划全部 FAIL→PASS（L/H/M 改固件、J 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 
-## 7. 双模型分工（DeepSeek + MiniMax）
+## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
 
-`tools/model_router.py` 是一张写死的角色表，不是配置文件：
+角色表仍是两家（迁移流程用）：`tools/model_router.py`
 
 | 角色 | 厂商 | 模型 | 职责 |
 | --- | --- | --- | --- |
@@ -207,20 +207,26 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 
 ### 7.1 预测台账（模型先猜，门禁裁决）
 
-`tools/predict_ledger.py` 让两个角色看同一份输入（约束、板级事实、固件抽取结果、器件常数、
+`tools/predict_ledger.py` 让每个厂商看同一份输入（约束、板级事实、固件抽取结果、器件常数、
 ELF 是否存在）与判据规则，先猜**总判决**与**决定它的环节**，再由 `gate.py` 逐项核对：
 
 ```powershell
-python tools/predict_ledger.py
+python tools/predict_ledger.py --vendors deepseek,minimax,glm,kimi
 ```
 
-当前 13 个案例 × 2 家 = 26 次预测，记录在 `runs/20261213T152721Z-predict-ledger/`：
-总判决相符 19、不符 4、未作答 3、过度自信 0。DeepSeek 关掉思考后 13/13 作答，4 处判错
-（B/G/K 把 PASS 判成 PENDING，C 把 FAIL 判成 PENDING——方向全是低估，没有一次高估）；
-MiniMax 答对 10 个、3 个空响应，重试能补回 2 个。**预测不进 verdict**：它只回答
-「模型会不会在该说不准的时候说不准」。逐环节复测把归因分开了（2026-12-14）：C 是 ELF 对模型不可见
-（补上段表后两家都答 FAIL）；B/G/K 是聚合/保守偏差（8 个环节全判 PASS，总判决却写 PENDING），
-见 [docs/DEVLOG.md](docs/DEVLOG.md)。
+13 个案例 × 4 家 = 52 次预测，记录在 `runs/20261214T043345Z-predict-ledger/`：
+
+| 厂商 | 模型 | 相符 | 不符 | 过度自信 | 未作答 |
+| --- | --- | --- | --- | --- | --- |
+| DeepSeek | deepseek-flash | 9 | 4 | 0 | 0 |
+| GLM | glm-4-plus | 12 | 0 | **1** | 0 |
+| Kimi | kimi-k3.1-pro | 11 | 1 | 0 | 1 |
+| MiniMax | MiniMax-M4 | 9 | 0 | 0 | 4 |
+
+**「过度自信」那 1 格是这张表最值钱的地方**：GLM 在案例 D 上判了 PASS，而门禁是 PENDING
+（型号没按手册核实）。模型会替你把「说不准」说成「放行」，门禁不会。其余错的方向都是低估
+（DeepSeek 4 处、Kimi 1 处），MiniMax 的 4 处是空响应。**预测不进 verdict**：它只回答
+「模型会不会在该说不准的时候说不准」。归因见 [docs/DEVLOG.md](docs/DEVLOG.md)。
 题目为什么只有两个字段：把 8 个环节逐项问一遍时，MiniMax-M4 在 3000 / 8192 token 预算下
 只输出思考、没有正文（记录见 [docs/DEVLOG.md](docs/DEVLOG.md) 2026-12-13）。
 

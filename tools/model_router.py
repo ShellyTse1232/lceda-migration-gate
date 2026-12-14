@@ -272,6 +272,9 @@ class ModelRouter:
                    extra_body: dict[str, Any] | None = None, role: str | None = None) -> LlmResult:
         """按厂商名调用；角色只是 ask() 的便利层。"""
         conf = provider_of(vendor)
+        # 有的厂商只接受固定 temperature（例如 Kimi 只认 1）；写在厂商配置里就照它。
+        if conf.get("temperature") is not None:
+            temperature = float(conf["temperature"])
         payload = self._build_ask_payload(conf["protocol"], conf["model"], prompt, system,
                                           max_tokens, temperature)
         if extra_body:
@@ -374,9 +377,13 @@ class ModelRouter:
         out: dict[str, Any] = {}
         for vendor in (vendors or sorted(providers())):
             try:
-                r = self.ask_vendor(vendor, "Reply with exactly: PONG", max_tokens=16, temperature=0.0)
-                out[vendor] = {"ok": True, "model": r.model, "text": r.text.strip()[:40],
+                # 64 而不是 16：思考型模型（Kimi/GLM 的思考档）会先用掉十几个 token。
+                r = self.ask_vendor(vendor, "Reply with exactly: PONG", max_tokens=64, temperature=0.0)
+                text = r.text.strip()
+                out[vendor] = {"ok": bool(text), "model": r.model, "text": text[:40],
                                "latency_ms": r.latency_ms, "usage": r.usage}
+                if not text:
+                    out[vendor]["note"] = "响应为空：思考吃掉了 max_tokens"
             except LlmError as exc:
                 out[vendor] = {"ok": False, "error": str(exc)}
         return out

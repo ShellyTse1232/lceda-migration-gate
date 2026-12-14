@@ -342,7 +342,9 @@ def _ask_and_parse(router, vendor: str, user: str, system: str) -> dict:
     """调一次模型并解析；空响应或截断时重试一次（只要求 JSON，不要思考过程）。"""
     # DeepSeek 支持关思考；其他厂商没有这个开关，传了反而报错。
     extra = {"thinking": {"type": "disabled"}} if vendor == "deepseek" else None
-    result = router.ask_vendor(vendor, user, system=system, max_tokens=1200, temperature=0.0,
+    # 思考型模型（Kimi）要更大的预算才走得到正文；写在厂商配置里。
+    budget = int(router_mod.provider_of(vendor).get("max_tokens") or 1200)
+    result = router.ask_vendor(vendor, user, system=system, max_tokens=budget, temperature=0.0,
                                extra_body=extra)
     raw = (result.text or "")[:600]
     try:
@@ -350,7 +352,7 @@ def _ask_and_parse(router, vendor: str, user: str, system: str) -> dict:
     except (ValueError, json.JSONDecodeError):
         retry_user = (user + "\n\n上次的回复为空或被截断。只输出 JSON 对象本身："
                              "不要思考过程，不要解释，不要 Markdown 代码块。")
-        result = router.ask_vendor(vendor, retry_user, system=system, max_tokens=1200, temperature=0.0,
+        result = router.ask_vendor(vendor, retry_user, system=system, max_tokens=budget, temperature=0.0,
                                    extra_body=extra)
         raw = (result.text or "")[:600]
         pred = parse_prediction(result.text)
