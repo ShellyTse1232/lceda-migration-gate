@@ -1,0 +1,20 @@
+{
+  "title": "案例 Q：CAN 采样点落在容差边界内",
+  "description": "在案例 L 的真实固件 1.ioc 上改两行：CAN1 的 BS1/BS2 从 3/3 改为 5/1，采样点 85.71%；约束目标 87.5%±2.5，差 1.79 个百分点 → 固件适配性 PASS，其余按 G/L 全过。这是「修复 L」结果的边界正例。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

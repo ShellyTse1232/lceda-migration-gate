@@ -110,7 +110,7 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 数据手册 Table 9（`devices/evidence/STM32F407VGTx.af-map.json`），芯片上限来自手册页码核对。
 三方拼接时每一条都带来源；缺哪一条，对应判据就是 PENDING。
 
-## 5. 十三个可运行案例
+## 5. 二十个可运行案例
 
 一条命令跑完并核对预期：
 
@@ -118,7 +118,7 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 python tools/run_cases.py
 ```
 
-结果写进 `cases/ACCEPTANCE.md`。当前十三个案例：
+结果写进 `cases/ACCEPTANCE.md`。当前二十个案例（A–M 为原有 13 个，N–T 为 2026-12-14 新增 7 个）：
 
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
@@ -135,6 +135,15 @@ python tools/run_cases.py
 | K 真实 rev2 的变化被声明后放行 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS` | 八道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**这是本仓库第一次在真实改版上给出完整 PASS** |
 | L 真实固件的采样点低于项目目标 | 同一块真板、同一份上游固件（`1.ioc`：1 Mbps、BS1/BS2=3TQ、采样点 **57.14%**），约束把采样点目标写成 87.5%±2.5 | `FAIL` | 「固件适配性」：固件 57.14% 偏离目标 87.5%（容差 2.5）；时钟环节同时给出同分频可实现 85.71%。这是 EPOCH-20 上唯一的野生发现第一次变成判决——判 FAIL 的依据是约束里的项目目标，不是标准硬限 |
 | M 板载晶振与设计不一致 | 约束与固件一致地按 8 MHz 晶振设计（固件是 `1.ioc` 的两行改动，合成缺陷件），而 EPOCH-20 板上 X1 是 25 MHz | `FAIL` | 「板载晶振」：约束 HSE 8 MHz ≠ 板载 25 MHz。旧版门禁在「两边一起错」时放行；这条判据不需要手册页码，是两份事实的比对。除晶振外其余七道全 PASS |
+| N 板载两颗 MHz 晶振 | 同 G 的真板真固件，`old_device.crystals` 外加一颗 12MHz（合成缺陷） | `PENDING` | 「板载晶振」：板上有 2 种 MHz 级晶振，无法判定哪颗是 HSE → PENDING；其余六项按 G 全过。验证「多颗晶振 → 说不准」分支 |
+| O 只给约束、没给旧板 | 不提供 `old_device`，其余同 G | `PENDING` | 型号、旧板来源、板载晶振都缺输入 → PENDING；引脚、固件、时钟、体积仍按 G 判 PASS。说明缺旧板事实时不构成迁移结论 |
+| P 时钟配置超出器件上限 | 在 B 的 F407 + 8MHz 平台上把 `PLL_N` 从 336 改成 360：SYSCLK 180MHz（上限 168MHz）、PCLK1/PCLK2 也越界；固件仍是 168MHz | `FAIL` | 「固件适配性」PLL_N 不一致 + 「时钟与 CAN 位时序」6 项超上限。填上时钟判据此前没有 FAIL 案例的空缺 |
+| Q CAN 采样点落在容差边界内 | 在 L 的真实 `1.ioc` 上改两行（CAN1 BS1/BS2 3/3 → 5/1），采样点 85.71%；约束目标 87.5%±2.5，差 1.79 个百分点 | `PASS` | 「固件适配性」PASS，其余按 G/L 全过。修复 L 的结果第一次成为边界正例（容差内不拦） |
+| R 把 CAN2_RX 挪到 PB9 | 在 G 的约束上追加 `pins_mapping`：CAN2_RX → PB9（旧板上 PB9 未连线）；官方引脚数据里 PB9 不支持 CAN2_RX；固件里 CAN2_RX 仍在 PB12 | `FAIL` | 「引脚占用与复用」：PB9 不支持 CAN2_RX（能力不支持，不是被占用）；「固件适配性」：固件 PB12 ≠ 约束 PB9。填上「复用能力」分支 |
+| S Flash 恰好等于容量 | 在 B 上把 `memory_budget.flash_bytes.capacity` 设为真实 ELF 的已用字节 448 B（余量 0） | `PASS` | 边界：已用 == 容量不拦（`>` 才超）；其余按 B 全过。验证体积判据的等号边界 |
+| T 旧板快照与声明不一致 | 约束的 `old_source.enet_sha256` 指向上一版导出的快照（合成缺陷），与 `old_device._provenance` 摘要不同 | `FAIL` | 「旧板事实来源」：sha256 不同，旧板事实可能过期或来自另一版工程；其余六项按 G 全过。填上来源判据此前没有 FAIL 案例的空缺 |
+
+新增 N–T 之后：**八道判据每一条都有至少一个 FAIL 案例**（型号 A、来源 T、晶振 M、变化 I/J、引脚 F/J/R、固件 H/L/P、时钟 P、体积 C），PENDING 路径也覆盖到「多颗晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状。
 
 ### 5.1 改完声明之后复验
 
@@ -190,11 +199,11 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_d_fit/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：154 项测试通过，13/13 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：154 项测试通过，20/20 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 四家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：四家逐次记录；两字段台账 52 次（过度自信 1），逐环节台账 275 项（DeepSeek 90/94、GLM 71/94、Kimi 87/87） | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
+| 12 | 四家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：四家逐次记录；13 个案例时的两字段台账 52 次（过度自信 1）、逐环节台账 275 项（DeepSeek 90/94、GLM 71/94、Kimi 87/87）。案例已扩到 20，评测扩展计划在本地 PLAN §十九 | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：三对都只改了一份输入（H→G、J→K、L→G），都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：四份计划全部 FAIL→PASS（L/H/M 改固件、J 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
@@ -220,6 +229,9 @@ ELF 是否存在）与判据规则，先猜**总判决**与**决定它的环节*
 ```powershell
 python tools/predict_ledger.py --vendors deepseek,minimax,glm,kimi
 ```
+
+> 注：下面的台账是**扩样前 13 个案例**上的探索性结果（2026-12-14）；案例已扩到 20（§5），
+> 评测扩展（更多样例、重复、消融）的计划在本地 PLAN §十九，重跑后本表会被替换。
 
 13 个案例 × 4 家 = 52 次预测，记录在 `runs/20261214T043345Z-predict-ledger/`：
 
@@ -302,7 +314,7 @@ DSH 侧的模型授权细节（为什么"已经在跑的会话"加不进 MiniMax
 | Python | 必需 | 本仓库在 3.10.8 上实测，其他版本未验证 |
 | pytest | 跑测试时必需 | `python -m pip install pytest`；`tools/` 下的工具只用标准库 |
 | `DEEPSEEK_API_KEY`、`MINIMAX_CN_API_KEY` | 否 | 只有带模型的流程需要（`tools/migrate.py`、`tools/agent_fanout.py`、`verify.py` 的第三段）；不设也能跑完全部确定性判据 |
-| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；十三个案例不需要 |
+| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；二十个案例不需要 |
 | ARM 交叉工具链 | 否 | 只有重新构建案例固件时需要，见 [docs/BUILD.md](docs/BUILD.md) |
 
 ```powershell
@@ -312,7 +324,7 @@ python -m pip install pytest
 python tools/verify.py --skip-models
 ```
 
-最后一条命令依次跑单元测试与十三个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
+最后一条命令依次跑单元测试与二十个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
 预期是否一致；全部一致时退出码为 0。
 
 ### 9.2 验证整个仓库
@@ -393,7 +405,7 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 tools/            确定性工具 + 路由 + 编排 + 验收 + 变异自证 + 复验对账 + 立创工程链路
 devices/          器件常数（带来源与 verified 开关）+ ST 官方引脚数据
 hardware/         导入的真实开源硬件工程（含许可证与出处）
-cases/            十三个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
+cases/            二十个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
 plans/            双模型并行任务计划
 runs/             带模型运行的可复现记录
 examples/         最小 F407 固件源码（案例 B 的产物由它编出）

@@ -1,0 +1,20 @@
+{
+  "title": "案例 R：把 CAN2_RX 挪到 PB9，芯片不支持该复用",
+  "description": "在案例 G 的约束上追加 pins_mapping：CAN2_RX → PB9（旧板上 PB9 未连线）；ST 官方引脚数据里 PB9 不支持 CAN2_RX → 引脚占用与复用 FAIL；固件里 CAN2_RX 仍在 PB12 → 固件适配性 FAIL。填上「引脚能力不支持」分支。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "FAIL",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  }
+}

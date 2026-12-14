@@ -440,10 +440,11 @@ def render(entries: list[dict]) -> str:
             L.append(f"- {e['case']} · {e['vendor']}：{e['error']}")
         L.append("")
 
+    n_cases = len({e["case"] for e in entries})
     L += ["## 边界", "",
           "- 题目是两个字段（总判决、决定它的环节），不是完整的 8 环节：把 8 个环节逐项问一遍时，",
           "  MiniMax-M4 在 3000 与 8192 token 预算下都只输出思考、没有正文（见 DEVLOG 2026-12-13）。",
-          "- 台账记录「模型对给定输入的预测准确度」，不是模型能力排名；样本是 13 个案例，结论只对这些案例成立。",
+          f"- 台账记录「模型对给定输入的预测准确度」，不是模型能力排名；样本是 {n_cases} 个案例，结论只对这些案例成立。",
           "- 模型看不到 `tools/` 里的判定代码与门禁输出；预测与本台账都不影响任何判决。", ""]
     return "\n".join(L)
 
@@ -497,10 +498,11 @@ def render_stages(entries: list[dict]) -> str:
             L.append(f"- {e['case']} · {e['vendor']}：{e['error']}")
         L.append("")
 
+    n_cases = len({e["case"] for e in entries})
     L += ["## 边界", "",
           "- 逐环节模式比两字段模式严：模型要给出每一道判据，而不是一个结论。",
           "- 总判决由工具合成；模型即使写了总判决也不采信。",
-          "- 样本是 13 个案例；结论只对这些案例成立。", ""]
+          f"- 样本是 {n_cases} 个案例；结论只对这些案例成立。", ""]
     return "\n".join(L)
 
 
