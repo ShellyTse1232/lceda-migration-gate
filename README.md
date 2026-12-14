@@ -327,6 +327,9 @@ python tools/migrate.py --constraints cases/case_b_clock/constraints.json --old 
 python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch --out /tmp/design.json
 ```
 
+给人看的简版输出加 `--brief`：每个环节一行，只有不通过时才列 1–2 条原因
+（录屏与演示用；判决与退出码不变）。
+
 ### 9.4 退出码与编码
 
 退出码：`PASS=0 / FAIL=1 / PENDING=2`。Windows 控制台若中文乱码，先 `chcp 65001`。

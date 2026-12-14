@@ -489,3 +489,21 @@ def test_no_new_board_yields_migration_pending(tmp_path):
     assert "旧板→新板变化" not in stages_of(rep)
     assert rep["migration"]["requested"] is False
     assert rep["migration"]["verdict"] == gate.PENDING
+
+
+# ------------------------------------------------------------ 输出
+
+def test_brief_render_is_one_line_per_stage(tmp_path):
+    """--brief 给人看：每环节一行，只有不通过才列原因，没有 detail 与输入路径。"""
+    case = REPO / "cases" / "case_m_crystal_mismatch"
+    rep = gate.run(case / "constraints.json", case / "old_device.json",
+                   REPO / "hardware" / "epoch20" / "firmware" / "epoch_main.elf",
+                   REPO / "devices" / "stm32f407vet6.json")
+    text = gate.render(rep, brief=True)
+    stage_lines = [ln for ln in text.splitlines() if ln.startswith("[")]
+    assert len(stage_lines) == len(rep["stages"])
+    assert any("≠" in ln for ln in text.splitlines())      # 失败原因还在
+    assert "输入：" not in text
+    # 全量模式仍然有 detail
+    full = gate.render(rep, brief=False)
+    assert "输入：" in full

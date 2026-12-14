@@ -732,7 +732,8 @@ def _clock_summary(c: dict) -> str:
 
 # ---------------------------------------------------------------- 输出
 
-def render(report: dict) -> str:
+def render(report: dict, brief: bool = False) -> str:
+    """brief=True 是给人看的版本：每个环节一行，只在不通过时列原因。"""
     L = []
     L.append("=" * 58)
     L.append(f"  总判决：{report['verdict']}")
@@ -741,6 +742,11 @@ def render(report: dict) -> str:
         L.append("")
         tag = "跳过" if s.get("skipped") else s["verdict"]
         L.append(f"[{tag}] {s['stage']} —— {s['summary']}")
+        if brief:
+            if tag not in ("PASS", "跳过"):
+                for r in (s.get("reasons") or [])[:2]:
+                    L.append(f"    · {r}")
+            continue
         for d in s.get("detail", []):
             L.append(f"    {d}")
         for r in s.get("reasons", []):
@@ -761,12 +767,13 @@ def render(report: dict) -> str:
         L.append("")
         L.append(f"迁移结论：{migration['verdict']} —— {migration['reason']}")
 
-    L.append("")
-    L.append("-" * 58)
-    L.append("输入：" + report["constraints"])
-    L.append("      " + (report["old_device"] or "（未提供）"))
-    L.append("      " + (report.get("new_board") or "（未提供）"))
-    L.append("      " + (report["elf"] or "（未提供）"))
+    if not brief:
+        L.append("")
+        L.append("-" * 58)
+        L.append("输入：" + report["constraints"])
+        L.append("      " + (report["old_device"] or "（未提供）"))
+        L.append("      " + (report.get("new_board") or "（未提供）"))
+        L.append("      " + (report["elf"] or "（未提供）"))
     return "\n".join(L)
 
 
@@ -779,6 +786,7 @@ def main(argv=None) -> int:
     ap.add_argument("--elf", default=None, help="编译产物 ELF")
     ap.add_argument("--device", default=str(REPO / "devices" / "stm32f407vgt6.json"))
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--brief", action="store_true", help="只打每个环节一行，不通过时列 1–2 条原因")
     args = ap.parse_args(argv)
 
     report = run(Path(args.constraints),
@@ -787,7 +795,8 @@ def main(argv=None) -> int:
                  Path(args.device),
                  Path(args.new) if args.new else None)
 
-    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render(report))
+    print(json.dumps(report, ensure_ascii=False, indent=2) if args.json
+          else render(report, brief=args.brief))
     return EXIT[report["verdict"]]
 
 
