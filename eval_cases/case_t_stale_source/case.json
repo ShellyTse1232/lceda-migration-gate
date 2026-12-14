@@ -1,0 +1,28 @@
+{
+  "title": "案例 T：旧板事实与声明的工程快照不一致",
+  "description": "约束 old_source.enet_sha256 指向上一版导出的快照（合成缺陷），与 old_device._provenance 的摘要不同 → 旧板事实来源 FAIL；其余六项按 G 全过。填上「旧板事实来源」判据此前没有 FAIL 案例的空缺。",
+  "constraints": "../../cases/case_t_stale_source/constraints.json",
+  "old": "../../cases/case_t_stale_source/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "source_note": "立创EDA导出（含合成改动）",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "FAIL",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_t_stale_source",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "title": "案例 A：型号错配拦截",
+  "description": "板子实际是 STM32F407VET6TR（512KB，从真实立创 EDA 工程导出），约束的目标型号却写成 STM32F407VGT6（1MB，同系列不同订货码）。门禁应在第一道判据直接 FAIL，并跳过后续计算，避免在错误前提上做无效分析。",
+  "constraints": "../../cases/case_a/constraints.json",
+  "old": "../../cases/case_a/old_device.json",
+  "new": null,
+  "elf": null,
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "FAIL"
+    },
+    "skipped": [
+      "旧板事实来源",
+      "板载晶振",
+      "引脚占用与复用",
+      "固件适配性",
+      "时钟与 CAN 位时序",
+      "固件体积"
+    ]
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_a",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-9：PLL 时钟源切到 HSI（参数仍按 8MHz HSE 写）",
+  "description": "在案例 B 的约束上，只把 clock_requirements.pll.source 从 HSE 改为 HSI（HSI=16MHz），M/N/P/Q 与分频不变；固件仍是 B 的 main.c，板级事实与 ELF 不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "FAIL",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "clock_requirements.pll.source: HSE → HSI（其余 PLL/分频参数不变）",
+    "notes": "时钟 FAIL、固件 PASS 的隔离形状：HSI=16MHz 经 M=8 得 VCO 输入 2MHz，N=336 → VCO 输出 672MHz、SYSCLK 336MHz，超 VCO/SYSCLK/PCLK/CAN 上限 → 时钟 FAIL；板载 8MHz 晶振与约束 hse_hz=8MHz 仍一致 → 晶振 PASS；固件 main.c 的 M/N/P/Q 与分频仍与约束逐项相等（无 HSE_VALUE 定义，HSE 对跳过）→ 固件 PASS。期望 FAIL（仅时钟）。"
+  }
+}

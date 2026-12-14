@@ -1,0 +1,27 @@
+{
+  "title": "变体 G-3：板级事实没有晶振记录（crystals 清空、无 mcu.hse_hz）",
+  "description": "在案例 G 的旧板事实上，只去掉 crystals 记录（该旧板事实本来也没有 mcu.hse_hz）；约束仍声明 HSE=25MHz，固件与 ELF 不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PENDING",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_g_real_hold",
+    "change": "old_device.crystals: [X1=25MHz] → []（且无 mcu.hse_hz）",
+    "notes": "PENDING 精确归属：board_hse 找不到任何 MHz 级晶振记录 → 板载晶振 PENDING；约束与固件仍按 25MHz 一致 → 固件/时钟 PASS。与 var_b_no_hse（约束没写 HSE）区分。期望 PENDING。"
+  }
+}

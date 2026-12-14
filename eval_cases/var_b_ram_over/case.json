@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-7：RAM 预算超限（2048 B < 实占 3072 B）",
+  "description": "在案例 B 的迁移方案上，只把 memory_budget.ram_bytes.capacity 设为 2048 字节（该 ELF 的实测 RAM 占用为 3072 字节）；Flash 容量与其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "FAIL"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "memory_budget.ram_bytes.capacity: null → 2048（实占 RAM 3072 B）",
+    "notes": "负例/RAM 分支：Flash 未超（1MB 容量），仅 RAM 预算 2048 < 实占 3072 → 固件体积 FAIL；验证 fw_size 对 ram_bytes.capacity 的覆盖。期望 FAIL（仅固件体积 FAIL）。"
+  }
+}

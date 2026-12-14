@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-1：RAM 容量预算恰好等于实占（3072 B）",
+  "description": "在案例 B 的迁移方案上，只把 memory_budget.ram_bytes.capacity 设为 3072 字节（该 ELF 的实测 RAM 占用为 3072 字节）；其余约束、旧板事实、固件与 ELF 均与 B 相同。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "memory_budget.ram_bytes.capacity: null → 3072（= ELF 实占 RAM 3072 B）",
+    "notes": "正例/等号边界：RAM 实占 3072 = 容量 3072，不超即过；同时验证 fw_size 对 ram_bytes.capacity 的覆盖分支。期望 PASS（全部环节 PASS）。"
+  }
+}

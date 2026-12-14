@@ -1,0 +1,28 @@
+{
+  "title": "变体 G-4：给了合成新板事实，但旧板事实没有完整引脚表",
+  "description": "在案例 G 的方案上增加一份合成新板事实（board_pins 取自 G 约束里的 6 个引脚，网络未改；new_source.kind=synthetic）；旧板事实仍是 G 的导出（不含 board_pins 完整引脚表）。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_g_real_hold/old_device.json",
+  "new": "new_board.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "旧板→新板变化": "PENDING",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_g_real_hold",
+    "change": "新增 new_board（synthetic，引脚表取自 G 约束 board_pins）与 constraints.new_source；旧板 old_device 无 board_pins",
+    "notes": "PENDING 分支：原建议「E/F 派生新板未声明变化 → 变化 FAIL」实测不成立——E/F/G 的 old_device.board_pins 为空，check_board_change 走「旧板缺少完整引脚表」→ 旧板→新板变化 PENDING。故归入 PENDING 组，覆盖该分支（A–T 中变化 PENDING 为 0）；此时引脚判据以新板板级事实（6 脚）为准仍 PASS。期望 PENDING（仅变化环节 PENDING）。"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "var_k_only_one_declared",
+  "generated_at": null,
+  "generated_by": "在 cases/case_j_real_rev2/constraints.json 基础上改 pins_mapping / note",
+  "note": "与案例 J 同一份 rev2 事实，区别只在约束声明了 4 处网络变化。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚现在接到对方的收发器上。",
+  "provenance": {
+    "design": {
+      "file": "runs/eprj3/EPOCH-20-rev2/EPOCH-20-rev2.eprj3",
+      "format": "eprj3",
+      "note": "由 cases/case_j_real_rev2/rev2.patch 从 runs/eprj3/EPOCH-20 重建；工程本体不入库"
+    },
+    "device": {
+      "lcsc": "C5269943",
+      "title": "STM32F407VET6TR",
+      "vendor": "STMicroelectronics",
+      "source": "cases/case_j_real_rev2/old_device.json（真实工程网表 U5 的 Supplier Part）"
+    },
+    "board_mcu": {
+      "reference": "U5",
+      "value": "STM32F407VET6TR"
+    }
+  },
+  "target_mcu_model": {
+    "lcsc": "C5269943",
+    "package": "LQFP100",
+    "vendor": "STMicroelectronics",
+    "source": "cases/case_e_real_project/old_device.json（真实工程网表 U5）",
+    "family": "STM32F407",
+    "part_number": "STM32F407VET6TR",
+    "verified": true,
+    "value_status": "VERIFIED_AGAINST_DATASHEET",
+    "datasheet_rev": "DS8626 Rev 8",
+    "note": "订货码逐位按 DS8626 Rev 8 解出：407 = STM32F40xxx；V = 100 pins；E = 512 Kbytes；T = LQFP；6 = −40..85 °C；TR = tape and reel。核实的是订货码字符串，不是板子上芯片的丝印（没有实物）。",
+    "verification": [
+      {
+        "field": "part_number",
+        "value": "STM32F407VET6TR",
+        "doc": "DS8626 Rev 8 (DocID022152), September 2016",
+        "table": "Table 1. Device summary",
+        "page": 2,
+        "quote": "STM32F407xx: STM32F407VG, STM32F407IG, STM32F407ZG, STM32F407VE, STM32F407ZE, STM32F407IE"
+      },
+      {
+        "field": "part_number.decode",
+        "value": "V=100 pins, E=512 Kbytes, T=LQFP, 6=-40..85 C, TR=tape and reel",
+        "doc": "DS8626 Rev 8 (DocID022152), September 2016",
+        "table": "Table 99. Ordering information scheme",
+        "page": 185,
+        "quote": "Pin count V = 100 pins; Flash memory size E = 512 Kbytes of Flash memory; Package T = LQFP; Temperature range 6 = Industrial temperature range, -40 to 85 C.; Options TR = tape and reel"
+      }
+    ]
+  },
+  "pins_mapping": [
+    {
+      "signal": "CAN1_TX",
+      "peripheral": "CAN1",
+      "target_pin": "PD1",
+      "board_net": "CAN_2_TX",
+      "change_kind": "net_swap",
+      "note": "rev2：PD1 改接第二路收发器，网络由 CAN_1_TX 变为 CAN_2_TX；引脚不变。"
+    }
+  ],
+  "clock_requirements": {
+    "sysclk_hz": null,
+    "hse_hz": 25000000,
+    "hsi_hz": null,
+    "pll": {
+      "source": "HSE",
+      "m": 25,
+      "n": 336,
+      "p": 2,
+      "q": 7,
+      "resulting_sysclk_hz": null
+    },
+    "ahb_prescaler": 1,
+    "apb1_prescaler": 4,
+    "apb2_prescaler": 2,
+    "can_bit_timing": {
+      "baudrate_bps": 1000000,
+      "prescaler": null,
+      "bs1_tq": null,
+      "bs2_tq": null,
+      "sjw_tq": null,
+      "sample_point_pct": null,
+      "computed_by": null,
+      "note": "与上游固件 1.ioc 的实际配置一致（1 Mbps）；此前的 500 kbps 是笔误"
+    },
+    "source": "HSE 来自 cases/case_e_real_project/old_device.json 的 X1=25MHz；PLL 与分频为本案例的目标设定",
+    "verified": false,
+    "note": "频率目标由 clock_tree 从器件常数计算得出，不等同于板载固件的实际 PLL 配置（后者未从工程记录流解析）。"
+  },
+  "memory_budget": {
+    "flash_bytes": {
+      "capacity": null,
+      "used": null,
+      "headroom": null
+    },
+    "ram_bytes": {
+      "capacity": null,
+      "used": null,
+      "headroom": null
+    },
+    "stack_bytes": {
+      "capacity": null,
+      "used": null
+    },
+    "heap_bytes": {
+      "capacity": null,
+      "used": null
+    },
+    "measured_from": null,
+    "measured_by": null,
+    "verified": false,
+    "note": "真实 ELF 由 hardware/epoch20/firmware/epoch_main.elf 提供；容量由器件文件给出。"
+  },
+  "gate": {
+    "verdict": null,
+    "blocking_reasons": [],
+    "evaluated_by": null,
+    "evaluated_at": null
+  },
+  "old_source": {
+    "kind": "project",
+    "project": "EPOCH-20 主控板（STM32F407VET6，立创 EDA 专业版工程）",
+    "enet_sha256": "1445cab71c64be00714b993d5c7c52f1b27ab6d3a3f0807077c16374c86cb2aa",
+    "note": "引用真实工程网表的 sha256；与 old_device._provenance 对齐。"
+  },
+  "board_pins": [
+    {
+      "name": "PB8",
+      "net": "I2C1_SCL",
+      "source": "tools/enet_facts.py 从真实工程网表导出"
+    },
+    {
+      "name": "PB9",
+      "net": "",
+      "source": "tools/enet_facts.py 从真实工程网表导出（未连线）"
+    },
+    {
+      "name": "PB12",
+      "net": "CAN_2_RX",
+      "source": "tools/enet_facts.py 从真实工程网表导出"
+    },
+    {
+      "name": "PB6",
+      "net": "CAN_2_TX",
+      "source": "tools/enet_facts.py 从真实工程网表导出"
+    },
+    {
+      "name": "PD0",
+      "net": "CAN_1_RX",
+      "source": "tools/enet_facts.py 从真实工程网表导出"
+    },
+    {
+      "name": "PD1",
+      "net": "CAN_1_TX",
+      "source": "tools/enet_facts.py 从真实工程网表导出"
+    }
+  ],
+  "firmware": {
+    "pins": "../../hardware/epoch20/firmware/1.ioc",
+    "mcu": "STM32F407VET6",
+    "note": "上游 EPOCH-20 固件的 CubeMX 配置；由 tools/fw_pins.py 解析。"
+  },
+  "new_source": {
+    "kind": "project",
+    "project": "EPOCH-20 rev2（工程名 EPOCH-20-rev2；由 cases/case_j_real_rev2/rev2.patch 从 rev1 重建）",
+    "enet_sha256": "819f792a16d0d9a4a5d5a66ad579ee810386dba3191c9a90a4a75e8338770cc2",
+    "note": "引用 rev2 网表的 sha256；与 new_board._provenance.enet_sha256 对齐。"
+  }
+}

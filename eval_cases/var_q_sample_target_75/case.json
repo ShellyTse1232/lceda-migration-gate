@@ -1,0 +1,27 @@
+{
+  "title": "变体 Q-2：采样点目标收到 75.0%（固件 85.71% 出容差）",
+  "description": "在案例 Q 的方案上，只把 clock_requirements.can_bit_timing.sample_point_pct 从 87.5 改为 75.0；固件仍是 Q 的 fw.ioc（CAN1 采样点 85.71%），其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_q_sample_point_ok/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_q_sample_point_ok",
+    "change": "clock_requirements.can_bit_timing.sample_point_pct: 87.5 → 75.0",
+    "notes": "固件 FAIL、时钟 PASS：固件采样点 85.71% 偏离目标 75.0% 达 10.71 个百分点（>2.5）→ 固件适配性 FAIL；时钟侧 1Mbps 可达且采样点候选仍在 87.5% 容差内 → 时钟 PASS。原建议用 B 构造，但 B 的 main.c 不声明 CAN 配置，_compare_can 只提示不比对（实测 B+目标75 → PASS），故改用 Q 的真实 fw.ioc；与门禁 L（57.14% 低于 87.5%）方向互补。期望 FAIL（仅固件适配性）。"
+  }
+}

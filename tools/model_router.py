@@ -29,7 +29,10 @@ import hashlib
 import json
 import os
 import platform
+import re
+import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -64,6 +67,11 @@ PROVIDERS: dict[str, dict[str, str]] = {
 LOCAL_PROVIDERS = Path(os.environ.get("DSH_MG_PROVIDERS") or (Path.home() / ".dsh" / "providers.local.json"))
 
 CREDENTIALS = Path.home() / ".dsh" / ".credentials.yaml"
+
+#: 思考型模型（Kimi / MiniMax）单次调用更慢，默认总超时上限给 180 s；其余 120 s。
+#: 优先级：provider 配置里的 timeout > 这里 > ModelRouter(timeout=...)。
+DEFAULT_TIMEOUT = 120.0
+VENDOR_TIMEOUTS: dict[str, float] = {"kimi": 180.0, "minimax": 180.0}
 
 
 def providers() -> dict[str, dict[str, str]]:
@@ -144,7 +152,12 @@ def http_transport(url: str, headers: dict[str, str], payload: dict[str, Any], t
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         return exc.code, {"_raw_error": body}
+    except (TimeoutError, socket.timeout) as exc:
+        # 超时单独标记：predict_ledger 会重试，且要能和 4xx 区分开。
+        raise LlmError("transport", f"超时（{timeout}s）：{exc}") from exc
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
+            raise LlmError("transport", f"超时（{timeout}s）：{exc.reason}") from exc
         raise LlmError("transport", f"网络不可达：{exc.reason}") from exc
 
 
@@ -152,12 +165,17 @@ def http_transport(url: str, headers: dict[str, str], payload: dict[str, Any], t
 
 @dataclass
 class RunRecorder:
-    """一次运行的落盘目录。llm/ 放模型往返，events.jsonl 放工具与判定事件。"""
+    """一次运行的落盘目录。llm/ 放模型往返，events.jsonl 放工具与判定事件。
+
+    并发调用安全：序号分配、记录写入、事件追加都在同一把可重入锁里完成，
+    保证多线程调用时文件名不冲突、events.jsonl 不交错。
+    """
 
     root: Path
     label: str
     run_dir: Path = field(init=False)
     _seq: int = field(init=False, default=0)
+    _lock: threading.RLock = field(init=False, default_factory=threading.RLock, repr=False, compare=False)
 
     @classmethod
     def create(cls, root: Path, label: str, extra: dict[str, Any] | None = None) -> "RunRecorder":
@@ -171,13 +189,46 @@ class RunRecorder:
         rec.write_meta(extra or {})
         return rec
 
+    @classmethod
+    def open(cls, run_dir: Path, label: str, extra: dict[str, Any] | None = None) -> "RunRecorder":
+        """打开指定目录（断点续跑用）：不新建时间戳目录；已有 run.json 时保留 created_at。"""
+        run_dir = Path(run_dir)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / "llm").mkdir(exist_ok=True)
+        rec = cls(root=run_dir.parent, label=label)
+        rec.run_dir = run_dir
+        # 续跑时序号接着已有 llm 记录往下排，避免新记录覆盖旧记录（0001-xxx.json）。
+        max_seq = 0
+        for path in (run_dir / "llm").glob("*.json"):
+            match = re.match(r"^(\d+)-", path.name)
+            if match:
+                max_seq = max(max_seq, int(match.group(1)))
+        rec._seq = max_seq
+        meta_path = run_dir / "run.json"
+        existing: dict[str, Any] = {}
+        if meta_path.is_file():
+            try:
+                loaded = json.loads(meta_path.read_text(encoding="utf-8"))
+                existing = loaded if isinstance(loaded, dict) else {}
+            except (OSError, json.JSONDecodeError):
+                existing = {}
+        merged: dict[str, Any] = {**existing, **(extra or {})}
+        if existing.get("created_at"):
+            merged["created_at"] = existing["created_at"]
+        if existing:
+            merged["resumed_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+        merged["label"] = label
+        rec.write_meta(merged)
+        return rec
+
     @property
     def llm_dir(self) -> Path:
         return self.run_dir / "llm"
 
     def _next_seq(self) -> int:
-        self._seq += 1
-        return self._seq
+        with self._lock:
+            self._seq += 1
+            return self._seq
 
     def write_meta(self, extra: dict[str, Any]) -> None:
         meta = {
@@ -189,13 +240,15 @@ class RunRecorder:
             "argv": sys.argv,
             **extra,
         }
-        (self.run_dir / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        with self._lock:
+            (self.run_dir / "run.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     def record_llm(self, record: dict[str, Any]) -> Path:
-        seq = self._next_seq()
-        path = self.llm_dir / f"{seq:04d}-{record['provider']}.json"
-        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        return path
+        with self._lock:
+            seq = self._next_seq()
+            path = self.llm_dir / f"{seq:04d}-{record['provider']}.json"
+            path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+            return path
 
     def record_event(self, kind: str, data: dict[str, Any]) -> None:
         line = {
@@ -203,14 +256,16 @@ class RunRecorder:
             "kind": kind,
             "data": data,
         }
-        with (self.run_dir / "events.jsonl").open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(line, ensure_ascii=False) + "\n")
+        with self._lock:
+            with (self.run_dir / "events.jsonl").open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(line, ensure_ascii=False) + "\n")
 
     def write_artifact(self, name: str, obj: Any) -> Path:
         path = self.run_dir / name
         path.parent.mkdir(parents=True, exist_ok=True)
         text = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False, indent=2) + "\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
+        with self._lock:
+            path.write_text(text, encoding="utf-8", newline="\n")
         return path
 
 
@@ -250,14 +305,31 @@ def _sha256(parts: list[str]) -> str:
     return h.hexdigest()
 
 
+def prompt_sha256(system: str | None, prompt: str) -> str:
+    """题面指纹：system + user，与落盘记录里的 prompt_sha256 同一口径。"""
+    return _sha256([system or "", prompt])
+
+
 class ModelRouter:
     """按角色路由到不同厂商。没有记录器时照常调用，只是不留痕。"""
 
     def __init__(self, recorder: RunRecorder | None = None, transport: Transport | None = None,
-                 timeout: float = 120.0):
+                 timeout: float = DEFAULT_TIMEOUT, vendor_timeouts: dict[str, float] | None = None):
         self.recorder = recorder
         self.transport = transport or http_transport
-        self.timeout = timeout
+        self.timeout = float(timeout)
+        self.vendor_timeouts: dict[str, float] = {k: float(v) for k, v in VENDOR_TIMEOUTS.items()}
+        for vendor, value in (vendor_timeouts or {}).items():
+            self.vendor_timeouts[vendor] = float(value)
+
+    def timeout_for(self, vendor: str, conf: dict[str, Any] | None = None) -> float:
+        """该厂商本次调用的总超时（秒）：provider 配置 > 厂商默认 > 全局默认。"""
+        conf = conf if conf is not None else provider_of(vendor)
+        if conf.get("timeout") is not None:
+            return float(conf["timeout"])
+        if vendor in self.vendor_timeouts:
+            return self.vendor_timeouts[vendor]
+        return self.timeout
 
     # ---- 单轮
 
@@ -281,7 +353,7 @@ class ModelRouter:
             payload.update(extra_body)
         result = self._dispatch(vendor, conf, payload, role=role,
                                 record_extra={"prompt": prompt, "system": system,
-                                              "prompt_sha256": _sha256([system or "", prompt])})
+                                              "prompt_sha256": prompt_sha256(system, prompt)})
         text, usage = self._parse_text(conf["protocol"], result["body"])
         self._augment_record(result["record_path"], {"response_text": text})
         return LlmResult(text=text, provider=vendor, model=result["body"].get("model") or conf["model"],
@@ -424,9 +496,10 @@ class ModelRouter:
                   role: str | None = None, record_extra: dict[str, Any] | None = None) -> dict[str, Any]:
         key = load_api_key(conf["key_env"])
         headers = self._headers(conf["protocol"], key)
+        timeout = self.timeout_for(vendor, conf)
 
         started = time.time()
-        status, body = self.transport(conf["endpoint"], headers, payload, self.timeout)
+        status, body = self.transport(conf["endpoint"], headers, payload, timeout)
         latency_ms = int((time.time() - started) * 1000)
         if status >= 400:
             raise LlmError(vendor, f"HTTP {status}", status=status,
@@ -444,6 +517,9 @@ class ModelRouter:
                 "usage": body.get("usage", {}),
                 "latency_ms": latency_ms,
                 "http_status": status,
+                "timeout_s": timeout,
+                "max_tokens": payload.get("max_tokens"),
+                "temperature": payload.get("temperature"),
                 "started_at": dt.datetime.fromtimestamp(started, dt.timezone.utc).isoformat(timespec="seconds"),
                 **(record_extra or {}),
             }
@@ -457,17 +533,20 @@ class ModelRouter:
         return {"provider": vendor, "body": body, "latency_ms": latency_ms,
                 "record_path": record_path}
 
-    @staticmethod
-    def _augment_record(path: Path | None, extra: dict[str, Any]) -> None:
+    def _augment_record(self, path: Path | None, extra: dict[str, Any]) -> None:
         """把解析后的文本补进已写的记录。解析失败时记录仍保留原始响应，便于排查。"""
         if path is None or not path.is_file():
             return
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return
-        record.update(extra)
-        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        lock = getattr(self.recorder, "_lock", None)
+        if lock is None:
+            lock = threading.RLock()
+        with lock:
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                return
+            record.update(extra)
+            path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     @staticmethod
     def _headers(protocol: str, key: str) -> dict[str, str]:

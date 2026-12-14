@@ -1,0 +1,27 @@
+{
+  "title": "案例 D：固件放得下（体积判据的通过路径）",
+  "description": "同一块板、同一份 64KB 预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物：实测 3,216 字节，余量 62,320 字节。体积判据应判 PASS——门禁不能只会说不。",
+  "constraints": "../../cases/case_d_fit/constraints.json",
+  "old": "../../cases/case_d_fit/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_d_fit/fw.elf",
+  "device": "../../devices/stm32f103c8t6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PENDING",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PENDING",
+      "引脚占用与复用": "PENDING",
+      "固件适配性": "PENDING",
+      "时钟与 CAN 位时序": "PENDING",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_d_fit",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

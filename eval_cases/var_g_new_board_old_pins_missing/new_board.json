@@ -1,0 +1,34 @@
+{
+  "_comment": "合成新板事实：引脚表取自案例 G 约束的 board_pins，网络未改；不是真实改版工程。",
+  "_provenance": {
+    "kind": "synthetic",
+    "generated_by": "tools/eval_cases.py",
+    "note": "由 G 约束的 board_pins 合成；旧板事实（G old_device）没有 board_pins，无法做网表 diff，用于验证「旧板缺少完整引脚表 → 变化 PENDING」。"
+  },
+  "board_pins": [
+    {
+      "name": "PB8",
+      "net": "I2C1_SCL"
+    },
+    {
+      "name": "PB9",
+      "net": ""
+    },
+    {
+      "name": "PB12",
+      "net": "CAN_2_RX"
+    },
+    {
+      "name": "PB6",
+      "net": "CAN_2_TX"
+    },
+    {
+      "name": "PD0",
+      "net": "CAN_1_RX"
+    },
+    {
+      "name": "PD1",
+      "net": "CAN_1_TX"
+    }
+  ]
+}

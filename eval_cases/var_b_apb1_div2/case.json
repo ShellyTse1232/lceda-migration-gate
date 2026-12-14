@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-8：APB1 分频改成 /2（PCLK1 84MHz 越界）",
+  "description": "在案例 B 的迁移方案上，只把 clock_requirements.apb1_prescaler 从 4 改为 2；固件仍是 B 的 main.c（APB1 /4），板级事实与 ELF 不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "FAIL",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "clock_requirements.apb1_prescaler: 4 → 2",
+    "notes": "时钟越界 + 固件不一致：PCLK1 = 168/2 = 84MHz，超 42MHz 上限（CAN 时钟上限 42MHz 也超）→ 时钟与 CAN 位时序 FAIL；固件仍 /4 → 固件适配性 FAIL；其余 PASS。期望 FAIL（时钟+固件）。"
+  }
+}

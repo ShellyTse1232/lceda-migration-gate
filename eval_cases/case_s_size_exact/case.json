@@ -1,0 +1,27 @@
+{
+  "title": "案例 S：Flash 恰好等于容量",
+  "description": "在案例 B 上把 memory_budget.flash_bytes.capacity 设为真实 ELF 的已用字节 448 B（headroom=0）→ 体积判 PASS。验证边界：恰好等于容量不拦。（不超即过）",
+  "constraints": "../../cases/case_s_size_exact/constraints.json",
+  "old": "../../cases/case_s_size_exact/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_s_size_exact",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

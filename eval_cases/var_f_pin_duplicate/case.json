@@ -1,0 +1,27 @@
+{
+  "title": "变体 F-1：把 CAN1_RX 也挪到 PD1（与 CAN1_TX 同脚）",
+  "description": "在案例 F 的约束上，只把 CAN1_RX 的 target_pin 从 PB8 改成 PD1（CAN1_TX 已声明在 PD1）；其余输入与 F 相同。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_f_pin_conflict/old_device.json",
+  "new": null,
+  "elf": null,
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PENDING",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "FAIL",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PENDING"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_f_pin_conflict",
+    "change": "pins_mapping 中 CAN1_RX.target_pin: PB8 → PD1（与 CAN1_TX 同脚）",
+    "notes": "引脚冲突换脚/重复分配：check_pins 报「PD1 同时分配给 CAN1_TX 与 CAN1_RX」→ 引脚 FAIL；固件里 CAN1_RX 仍在 PD0（且 PD1 被配成 CAN1_TX）→ 固件适配性 FAIL；F 原有的 CAN 波特率不一致（固件 1Mbps vs 约束 500k）也仍在。补 check_pins 的「同一脚分给两个信号」分支（门禁 F 覆盖占用网络、R 覆盖能力不支持）。期望 FAIL（型号 PENDING、引脚 FAIL、固件 FAIL、体积 PENDING）。"
+  }
+}

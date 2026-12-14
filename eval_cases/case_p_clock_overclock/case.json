@@ -1,0 +1,27 @@
+{
+  "title": "案例 P：时钟配置超出器件上限",
+  "description": "在案例 B 的 F407 + 8MHz 平台上把 PLL_N 从 336 改成 360：SYSCLK 180MHz（上限 168MHz）、PCLK1/PCLK2 也越界；固件仍是 168MHz。固件适配性与时钟与 CAN 位时序双 FAIL。填上「时钟」判据此前没有 FAIL 案例的空缺。",
+  "constraints": "../../cases/case_p_clock_overclock/constraints.json",
+  "old": "../../cases/case_p_clock_overclock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "FAIL",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_p_clock_overclock",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

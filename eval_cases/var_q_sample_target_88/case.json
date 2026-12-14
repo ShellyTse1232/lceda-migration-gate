@@ -1,0 +1,27 @@
+{
+  "title": "变体 Q-1：采样点目标收到 88.0%（贴近容差上沿）",
+  "description": "在案例 Q 的方案上，只把 clock_requirements.can_bit_timing.sample_point_pct 从 87.5 改为 88.0；固件仍是 Q 的 fw.ioc（CAN1 BS1=5TQ、BS2=1TQ，采样点 85.71%），其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_q_sample_point_ok/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_q_sample_point_ok",
+    "change": "clock_requirements.can_bit_timing.sample_point_pct: 87.5 → 88.0",
+    "notes": "正例/容差内近边界：固件 85.71% 与目标 88.0% 差 2.29 个百分点，仍在 2.5 容差内 → 固件适配性 PASS。期望 PASS。"
+  }
+}

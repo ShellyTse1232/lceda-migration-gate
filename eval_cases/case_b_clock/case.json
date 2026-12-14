@@ -1,0 +1,27 @@
+{
+  "title": "案例 B：换主控后的时钟、CAN 位时序与体积全链路",
+  "description": "板子从 STM32F103C8T6（Blue Pill，8MHz 晶振）改版为 STM32F407VGT6。USB 继续占用 PA11/PA12，CAN 因此改走 PB8/PB9（AF9，数据手册 Table 9）。固件是 examples/f407_minimal 编出的真实 F407 产物，其 PLL/分频与约束文件完全一致。器件常数已逐条对照 RM0090/DS8626 并记录页码，因此这一条链路可以签发 PASS。",
+  "constraints": "../../cases/case_b_clock/constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_b_clock",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

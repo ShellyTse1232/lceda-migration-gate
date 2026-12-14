@@ -1,0 +1,28 @@
+{
+  "title": "变体 K-1：4 条声明补 previous_pin（引脚未动、网络对调）",
+  "description": "在案例 K 的约束上，给 4 条 pins_mapping 各补 previous_pin 字段（分别等于各自 target_pin：PD1/PD0/PB12/PB6）；新旧板事实与固件不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_j_real_rev2/old_device.json",
+  "new": "../../cases/case_j_real_rev2/new_board.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "旧板→新板变化": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_k_real_rev2_declared",
+    "change": "pins_mapping 4 条声明各补 previous_pin=target_pin（PD1/PD0/PB12/PB6）",
+    "notes": "正例：K 的 4 处变化是「引脚不变、网络对调」（net_swap），previous_pin 与 target_pin 相同；验证 check_board_change 对 previous_pin 的声明识别。期望 PASS（仍 4/4 已声明）。"
+  }
+}

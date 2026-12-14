@@ -1,0 +1,28 @@
+{
+  "title": "案例 N：板载两颗 MHz 晶振，HSE 无法判定",
+  "description": "同案例 G 的真板与真固件；old_device.crystals 里外加一颗 12MHz（X2，合成缺陷）。门禁无法判定哪颗是 HSE → 「板载晶振」PENDING；其余六项按 G 全过。验证「多颗晶振 → 说不准」分支。",
+  "constraints": "../../cases/case_n_crystal_two/constraints.json",
+  "old": "../../cases/case_n_crystal_two/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "source_note": "立创EDA导出（含合成改动）",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PENDING",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_n_crystal_two",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

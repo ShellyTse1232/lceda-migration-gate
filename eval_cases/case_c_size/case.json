@@ -1,0 +1,27 @@
+{
+  "title": "案例 C：固件体积超限拦截",
+  "description": "Black Magic Probe 官方发布的 native 固件（针对 STM32F103，真实产品构建产物）放到 Blue Pill 的 64KB Flash 预算上比较：实测 94,140 字节，超出 28,604 字节。门禁应判 FAIL 并阻止烧录。",
+  "constraints": "../../cases/case_c_size/constraints.json",
+  "old": "../../cases/case_c_size/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_c_size/fw.elf",
+  "device": "../../devices/stm32f103c8t6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PENDING",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PENDING",
+      "引脚占用与复用": "PENDING",
+      "固件适配性": "PENDING",
+      "时钟与 CAN 位时序": "PENDING",
+      "固件体积": "FAIL"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_c_size",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

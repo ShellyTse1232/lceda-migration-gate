@@ -1,0 +1,27 @@
+{
+  "title": "变体 G-1：给真实固件加采样点目标 57.5%",
+  "description": "在案例 G 的约束上新增 clock_requirements.can_bit_timing.sample_point_pct=57.5（G 原先未设采样点目标）；固件仍是 G 的 1.ioc（CAN1 BS1=3TQ、BS2=3TQ，采样点 57.14%），其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_g_real_hold/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PASS",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_g_real_hold",
+    "change": "clock_requirements.can_bit_timing.sample_point_pct: null → 57.5（G 固件 1.ioc 实际 57.14%）",
+    "notes": "正例/容差内：目标贴近真实固件 57.14%，差 0.36 个百分点 → 固件适配性 PASS；验证「约束设了目标且固件在容差内」分支。PLAN 建议写「G 加目标 85.0（固件 85.71）」——85.71% 是 Q 的 fw.ioc，G 的真实 1.ioc 是 57.14%，故按 57.5 构造；85.71% 的边界正例由门禁 Q 与 var_q_sample_target_88 覆盖。期望 PASS。"
+  }
+}

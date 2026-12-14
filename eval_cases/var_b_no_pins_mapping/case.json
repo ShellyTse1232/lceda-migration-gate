@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-5：约束去掉 pins_mapping",
+  "description": "在案例 B 的迁移方案上，只把 pins_mapping 清空（[]）；固件文件与其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PENDING",
+      "固件适配性": "PENDING",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "pins_mapping: 4 条 → []",
+    "notes": "PENDING 精确归属：引脚判据「未声明引脚映射」PENDING；固件虽可解析，但约束没有映射可对照 → 固件适配性 PENDING；型号/来源/晶振/时钟/体积仍 PASS。期望 PENDING。"
+  }
+}

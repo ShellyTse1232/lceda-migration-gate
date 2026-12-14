@@ -1,0 +1,28 @@
+{
+  "title": "案例 J：真实 rev2 改了板子，约束没跟上",
+  "description": "rev2 由 rev2.patch 重建并经客户端导出网表：两路 CAN 收发器对调，PD0/PD1 的网络由 CAN_1_* 变成 CAN_2_*，PB12/PB6 反过来。约束的 pins_mapping 还是 rev1 的说法 → 「旧板→新板变化」与「引脚占用与复用」都判 FAIL；固件引脚没动，时钟与体积照常。",
+  "constraints": "../../cases/case_j_real_rev2/constraints.json",
+  "old": "../../cases/case_j_real_rev2/old_device.json",
+  "new": "../../cases/case_j_real_rev2/new_board.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "旧板→新板变化": "FAIL",
+      "引脚占用与复用": "FAIL",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_j_real_rev2",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

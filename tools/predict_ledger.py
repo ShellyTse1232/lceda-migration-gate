@@ -14,10 +14,41 @@
   2. 预测永远不进 verdict；本工具只写台账，不改任何案例文件。
   3. 「未作答」与「答错」分开记；「模型说 PASS、门禁说 FAIL/PENDING」单列为过度自信。
 
-用法：
+用法（旧参数保持兼容）：
     python tools/predict_ledger.py                 # 全部案例 × 两个角色，写 runs/<ts>-predict-ledger/
     python tools/predict_ledger.py --cases case_g_real_hold,case_m_crystal_mismatch
     python tools/predict_ledger.py --dry-run       # 只打印 prompt 规模，不调模型
+
+评测扩展（PLAN §十九/§二十）：
+    # 1) 40 案例 × 4 家 × 3 次 × 两模式（960 次），完整证据
+    python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 3 \
+        --concurrency 6 --vendor-concurrency kimi=2 --ablation none --tag eval \
+        --run-dir runs/<ts>-eval
+
+    # 2) 消融：只跑 20 个门禁 A–T × 4 家 × 两模式 × 2 次（320 次），写同一个 run-dir
+    python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 2 \
+        --concurrency 6 --vendor-concurrency kimi=2 --ablation no-evidence --tag eval \
+        --run-dir runs/<ts>-eval --cases <20 个门禁 A–T id，完整列表见 --help 示例>
+
+    # 先验证管线：20 门禁 × 4 家 × 3 次两字段（240 次）
+    python tools/predict_ledger.py --cases-dir eval_cases --mode fields --repeat 3 \
+        --vendors deepseek,minimax,glm,kimi --tag eval --run-dir runs/<ts>-eval
+
+    # 断点续跑：再跑一遍同样的命令；已存在的 (case, vendor, mode, repeat, ablation) 一律跳过
+    # （包括 error 条目，避免反复烧失败条目）；要重试失败条目加 --retry-errors。
+    # 新条目追加进 entries.jsonl，退出时重写完整 ledger.json。
+
+关键约定：
+  * 每条最多尝试 3 次（首次 + 2 次重试）；空响应/解析失败/超时/5xx/429 重试，
+    其他 4xx 与配置错误不重试。失败照实记 error，不换题、不补答。
+  * 超时：provider 配置的 timeout > Kimi/MiniMax 默认 180 s > 全局默认 120 s
+    （`--timeout` 改全局默认）；max_tokens：provider 配置 > 内置回退
+    （deepseek/glm 1200、kimi 4000、minimax 4096）；`--max-tokens` 可整体覆盖。
+  * 并发：全局上限 `--concurrency`（默认 2）；厂商上限 `--vendor-concurrency kimi=2`
+    （Kimi 默认限 1，可覆盖为 2/3/4…），总并发永不超过全局上限。
+  * 续跑：已存在的 (case, vendor, mode, repeat, ablation) 一律跳过（含 error 条目）；
+    `--retry-errors` 才重试之前 error 的条目。
+  * 消融只由调用者用 `--cases` 指定案例；本工具不猜哪些案例该消融。
 """
 
 from __future__ import annotations
@@ -26,7 +57,12 @@ import argparse
 import datetime as dt
 import json
 import re
+import socket
 import sys
+import threading
+import time
+from collections import deque
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,14 +99,39 @@ SCHEMA = {"verdict": "PASS | FAIL | PENDING | UNKNOWN",
 #: 逐环节模式：只问 8 个环节，总判决由工具按规则合成（不靠模型聚合）。
 STAGE_SCHEMA = {"stages": {name: "PASS | FAIL | PENDING | SKIPPED | UNKNOWN" for name in STAGES}}
 
+MODES = ("fields", "stages")
+MODE_ORDER = {"fields": 0, "stages": 1}
+ABLATIONS = ("none", "no-evidence")
+ABLATION_ORDER = {"none": 0, "no-evidence": 1}
+MODE_TITLES = {"fields": "两字段", "stages": "逐环节"}
+
+#: 已知四家（PLAN §十八）；CLI 默认跑所有已配置的已知厂商。
+KNOWN_VENDORS = ("deepseek", "minimax", "glm", "kimi")
+
+#: 单条最多尝试次数：首次 + 2 次重试。
+MAX_ATTEMPTS = 3
+#: 空响应/解析失败后的重试提示（沿用旧行为：追加在用户消息后）。
+RETRY_SUFFIX = ("\n\n上次的回复为空或被截断。只输出 JSON 对象本身："
+                "不要思考过程，不要解释，不要 Markdown 代码块。")
+
+#: 内置 max_tokens 回退（provider 配置里的 max_tokens 优先，`--max-tokens` 覆盖一切）。
+DEFAULT_MAX_TOKENS = {"deepseek": 1200, "glm": 1200, "kimi": 4000, "minimax": 4096}
+#: 厂商级并发默认；可用 `--vendor-concurrency` 覆盖。总并发不超过全局 --concurrency。
+DEFAULT_VENDOR_CONCURRENCY = {"kimi": 1}
+
+VALID_RESULTS = ("相符", "不符", "未作答", "过度自信")
+
 
 # ---------------------------------------------------------------- 输入
 
-def case_dirs() -> list[Path]:
-    return sorted(p for p in CASES.iterdir() if (p / "case.json").is_file())
+def case_dirs(cases_dir: Path | None = None) -> list[Path]:
+    """案例目录列表（默认 cases/；每个子目录含 case.json）。"""
+    root = Path(cases_dir) if cases_dir is not None else CASES
+    return sorted(p for p in root.iterdir() if (p / "case.json").is_file())
 
 
 def load_case(case_dir: Path) -> dict:
+    case_dir = Path(case_dir)
     spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
 
     def resolve(key):
@@ -123,10 +184,15 @@ def _firmware_view(constraints: dict, constraints_path: Path | None) -> dict:
             "pins": info.get("pins"), "clock": info.get("clock"), "can": info.get("can")}
 
 
-def _elf_view(path: Path | None) -> dict:
-    """ELF 是二进制，但段表就是「网表」级别的输入：给出段表与计量口径，模型自己结算。"""
+def _elf_view(path: Path | None, ablation: str = "none") -> dict:
+    """ELF 是二进制，但段表就是「网表」级别的输入：给出段表与计量口径，模型自己结算。
+
+    no-evidence 消融：只保留 `present`，不给 sections / rule（解析失败也不暴露 error）。
+    """
     if path is None or not path.is_file():
         return {"present": False}
+    if ablation == "no-evidence":
+        return {"present": True}
     try:
         elf = size_mod.parse_elf32(path)
     except Exception as exc:  # 解析失败是缺输入
@@ -140,21 +206,30 @@ def _elf_view(path: Path | None) -> dict:
     }
 
 
-def _pin_capabilities(case: dict) -> dict:
-    """每个目标脚在 ST 官方引脚数据里支持的信号（null=没有该器件的引脚数据）。"""
+def _pin_capabilities(case: dict, ablation: str = "none") -> dict:
+    """每个目标脚在 ST 官方引脚数据里支持的信号（null=没有该器件的引脚数据）。
+
+    no-evidence 消融：每个目标脚仍在，但能力一律置 null。
+    """
     mapping = case["constraints"].get("pins_mapping") or []
+    pins = [item.get("target_pin") for item in mapping if item.get("target_pin")]
+    if ablation == "no-evidence":
+        return {pin: None for pin in pins}
     pin_data = gate_mod._pin_capability_data(case["device"])  # 与门禁同一份数据
     out = {}
-    for item in mapping:
-        pin = item.get("target_pin")
-        if not pin:
-            continue
+    for pin in pins:
         out[pin] = sorted(pin_data.get(pin, []))[:24] if pin_data else None
     return out
 
 
-def visible_input(case: dict) -> dict:
-    """模型能看到的全部信息：输入与规则，不含任何门禁输出。"""
+def visible_input(case: dict, ablation: str = "none") -> dict:
+    """模型能看到的全部信息：输入与规则，不含任何门禁输出。
+
+    ablation="no-evidence" 只去掉 ELF 段表（保留 present）与引脚能力（置 null）；
+    规则、约束、板级事实、固件抽取结果、器件常数都不变。
+    """
+    if ablation not in ABLATIONS:
+        raise ValueError(f"未知 ablation：{ablation}（可选：{', '.join(ABLATIONS)}）")
     dev = case["device"]
     return {
         "case": {"id": case["id"], "title": case["spec"].get("title"),
@@ -169,24 +244,24 @@ def visible_input(case: dict) -> dict:
             "memory": dev.get("memory"),
             "verified": (dev.get("source") or {}).get("verified"),
         },
-        "pin_capabilities": _pin_capabilities(case),
-        "elf": _elf_view(case["elf"]),
+        "pin_capabilities": _pin_capabilities(case, ablation),
+        "elf": _elf_view(case["elf"], ablation),
     }
 
 
 # ---------------------------------------------------------------- 预测
 
-def build_prompt(case: dict) -> tuple[str, str]:
-    visible = visible_input(case)
+def build_prompt(case: dict, ablation: str = "none") -> tuple[str, str]:
+    visible = visible_input(case, ablation)
     user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
             "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
     return RULES, user
 
 
-def build_stage_prompt(case: dict) -> tuple[str, str]:
+def build_stage_prompt(case: dict, ablation: str = "none") -> tuple[str, str]:
     """逐环节模式：不给总判决，避免把「聚合错误」算成「判据错误」。"""
-    visible = visible_input(case)
+    visible = visible_input(case, ablation)
     user = ("按规则给 8 个环节各一个判决；不要给总判决，总判决由工具按规则合成。"
             "直接输出 JSON，不要思考过程，不要解释。\n输出形状：\n"
             + json.dumps(STAGE_SCHEMA, ensure_ascii=False, indent=2)
@@ -346,10 +421,136 @@ def compare_stages(pred: dict, actual: dict) -> dict:
                         "result": classify_verdict(agg, actual["verdict"])}}
 
 
-VALID_RESULTS = ("相符", "不符", "未作答", "过度自信")
+# ---------------------------------------------------------------- 统计（本模块自带，供 LEDGER.md 与测试用；正式报表见 eval_report.py）
+
+def _mode_of(entry: dict) -> str:
+    """entry 的模式；兼容旧条目（无 mode 字段时按 comparison 形状推断）。"""
+    mode = entry.get("mode")
+    if mode in MODES:
+        return mode
+    c = entry.get("comparison")
+    if isinstance(c, dict) and "stages" in c and "stage" not in c:
+        return "stages"
+    return "fields"
+
+
+def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """Wilson 95% 区间（比例）。n=0 返回 (0.0, 1.0)：没有样本，不假装知道。"""
+    if n <= 0:
+        return (0.0, 1.0)
+    k = max(0, min(int(k), int(n)))
+    p = k / n
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p + z2 / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z2 / (4 * n * n)) ** 0.5) / denom
+    return (max(0.0, center - half), min(1.0, center + half))
+
+
+def repeat_consistency(entries: list[dict], mode: str | None = None) -> dict:
+    """重复一致率：按 (case, vendor, mode, ablation) 分组。
+
+    * same        = 该组所有重复都作答、且预测判决完全一致；
+    * all_correct = 该组所有重复的判决都与门禁相符；
+    * sway        = 该组预测判决不全同（含「部分未作答」与「不同判决」；全未作答不算摇摆）。
+    组内重复次数 > 1 的才参与汇总；没有重复条目时退化为逐条统计。
+    """
+    groups: dict[tuple, list[dict]] = {}
+    for e in entries:
+        m = _mode_of(e)
+        if mode is not None and m != mode:
+            continue
+        key = (e.get("case"), e.get("vendor"), m, e.get("ablation") or "none")
+        groups.setdefault(key, []).append(e)
+
+    rows = []
+    for key, items in sorted(groups.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]), MODE_ORDER.get(kv[0][2], 9), ABLATION_ORDER.get(kv[0][3], 9))):
+        items = sorted(items, key=lambda e: int(e.get("repeat") or 1))
+        preds = [e.get("predicted_verdict") for e in items]
+        distinct = set(preds)
+        all_answered = all(p is not None for p in preds)
+        same = all_answered and len(distinct) == 1
+        correct = sum(1 for e in items
+                      if ((e.get("comparison") or {}).get("verdict") or {}).get("result") == "相符")
+        rows.append({
+            "case": key[0], "vendor": key[1], "mode": key[2], "ablation": key[3],
+            "repeats": len(items), "predicted": preds,
+            "same": same, "all_correct": len(items) >= 1 and correct == len(items),
+            "correct": correct, "answered": sum(1 for p in preds if p is not None),
+            "sway": len(distinct) > 1,
+        })
+
+    multi = [r for r in rows if r["repeats"] > 1]
+    target = multi if multi else rows
+    by_vendor: dict[str, dict] = {}
+    for vendor in sorted({r["vendor"] for r in target}):
+        sub = [r for r in target if r["vendor"] == vendor]
+        by_vendor[vendor] = {
+            "groups": len(sub),
+            "same": sum(1 for r in sub if r["same"]),
+            "all_correct": sum(1 for r in sub if r["all_correct"]),
+            "sway": sum(1 for r in sub if r["sway"]),
+        }
+    return {
+        "groups": len(target),
+        "same": sum(1 for r in target if r["same"]),
+        "all_correct": sum(1 for r in target if r["all_correct"]),
+        "sway": [{"case": r["case"], "vendor": r["vendor"], "mode": r["mode"],
+                  "ablation": r["ablation"], "predicted": r["predicted"]}
+                 for r in target if r["sway"]],
+        "by_vendor": by_vendor,
+        "rows": rows,
+    }
+
+
+def ablation_summary(entries: list[dict]) -> dict:
+    """按（厂商 × 模式）对比完整证据（none）与无证据（no-evidence）的判决相符率。
+
+    只比**共同案例子集**，且重复数取两边较小值（例如完整 3 次 / 消融 2 次 → 各取前 2 次），
+    避免两边案例集或重复次数不同造成不可比的比率。正式口径以 eval_report.py 的 EVAL.md 为准。
+    """
+    groups: dict[tuple, dict[str, list[dict]]] = {}
+    for e in entries:
+        ab = e.get("ablation") or "none"
+        if ab not in ("none", "no-evidence"):
+            continue
+        key = (e.get("vendor"), _mode_of(e))
+        groups.setdefault(key, {"none": [], "no-evidence": []})[ab].append(e)
+
+    def _count(items: list[dict]) -> dict:
+        k = sum(1 for e in items
+                if ((e.get("comparison") or {}).get("verdict") or {}).get("result") == "相符")
+        return {"k": k, "n": len(items)}
+
+    rows = []
+    for vendor, mode in sorted(groups, key=lambda vm: (MODE_ORDER.get(vm[1], 9), str(vm[0]))):
+        none_items = groups[(vendor, mode)]["none"]
+        ne_items = groups[(vendor, mode)]["no-evidence"]
+        if not none_items or not ne_items:
+            continue
+        common = sorted({e.get("case") for e in none_items} & {e.get("case") for e in ne_items})
+        if not common:
+            continue
+        max_none = max(int(e.get("repeat") or 1) for e in none_items if e.get("case") in common)
+        max_ne = max(int(e.get("repeat") or 1) for e in ne_items if e.get("case") in common)
+        matched = min(max_none, max_ne)
+        full = _count([e for e in none_items
+                       if e.get("case") in common and int(e.get("repeat") or 1) <= matched])
+        ne = _count([e for e in ne_items
+                     if e.get("case") in common and int(e.get("repeat") or 1) <= matched])
+        rate = lambda b: (b["k"] / b["n"]) if b["n"] else 0.0
+        rows.append({
+            "vendor": vendor, "mode": mode,
+            "cases": len(common), "repeats": matched,
+            "full": {**full, "rate": rate(full), "ci": wilson_interval(full["k"], full["n"])},
+            "no_evidence": {**ne, "rate": rate(ne), "ci": wilson_interval(ne["k"], ne["n"])},
+            "delta": round((rate(ne) - rate(full)) * 100, 1),
+        })
+    return {"rows": rows}
 
 
 def summarize_stages(entries: list[dict]) -> dict:
+    entries = [e for e in entries if _mode_of(e) == "stages"]
     counts = {k: 0 for k in VALID_RESULTS}
     verdict = {k: 0 for k in VALID_RESULTS}
     for e in entries:
@@ -364,6 +565,7 @@ def summarize_stages(entries: list[dict]) -> dict:
 
 
 def summarize(entries: list[dict]) -> dict:
+    entries = [e for e in entries if _mode_of(e) == "fields"]
     counts = {k: 0 for k in VALID_RESULTS}
     stage_counts = {k: 0 for k in VALID_RESULTS}
     overconfident = []
@@ -383,7 +585,10 @@ def summarize(entries: list[dict]) -> dict:
             "overconfident": overconfident}
 
 
+# ---------------------------------------------------------------- 渲染（单次 run 的旧格式保持兼容）
+
 def render(entries: list[dict]) -> str:
+    entries = [e for e in entries if _mode_of(e) == "fields"]
     s = summarize(entries)
     bt = chr(96)
     L = ["# 模型预测台账", "",
@@ -450,6 +655,7 @@ def render(entries: list[dict]) -> str:
 
 
 def render_stages(entries: list[dict]) -> str:
+    entries = [e for e in entries if _mode_of(e) == "stages"]
     s = summarize_stages(entries)
     bt = chr(96)
     L = ["# 模型逐环节台账", "",
@@ -506,82 +712,772 @@ def render_stages(entries: list[dict]) -> str:
     return "\n".join(L)
 
 
-# ---------------------------------------------------------------- 执行
+def _demote_section(text: str) -> str:
+    """把 render/render_stages 的输出嵌进评测台账：去掉一级标题，把二级标题降为三级。"""
+    lines = text.splitlines()
+    if lines and lines[0].startswith("# "):
+        lines = lines[1:]
+    while lines and not lines[0].strip():
+        lines = lines[1:]
+    return "\n".join(("### " + line[3:]) if line.startswith("## ") else line for line in lines)
 
-def _ask_and_parse(router, vendor: str, user: str, system: str) -> dict:
-    """调一次模型并解析；空响应或截断时重试一次（只要求 JSON，不要思考过程）。"""
+
+def render_ledger(entries: list[dict], meta: dict | None = None) -> str:
+    """LEDGER.md：单次旧 run 保持旧格式；多模式/多重复/消融时写批次汇总 + 按模式分节。"""
+    meta = meta or {}
+    modes = [m for m in MODES if any(_mode_of(e) == m for e in entries)]
+    repeats = [int(e.get("repeat") or 1) for e in entries]
+    repeat = max(repeats) if repeats else int(meta.get("repeat") or 1)
+    ablations = [a for a in ABLATIONS if any((e.get("ablation") or "none") == a for e in entries)]
+    multi = len(modes) > 1 or repeat > 1 or ablations not in ([], ["none"])
+    if not multi:
+        if modes == ["stages"]:
+            return render_stages(entries)
+        return render(entries)
+
+    bt = chr(96)
+    lines = ["# 模型预测台账（评测批次）", "",
+             "由 " + bt * 3 + "python tools/predict_ledger.py" + bt * 3 + " 生成，不要手改。", "",
+             "模型只看输入与判据规则，看不到门禁输出；预测不进 verdict，只与门禁逐项比对。", ""]
+    lines.append(f"- 条目：{len(entries)}（失败/未作答 {sum(1 for e in entries if e.get('error'))}）")
+    lines.append(f"- 案例：{len({e['case'] for e in entries})} 个；厂商：{', '.join(_vendors_in(entries)) or '—'}")
+    lines.append(f"- 模式：{', '.join(modes) or '—'}；重复：{repeat}；消融：{', '.join(ablations) or 'none'}")
+    if meta.get("tag"):
+        lines.append(f"- 标签：{meta['tag']}")
+    if meta.get("cases_dir"):
+        lines.append(f"- 案例目录：{meta['cases_dir']}")
+    lines.append("")
+
+    if repeat > 1:
+        rc = repeat_consistency(entries)
+        if rc["groups"]:
+            lines += ["## 重复一致率", "",
+                      "同判 = 同一（案例 × 厂商 × 模式 × 消融）的 N 次预测判决全同；"
+                      "全对 = N 次全与门禁相符；摇摆 = 预测判决不全同。", "",
+                      "| 厂商 | 组数 | 同判 | 全对 | 摇摆 |", "| --- | --- | --- | --- | --- |"]
+            for vendor, row in sorted(rc["by_vendor"].items()):
+                lines.append(f"| {vendor} | {row['groups']} | {row['same']} | "
+                             f"{row['all_correct']} | {row['sway']} |")
+            lines.append("")
+            if rc["sway"]:
+                lines += ["摇摆组（预测不全同）：", ""]
+                for item in rc["sway"]:
+                    lines.append(f"- {item['case']} · {item['vendor']} · {item['mode']} · "
+                                 f"{item['ablation']}：{item['predicted']}")
+                lines.append("")
+
+    if "none" in ablations and "no-evidence" in ablations:
+        ab = ablation_summary(entries)
+        if ab["rows"]:
+            lines += ["## 消融（完整证据 vs 无证据）", "",
+                      "按（厂商 × 模式）比较判决相符率；只比共同案例子集，重复数取两边较小值。", "",
+                      "| 厂商 | 模式 | 共同子集 | 完整证据 | 无证据 | Δ |",
+                      "| --- | --- | --- | --- | --- | --- |"]
+            for row in ab["rows"]:
+                lines.append(f"| {row['vendor']} | {row['mode']} | "
+                             f"{row['cases']} 案 × {row['repeats']} 次 | "
+                             f"{row['full']['k']}/{row['full']['n']} | "
+                             f"{row['no_evidence']['k']}/{row['no_evidence']['n']} | "
+                             f"{row['delta']:+.1f} pp |")
+            lines.append("")
+
+    for m in modes:
+        items = [e for e in entries if _mode_of(e) == m]
+        lines += [f"## 模式：{MODE_TITLES.get(m, m)}（{m}，{len(items)} 条）", ""]
+        body = render(items) if m == "fields" else render_stages(items)
+        lines += [_demote_section(body), ""]
+    return "\n".join(lines)
+
+
+def _vendors_in(entries: list[dict]) -> list[str]:
+    out: list[str] = []
+    for e in entries:
+        vendor = e.get("vendor")
+        if vendor and vendor not in out:
+            out.append(vendor)
+    return out
+
+
+# ---------------------------------------------------------------- 重试与超时
+
+def is_retryable_error(exc: BaseException) -> bool:
+    """空响应/解析失败/超时/5xx/429 重试；其他 4xx 与配置/密钥错误不重试。"""
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return True
+    if isinstance(exc, router_mod.LlmError):
+        status = getattr(exc, "status", None)
+        if status is not None:
+            return status in (408, 425, 429) or status >= 500
+        text = str(exc)
+        for hint in ("缺少密钥", "未配置的厂商", "缺少字段", "只认", "未实现的协议"):
+            if hint in text:
+                return False
+        return True
+    if isinstance(exc, (ValueError, json.JSONDecodeError)):
+        return True
+    return True
+
+
+def _retry_delay(exc: BaseException, attempt: int, retry_backoff: float) -> float:
+    """429/5xx/超时/传输错误按 retry_backoff * attempt 退避；解析失败与未知异常不等。"""
+    if not retry_backoff or retry_backoff <= 0:
+        return 0.0
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return retry_backoff * attempt
+    if isinstance(exc, router_mod.LlmError):
+        status = getattr(exc, "status", None)
+        if status is None or status == 429 or status >= 500:
+            return retry_backoff * attempt
+    return 0.0
+
+
+def _call_vendor(router, vendor: str, user: str, system: str, budget: int):
     # DeepSeek 支持关思考；其他厂商没有这个开关，传了反而报错。
     extra = {"thinking": {"type": "disabled"}} if vendor == "deepseek" else None
-    # 思考型模型（Kimi）要更大的预算才走得到正文；写在厂商配置里。
-    budget = int(router_mod.provider_of(vendor).get("max_tokens") or 1200)
-    result = router.ask_vendor(vendor, user, system=system, max_tokens=budget, temperature=0.0,
-                               extra_body=extra)
-    raw = (result.text or "")[:600]
-    try:
-        pred = parse_prediction(result.text)
-    except (ValueError, json.JSONDecodeError):
-        retry_user = (user + "\n\n上次的回复为空或被截断。只输出 JSON 对象本身："
-                             "不要思考过程，不要解释，不要 Markdown 代码块。")
-        result = router.ask_vendor(vendor, retry_user, system=system, max_tokens=budget, temperature=0.0,
-                                   extra_body=extra)
-        raw = (result.text or "")[:600]
-        pred = parse_prediction(result.text)
-    return {"model": result.model, "raw": raw, "_pred": pred}
+    return router.ask_vendor(vendor, user, system=system, max_tokens=budget, temperature=0.0,
+                             extra_body=extra)
 
+
+def _budget_for(vendor: str, override: int | None = None) -> int:
+    if override is not None:
+        return int(override)
+    conf = router_mod.provider_of(vendor)
+    if conf.get("max_tokens") is not None:
+        return int(conf["max_tokens"])
+    return int(DEFAULT_MAX_TOKENS.get(vendor, 1200))
+
+
+def _timeout_for(router, vendor: str) -> float:
+    method = getattr(router, "timeout_for", None)
+    if callable(method):
+        try:
+            return float(method(vendor))
+        except Exception:
+            pass
+    try:
+        conf = router_mod.provider_of(vendor)
+    except Exception:
+        conf = {}
+    if conf.get("timeout") is not None:
+        return float(conf["timeout"])
+    return float(router_mod.VENDOR_TIMEOUTS.get(vendor, router_mod.DEFAULT_TIMEOUT))
+
+
+def _temperature_for(vendor: str) -> float:
+    try:
+        conf = router_mod.provider_of(vendor)
+    except Exception:
+        conf = {}
+    return float(conf["temperature"]) if conf.get("temperature") is not None else 0.0
+
+
+def _rel_record_path(path, run_dir) -> str | None:
+    if not path:
+        return None
+    p = Path(path)
+    if run_dir is not None:
+        try:
+            return str(p.resolve().relative_to(Path(run_dir).resolve())).replace("\\", "/")
+        except (ValueError, OSError):
+            pass
+    return str(path)
+
+
+# ---------------------------------------------------------------- 条目键、续跑与元数据
+
+def entry_key(entry: dict) -> tuple:
+    """续跑去重键：(case, vendor, mode, repeat, ablation)。"""
+    return (str(entry.get("case")), str(entry.get("vendor")), _mode_of(entry),
+            int(entry.get("repeat") or 1), entry.get("ablation") or "none")
+
+
+def normalize_entry(entry: dict, default_mode: str = "fields") -> dict:
+    """给旧条目补 mode/repeat/ablation/tag；不改动已有值。"""
+    e = dict(entry)
+    mode = e.get("mode")
+    if mode not in MODES:
+        c = e.get("comparison")
+        if isinstance(c, dict) and "stages" in c and "stage" not in c:
+            mode = "stages"
+        else:
+            mode = default_mode if default_mode in MODES else "fields"
+    e["mode"] = mode
+    try:
+        rep = int(e.get("repeat") or 1)
+    except (TypeError, ValueError):
+        rep = 1
+    e["repeat"] = max(1, rep)
+    if e.get("ablation") not in ABLATIONS:
+        e["ablation"] = "none"
+    e.setdefault("tag", None)
+    return e
+
+
+def _sort_entries(entries: list[dict]) -> list[dict]:
+    return sorted(entries, key=lambda e: (str(e.get("case")), str(e.get("vendor")),
+                                          MODE_ORDER.get(_mode_of(e), 9),
+                                          int(e.get("repeat") or 1),
+                                          ABLATION_ORDER.get(e.get("ablation") or "none", 9)))
+
+
+def load_existing_entries(run_dir) -> list[dict]:
+    """读旧 run 目录的已完成条目：优先 ledger.json，再用 entries.jsonl 覆盖（后者后写为准）。
+
+    容错：文件缺失/损坏/半行 JSON 都跳过；旧条目（无 mode/repeat/ablation）按形状与
+    run.json 的 label 补默认值；同一 key 只保留最后一条。
+    """
+    run_dir = Path(run_dir)
+    if not run_dir.is_dir():
+        return []
+    default_mode = "fields"
+    run_json = run_dir / "run.json"
+    if run_json.is_file():
+        try:
+            run_meta = json.loads(run_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            run_meta = {}
+        if isinstance(run_meta, dict):
+            label = str(run_meta.get("label") or "")
+            if "stages" in label and "fields" not in label:
+                default_mode = "stages"
+
+    by_key: dict[tuple, dict] = {}
+
+    def add(raw) -> None:
+        if not isinstance(raw, dict) or not raw.get("case") or not raw.get("vendor"):
+            return
+        e = normalize_entry(raw, default_mode)
+        by_key[entry_key(e)] = e
+
+    ledger_path = run_dir / "ledger.json"
+    if ledger_path.is_file():
+        try:
+            data = json.loads(ledger_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = None
+        if isinstance(data, dict):
+            meta = data.get("meta")
+            if isinstance(meta, dict):
+                modes = meta.get("modes")
+                if not isinstance(modes, list):
+                    modes = [meta.get("mode")] if meta.get("mode") in MODES else []
+                modes = [m for m in modes if m in MODES]
+                if modes == ["stages"]:
+                    default_mode = "stages"
+                elif "fields" in modes:
+                    default_mode = "fields"
+            for raw in data.get("entries") or []:
+                add(raw)
+        elif isinstance(data, list):
+            for raw in data:
+                add(raw)
+
+    entries_path = run_dir / "entries.jsonl"
+    if entries_path.is_file():
+        try:
+            text = entries_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                raw = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # 崩溃时可能留下半行；已落盘的其它条目仍可用
+            add(raw)
+
+    return _sort_entries(list(by_key.values()))
+
+
+def build_meta(entries: list[dict], invocation: dict | None = None) -> dict:
+    """ledger.json 的 meta：实际内容（按 entries 汇总）+ 本次调用口径（invocation）。"""
+    inv = dict(invocation or {})
+    modes_present = [m for m in MODES if any(_mode_of(e) == m for e in entries)]
+    ablations_present = [a for a in ABLATIONS if any((e.get("ablation") or "none") == a for e in entries)]
+    vendors_present = _vendors_in(entries)
+    repeats = [int(e.get("repeat") or 1) for e in entries]
+    inv_modes = [m for m in (inv.get("modes") or []) if m in MODES]
+    inv_mode = inv.get("mode") if inv.get("mode") in ("fields", "stages", "both") else (
+        inv_modes[0] if len(inv_modes) == 1 else ("both" if len(inv_modes) > 1 else None))
+    inv_ablation = inv.get("ablation") if inv.get("ablation") in ABLATIONS else None
+    if inv_ablation is not None:
+        top_ablation = inv_ablation
+    elif len(ablations_present) == 1:
+        top_ablation = ablations_present[0]
+    elif not ablations_present:
+        top_ablation = "none"
+    else:
+        top_ablation = "mixed"
+    inv_vendors = [v for v in (inv.get("vendors") or []) if v in vendors_present]
+    vendors_meta = inv_vendors + [v for v in vendors_present if v not in inv_vendors]
+    meta = {
+        "label": inv.get("label"),
+        "cases_dir": inv.get("cases_dir") or "cases",
+        "case_ids": sorted({str(e.get("case")) for e in entries}),
+        "case_count": len({e.get("case") for e in entries}),
+        "mode": inv_mode or (modes_present[0] if len(modes_present) == 1
+                             else ("both" if len(modes_present) > 1 else "fields")),
+        "modes": modes_present or inv_modes,
+        "repeat": max(repeats) if repeats else max(1, int(inv.get("repeat") or 1)),
+        "ablation": top_ablation,
+        "ablations": ablations_present or ([inv_ablation] if inv_ablation else ["none"]),
+        "vendors": vendors_meta or vendors_present or list(inv.get("vendors") or []),
+        "tag": inv.get("tag"),
+        "entry_count": len(entries),
+        "error_count": sum(1 for e in entries if e.get("error")),
+    }
+    keep = ("cases_dir", "case_ids", "mode", "modes", "repeat", "ablation", "vendors", "tag",
+            "concurrency", "vendor_concurrency", "label", "attempts", "retry_backoff",
+            "retry_errors", "timeout", "max_tokens", "argv")
+    meta["invocation"] = {k: inv.get(k) for k in keep if k in inv}
+    return meta
+
+
+def write_ledger_outputs(out_dir, entries: list[dict], invocation: dict | None = None) -> dict:
+    """写完整 ledger.json 与 LEDGER.md；返回 meta。"""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta = build_meta(entries, invocation)
+    ledger = {"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+              "meta": meta, "entries": entries}
+    (out_dir / "ledger.json").write_text(
+        json.dumps(ledger, ensure_ascii=False, indent=2, default=str) + "\n",
+        encoding="utf-8", newline="\n")
+    (out_dir / "LEDGER.md").write_text(render_ledger(entries, meta), encoding="utf-8", newline="\n")
+    return meta
+
+
+# ---------------------------------------------------------------- 执行
 
 def default_vendors() -> list[str]:
     return [router_mod.ROLES[role]["provider"] for role in router_mod.ROLES]
 
 
+def default_cli_vendors() -> list[str]:
+    """CLI 默认：已配置的已知四家（deepseek/minimax/glm/kimi）；都没有时退回角色厂商。"""
+    try:
+        table = router_mod.providers()
+    except Exception:
+        table = {}
+    known = [v for v in KNOWN_VENDORS if v in table]
+    return known or default_vendors()
+
+
+def default_vendor_concurrency() -> dict[str, int]:
+    """厂商级并发默认：Kimi=1；provider 配置里的 concurrency 字段可覆盖。"""
+    limits = dict(DEFAULT_VENDOR_CONCURRENCY)
+    try:
+        table = router_mod.providers()
+    except Exception:
+        table = {}
+    for name, conf in table.items():
+        if isinstance(conf, dict) and conf.get("concurrency") is not None:
+            try:
+                limits[name] = max(1, int(conf["concurrency"]))
+            except (TypeError, ValueError):
+                pass
+    return limits
+
+
+def parse_vendor_concurrency(text: str | None, default: dict[str, int] | None = None) -> dict[str, int]:
+    """解析 `kimi=2,minimax=3`；未列出的厂商不设厂商级上限（仍受全局并发约束）。"""
+    limits = dict(DEFAULT_VENDOR_CONCURRENCY if default is None else default)
+    if not text:
+        return limits
+    for part in text.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"厂商并发格式应为 vendor=N：{part}")
+        name, value = part.split("=", 1)
+        name = name.strip()
+        if not name:
+            raise ValueError(f"厂商并发缺少厂商名：{part}")
+        try:
+            num = int(value.strip())
+        except ValueError as exc:
+            raise ValueError(f"厂商并发必须是正整数：{part}") from exc
+        if num < 1:
+            raise ValueError(f"厂商并发必须 >= 1：{part}")
+        limits[name] = num
+    return limits
+
+
+def _run_task(router, task: dict, *, max_attempts: int = MAX_ATTEMPTS,
+              retry_backoff: float = 0.5, run_dir: Path | None = None) -> dict:
+    """跑一条（案例 × 厂商 × 模式 × 重复 × 消融）：最多尝试 max_attempts 次，失败照实记。"""
+    actual = task["actual"]
+    vendor = task["vendor"]
+    mode = task["mode"]
+    system, user = task["system"], task["user"]
+    started_dt = dt.datetime.now(dt.timezone.utc)
+    t0 = time.perf_counter()
+    entry = {
+        "case": task["case_id"], "vendor": vendor, "model": None,
+        "mode": mode, "repeat": task["repeat"], "ablation": task["ablation"], "tag": task.get("tag"),
+        "predicted_verdict": None, "actual": actual, "comparison": None,
+        "prediction": None, "error": None, "raw": None,
+        "attempts": 0, "attempt_errors": [],
+        "latency_ms": 0, "elapsed_ms": 0,
+        "started_at": started_dt.isoformat(timespec="milliseconds"), "finished_at": None,
+        "prompt_sha256": task["prompt_sha256"], "record_path": None, "usage": None,
+        "max_tokens": task["max_tokens"], "timeout": task["timeout"],
+        "temperature": task["temperature"],
+    }
+    budget = task["max_tokens"]
+    latency_total = 0
+    last_error: BaseException | None = None
+    last_model = None
+    last_usage = None
+    last_raw = None
+    prediction = None
+    current_user = user
+    attempts = max(1, int(max_attempts))
+
+    for attempt in range(1, attempts + 1):
+        entry["attempts"] = attempt
+        attempt_t0 = time.perf_counter()
+        try:
+            result = _call_vendor(router, vendor, current_user, system, budget)
+        except Exception as exc:
+            latency_total += int((time.perf_counter() - attempt_t0) * 1000)
+            entry["latency_ms"] = latency_total
+            last_error = exc
+            entry["attempt_errors"].append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
+            if attempt >= attempts or not is_retryable_error(exc):
+                break
+            delay = _retry_delay(exc, attempt, retry_backoff)
+            if delay:
+                time.sleep(delay)
+            continue
+
+        attempt_latency = getattr(result, "latency_ms", None)
+        if not isinstance(attempt_latency, (int, float)):
+            attempt_latency = int((time.perf_counter() - attempt_t0) * 1000)
+        latency_total += int(attempt_latency)
+        entry["latency_ms"] = latency_total
+        text = getattr(result, "text", None) or ""
+        last_model = getattr(result, "model", None)
+        last_usage = getattr(result, "usage", None)
+        last_raw = text[:600]
+        entry["model"] = last_model
+        entry["raw"] = last_raw
+        entry["usage"] = last_usage
+        entry["record_path"] = _rel_record_path(getattr(result, "record_path", None), run_dir)
+        try:
+            prediction = parse_prediction(text)
+        except (ValueError, json.JSONDecodeError) as exc:
+            last_error = exc
+            entry["attempt_errors"].append(f"attempt {attempt}: {type(exc).__name__}: {exc}")
+            current_user = user + RETRY_SUFFIX
+            if attempt >= attempts:
+                break
+            continue
+        last_error = None
+        break
+
+    entry["finished_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
+    entry["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+    if last_error is None and prediction is not None:
+        entry["prediction"] = prediction
+        if mode == "stages":
+            entry["predicted_verdict"] = aggregate(prediction.get("stages") or {})
+            entry["comparison"] = compare_stages(prediction, actual)
+        else:
+            entry["predicted_verdict"] = _norm_verdict(prediction.get("verdict"))
+            entry["comparison"] = compare(prediction, actual)
+    else:
+        entry["error"] = (f"{type(last_error).__name__}: {last_error}"
+                          if last_error is not None else "未知错误：没有拿到可用响应")
+        entry["predicted_verdict"] = None
+        entry["comparison"] = None
+        entry["prediction"] = None
+    return entry
+
+
+def _fallback_entry(task: dict, exc: BaseException) -> dict:
+    """worker 自身意外抛错时的兜底条目：照实记失败，不补答案。"""
+    now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
+    return {
+        "case": task["case_id"], "vendor": task["vendor"], "model": None,
+        "mode": task["mode"], "repeat": task["repeat"], "ablation": task["ablation"],
+        "tag": task.get("tag"), "predicted_verdict": None, "actual": task["actual"],
+        "comparison": None, "prediction": None,
+        "error": f"{type(exc).__name__}: {exc}", "raw": None,
+        "attempts": 0, "attempt_errors": [f"worker: {type(exc).__name__}: {exc}"],
+        "latency_ms": 0, "elapsed_ms": 0, "started_at": now, "finished_at": now,
+        "prompt_sha256": task.get("prompt_sha256"), "record_path": None, "usage": None,
+        "max_tokens": task.get("max_tokens"), "timeout": task.get("timeout"),
+        "temperature": task.get("temperature"),
+    }
+
+
+def _run_tasks(tasks: list[dict], worker, *, concurrency: int = 1,
+               vendor_limits: dict[str, int] | None = None,
+               on_entry=None) -> list[dict]:
+    """并发调度：全局上限 concurrency，厂商上限 vendor_limits；返回与 tasks 同序的结果。
+
+    调度器在主线程里非阻塞地申请厂商信号量，申请不到就试下一个任务；没有可提交的
+    任务时等任一在飞任务完成。这样既守住「总并发 ≤ K」与「单厂商 ≤ 上限」，
+    又避免 Kimi 限 1 时把线程池槽位全堵在 Kimi 上。
+    """
+    if not tasks:
+        return []
+    concurrency = max(1, int(concurrency))
+    limits = {k: max(1, int(v)) for k, v in (vendor_limits or {}).items() if v}
+    sems = {vendor: threading.Semaphore(n) for vendor, n in limits.items()}
+    results: list[dict] = [None] * len(tasks)  # type: ignore[list-item]
+    pending = deque(range(len(tasks)))
+    inflight: dict = {}
+
+    def run_one(index: int) -> dict:
+        task = tasks[index]
+        sem = sems.get(task["vendor"])
+        try:
+            try:
+                entry = worker(task)
+            except Exception as exc:  # worker 意外抛错也不能拖垮整批
+                entry = _fallback_entry(task, exc)
+            if on_entry is not None:
+                on_entry(entry)
+            return entry
+        finally:
+            if sem is not None:
+                sem.release()
+
+    with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="ledger") as pool:
+        while pending or inflight:
+            blocked = 0
+            while pending and len(inflight) < concurrency and blocked < len(pending):
+                index = pending[0]
+                sem = sems.get(tasks[index]["vendor"])
+                if sem is not None and not sem.acquire(blocking=False):
+                    pending.rotate(-1)
+                    blocked += 1
+                    continue
+                pending.popleft()
+                future = pool.submit(run_one, index)
+                inflight[future] = index
+                blocked = 0
+            if inflight:
+                done, _ = wait(list(inflight), return_when=FIRST_COMPLETED)
+                for future in done:
+                    index = inflight.pop(future)
+                    results[index] = future.result()
+    return results
+
+
 def run_ledger(case_paths: list[Path], router, recorder=None,
-               vendors: list[str] | None = None, mode: str = "fields") -> tuple[list[dict], str | None]:
-    entries = []
-    vendors = vendors or default_vendors()
+               vendors: list[str] | None = None, mode: str = "fields", *,
+               repeat: int = 1, ablation: str = "none", tag: str | None = None,
+               concurrency: int = 1, vendor_concurrency: dict[str, int] | None = None,
+               existing: list[dict] | None = None, max_attempts: int = MAX_ATTEMPTS,
+               retry_backoff: float = 0.5, max_tokens: int | None = None,
+               cases_dir: str | Path | None = None, meta: dict | None = None,
+               retry_errors: bool = False,
+               quiet: bool = False) -> tuple[list[dict], str | None]:
+    """跑一批（案例 × 厂商 × 模式 × 重复 × 消融），返回 (合并后的全部条目, 输出目录)。
+
+    兼容旧调用：`run_ledger(case_paths, router, recorder=None, vendors=None, mode="fields")`。
+    * 默认 concurrency=1、repeat=1、ablation="none"、tag=None，旧行为不变；
+    * 给了 recorder 时写 ledger.json / LEDGER.md，并把新条目追加进 entries.jsonl；
+    * existing 给了就按 (case, vendor, mode, repeat, ablation) 跳过已存在项（含 error 条目）；
+      未给且 recorder 指向已有目录时自动读取旧台账续跑；只有 retry_errors=True 时才会
+      重新跑之前 error 的条目并覆盖旧失败条目。
+    """
+    if mode not in ("fields", "stages", "both"):
+        raise ValueError(f"未知 mode：{mode}（可选：fields / stages / both）")
+    if ablation not in ABLATIONS:
+        raise ValueError(f"未知 ablation：{ablation}（可选：{', '.join(ABLATIONS)}）")
+    repeat = max(1, int(repeat))
+    concurrency = max(1, int(concurrency))
+    vendors = list(vendors or default_vendors())
+    modes = ["fields", "stages"] if mode == "both" else [mode]
+
+    # 每个案例只加载一次、只跑一次真实门禁（actual 永远来自 gate.run）。
+    case_payloads = []
     for case_dir in case_paths:
         case = load_case(case_dir)
         actual = actual_view(case)
-        system, user = build_stage_prompt(case) if mode == "stages" else build_prompt(case)
-        for vendor in vendors:
-            print(f"[ledger] {case['id']} / {vendor}", file=sys.stderr, flush=True)
-            entry = {"case": case["id"], "vendor": vendor, "model": None,
-                     "predicted_verdict": None, "actual": actual,
-                     "comparison": None, "error": None, "raw": None}
-            try:
-                entry.update(_ask_and_parse(router, vendor, user, system))
-                pred = entry.pop("_pred")
-                if mode == "stages":
-                    entry["predicted_verdict"] = aggregate(pred.get("stages") or {})
-                    entry["comparison"] = compare_stages(pred, actual)
-                else:
-                    entry["predicted_verdict"] = _norm_verdict(pred.get("verdict"))
-                    entry["comparison"] = compare(pred, actual)
-                entry["prediction"] = pred
-            except Exception as exc:  # 单次失败要记下来，不拖垮整轮
-                entry["error"] = f"{type(exc).__name__}: {exc}"
-            entries.append(entry)
-    out_dir = None
+        prompts = {}
+        for m in modes:
+            system, user = (build_stage_prompt(case, ablation) if m == "stages"
+                            else build_prompt(case, ablation))
+            prompts[m] = {"system": system, "user": user,
+                          "prompt_sha256": router_mod.prompt_sha256(system, user)}
+        case_payloads.append({"case": case, "case_id": case["id"], "actual": actual,
+                              "prompts": prompts})
+
+    # 厂商级配置：max_tokens / timeout / temperature 都读 provider 配置（含默认回退）。
+    budget = int(max_tokens) if max_tokens is not None else None
+    vendor_conf: dict[str, dict] = {}
+    for vendor in vendors:
+        provider = router_mod.provider_of(vendor)  # 未配置就早点报错，别跑到一半才发现
+        vendor_conf[vendor] = {
+            "max_tokens": _budget_for(vendor, budget),
+            "timeout": _timeout_for(router, vendor),
+            "temperature": _temperature_for(vendor),
+            "provider": provider,
+        }
+    limits = dict(default_vendor_concurrency() if vendor_concurrency is None else vendor_concurrency)
+    limits = {str(k): max(1, int(v)) for k, v in limits.items() if v is not None}
+
+    out_dir: Path | None = None
     if recorder is not None:
-        out_dir = recorder.run_dir
-        (out_dir / "ledger.json").write_text(
-            json.dumps({"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                        "entries": entries}, ensure_ascii=False, indent=2, default=str) + "\n",
-            encoding="utf-8", newline="\n")
-        text = render_stages(entries) if mode == "stages" else render(entries)
-        (out_dir / "LEDGER.md").write_text(text, encoding="utf-8", newline="\n")
-    return entries, out_dir
+        out_dir = Path(recorder.run_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "llm").mkdir(exist_ok=True)
+        if existing is None:
+            existing = load_existing_entries(out_dir)
+    existing_norm = [normalize_entry(e) for e in (existing or [])]
+    # 默认：已存在的 key 一律跳过（含失败条目，避免每次续跑重复烧失败条目）；
+    # --retry-errors：失败条目不算完成，本次重试并覆盖。
+    completed = {entry_key(e) for e in existing_norm
+                 if (not e.get("error") or not retry_errors)}
+
+    tasks: list[dict] = []
+    skipped = 0
+    for cp in case_payloads:
+        for m in modes:
+            prompt = cp["prompts"][m]
+            for vendor in vendors:
+                vc = vendor_conf[vendor]
+                for rep in range(1, repeat + 1):
+                    key = (cp["case_id"], vendor, m, rep, ablation)
+                    if key in completed:
+                        skipped += 1
+                        continue
+                    tasks.append({
+                        "case": cp["case"], "case_id": cp["case_id"], "actual": cp["actual"],
+                        "vendor": vendor, "mode": m, "repeat": rep, "ablation": ablation,
+                        "tag": tag, "system": prompt["system"], "user": prompt["user"],
+                        "prompt_sha256": prompt["prompt_sha256"],
+                        "max_tokens": vc["max_tokens"], "timeout": vc["timeout"],
+                        "temperature": vc["temperature"],
+                    })
+
+    entries_lock = threading.Lock()
+    new_entries: list[dict] = []
+
+    def on_entry(entry: dict) -> None:
+        with entries_lock:
+            new_entries.append(entry)
+            if out_dir is not None:
+                with (out_dir / "entries.jsonl").open("a", encoding="utf-8", newline="\n") as fh:
+                    fh.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+
+    def worker(task: dict) -> dict:
+        if not quiet:
+            bits = [task["case_id"], task["vendor"]]
+            if len(modes) > 1:
+                bits.append(task["mode"])
+            if repeat > 1:
+                bits.append(f"r{task['repeat']}")
+            if ablation != "none":
+                bits.append(ablation)
+            print("[ledger] " + " / ".join(bits), file=sys.stderr, flush=True)
+        return _run_task(router, task, max_attempts=max_attempts,
+                         retry_backoff=retry_backoff, run_dir=out_dir)
+
+    if skipped:
+        print(f"[ledger] 跳过已完成 {skipped} 个任务；本次待跑 {len(tasks)} 个",
+              file=sys.stderr, flush=True)
+    _run_tasks(tasks, worker, concurrency=concurrency, vendor_limits=limits,
+               on_entry=on_entry)
+
+    by_key = {entry_key(e): e for e in existing_norm}
+    for entry in new_entries:
+        by_key[entry_key(entry)] = entry
+    merged = _sort_entries(list(by_key.values()))
+
+    invocation = {
+        "cases_dir": (str(cases_dir) if cases_dir is not None else "cases"),
+        "case_ids": [cp["case_id"] for cp in case_payloads],
+        "mode": mode, "modes": modes, "repeat": repeat, "ablation": ablation,
+        "vendors": vendors, "tag": tag, "concurrency": concurrency,
+        "vendor_concurrency": limits, "attempts": max_attempts,
+        "retry_backoff": retry_backoff, "retry_errors": retry_errors,
+    }
+    if max_tokens is not None:
+        invocation["max_tokens_override"] = int(max_tokens)
+    if meta:
+        invocation.update(meta)
+
+    if out_dir is not None:
+        write_ledger_outputs(out_dir, merged, invocation)
+    return merged, (str(out_dir) if out_dir is not None else None)
+
+
+# ---------------------------------------------------------------- 命令行
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        description="模型预测台账：先预测，再与门禁逐项比对（支持重复/并发/消融/续跑）",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "评测示例：\n"
+            "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 3 \\\n"
+            "      --concurrency 6 --vendor-concurrency kimi=2 --ablation none --tag eval \\\n"
+            "      --run-dir runs/<ts>-eval\n"
+            "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 2 \\\n"
+            "      --concurrency 6 --vendor-concurrency kimi=2 --ablation no-evidence --tag eval \\\n"
+            "      --run-dir runs/<ts>-eval --cases case_a,case_b_clock,case_c_size,case_d_fit,\\\n"
+            "      case_e_real_project,case_f_pin_conflict,case_g_real_hold,case_h_fw_can_mismatch,\\\n"
+            "      case_i_board_change,case_j_real_rev2,case_k_real_rev2_declared,case_l_sample_point,\\\n"
+            "      case_m_crystal_mismatch,case_n_crystal_two,case_o_no_old_board,case_p_clock_overclock,\\\n"
+            "      case_q_sample_point_ok,case_r_pin_capability,case_s_size_exact,case_t_stale_source\n"
+            "断点续跑：对同一 --run-dir 重跑同一条命令即可；已存在的\n"
+            "(case, vendor, mode, repeat, ablation) 一律跳过（含 error 条目，避免反复烧失败条目）；\n"
+            "要重试之前 error 的条目，加 --retry-errors。\n"
+        ))
+    ap.add_argument("--run", default=str(REPO / "runs"),
+                    help="记录根目录（未给 --run-dir 时自动建时间戳目录；默认 runs/）")
+    ap.add_argument("--run-dir", default=None,
+                    help="指定/续跑同一 run 目录；已存在则读取旧 ledger.json / entries.jsonl 续跑")
+    ap.add_argument("--cases-dir", default=None, help="案例目录（默认 cases/；可指向 eval_cases/）")
+    ap.add_argument("--cases", default=None, help="只跑这些案例 id，逗号分隔")
+    ap.add_argument("--vendors", default=None,
+                    help="厂商名，逗号分隔（默认所有已配置的已知厂商：deepseek,minimax,glm,kimi）")
+    ap.add_argument("--mode", choices=("fields", "stages", "both"), default="fields",
+                    help="fields=总判决+决定环节；stages=只给 8 个环节，总判决由工具合成；both=两模式都跑")
+    ap.add_argument("--repeat", type=int, default=1, help="每案每家每模式重复次数（默认 1）")
+    ap.add_argument("--concurrency", type=int, default=2, help="全局并发上限（默认 2）")
+    ap.add_argument("--vendor-concurrency", default=None,
+                    help="厂商级并发上限，如 kimi=2,minimax=3；未列出的厂商用全局并发；Kimi 默认 1")
+    ap.add_argument("--ablation", choices=ABLATIONS, default="none",
+                    help="none=完整证据；no-evidence=去掉 ELF 段表与引脚能力（消融；对哪些案例做由 --cases 指定）")
+    ap.add_argument("--tag", default=None, help="写进 run 目录名 / 元数据 / 条目")
+    ap.add_argument("--timeout", type=float, default=None,
+                    help="全局默认单次超时秒数（默认 120；provider 配置的 timeout 优先，Kimi/MiniMax 默认 180）")
+    ap.add_argument("--max-tokens", type=int, default=None,
+                    help="覆盖所有厂商的单次 max_tokens（默认读 provider 配置或内置回退）")
+    ap.add_argument("--attempts", type=int, default=MAX_ATTEMPTS,
+                    help=f"每条最多尝试次数（默认 {MAX_ATTEMPTS} = 首次 + 2 次重试）")
+    ap.add_argument("--retry-backoff", type=float, default=0.5,
+                    help="429/5xx/超时重试的基础退避秒数（默认 0.5；空响应/解析失败立即重试）")
+    ap.add_argument("--retry-errors", action="store_true",
+                    help="续跑时重试之前 error 的条目（默认跳过所有已存在 key，包括失败条目）")
+    ap.add_argument("--dry-run", action="store_true", help="只打印 prompt 规模与 SHA，不调模型")
+    return ap
+
+
+def _rel_repo_path(path: Path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(REPO.resolve())).replace("\\", "/")
+    except (ValueError, OSError):
+        return str(path)
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="模型预测台账：先预测，再与门禁逐项比对")
-    ap.add_argument("--run", default=str(REPO / "runs"), help="记录根目录")
-    ap.add_argument("--cases", default=None, help="只跑这些案例 id，逗号分隔")
-    ap.add_argument("--vendors", default=None, help="厂商名，逗号分隔（默认两家角色厂商）")
-    ap.add_argument("--mode", choices=("fields", "stages"), default="fields",
-                    help="fields=总判决+决定环节；stages=只给 8 个环节，总判决由工具合成")
-    ap.add_argument("--dry-run", action="store_true", help="只打印 prompt 规模，不调模型")
-    args = ap.parse_args(argv)
-
-    dirs = case_dirs()
+    args = build_parser().parse_args(argv)
+    cases_root = Path(args.cases_dir) if args.cases_dir else CASES
+    if not cases_root.is_dir():
+        print(f"案例目录不存在：{cases_root}", file=sys.stderr)
+        return 2
+    dirs = case_dirs(cases_root)
     if args.cases:
         wanted = {x.strip() for x in args.cases.split(",") if x.strip()}
         dirs = [d for d in dirs if d.name in wanted]
@@ -589,23 +1485,111 @@ def main(argv=None) -> int:
         if missing:
             print(f"没有这些案例：{', '.join(sorted(missing))}", file=sys.stderr)
             return 2
+    if not dirs:
+        print(f"案例目录里没有 case.json：{cases_root}", file=sys.stderr)
+        return 2
+    if args.repeat < 1:
+        print("--repeat 必须 >= 1", file=sys.stderr)
+        return 2
+    if args.concurrency < 1:
+        print("--concurrency 必须 >= 1", file=sys.stderr)
+        return 2
+    if args.attempts < 1:
+        print("--attempts 必须 >= 1", file=sys.stderr)
+        return 2
+    modes = ["fields", "stages"] if args.mode == "both" else [args.mode]
 
     if args.dry_run:
         for case_dir in dirs:
             case = load_case(case_dir)
-            system, user = build_stage_prompt(case) if args.mode == "stages" else build_prompt(case)
-            print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
+            for m in modes:
+                system, user = (build_stage_prompt(case, args.ablation) if m == "stages"
+                                else build_prompt(case, args.ablation))
+                if len(modes) == 1 and args.ablation == "none":
+                    print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
+                else:
+                    digest = router_mod.prompt_sha256(system, user)
+                    print(f"{case_dir.name:<32} mode={m:<6} ablation={args.ablation:<11} "
+                          f"system={len(system)} chars user={len(user)} chars sha256={digest[:12]}")
         return 0
 
-    vendors = [x.strip() for x in args.vendors.split(",") if x.strip()] if args.vendors else None
-    for vendor in vendors or default_vendors():
-        router_mod.provider_of(vendor)  # 未配置就早点报错，别跑到一半才发现
+    try:
+        vendor_limits = parse_vendor_concurrency(args.vendor_concurrency,
+                                                 default=default_vendor_concurrency())
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    if args.vendors:
+        vendors = [x.strip() for x in args.vendors.split(",") if x.strip()]
+    else:
+        vendors = default_cli_vendors()
+    if not vendors:
+        print("没有可用厂商：先在 ~/.dsh/providers.local.json 配置，或显式 --vendors", file=sys.stderr)
+        return 2
+    try:
+        for vendor in vendors:
+            router_mod.provider_of(vendor)  # 未配置就早点报错
+    except router_mod.LlmError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
 
-    label = "predict-ledger-stages" if args.mode == "stages" else "predict-ledger"
-    recorder = router_mod.RunRecorder.create(Path(args.run), label=label)
-    router = router_mod.ModelRouter(recorder=recorder)
-    entries, out_dir = run_ledger(dirs, router, recorder, vendors, args.mode)
-    print(render_stages(entries) if args.mode == "stages" else render(entries))
+    single = args.mode in ("fields", "stages") and args.repeat == 1 and args.ablation == "none"
+    if single:
+        label = "predict-ledger-stages" if args.mode == "stages" else "predict-ledger"
+    else:
+        tag = (args.tag or "").strip()
+        label = tag if tag.startswith("eval") else (f"eval-{tag}" if tag else "eval")
+
+    cases_rel = _rel_repo_path(cases_root)
+    invocation_meta = {
+        "label": label,
+        "tag": args.tag,
+        "cases_dir": cases_rel,
+        "case_ids": [d.name for d in dirs],
+        "mode": args.mode,
+        "modes": modes,
+        "repeat": args.repeat,
+        "ablation": args.ablation,
+        "vendors": vendors,
+        "concurrency": args.concurrency,
+        "vendor_concurrency": vendor_limits,
+        "attempts": args.attempts,
+        "retry_backoff": args.retry_backoff,
+        "retry_errors": args.retry_errors,
+        "argv": [sys.argv[0]] + list(argv if argv is not None else sys.argv[1:]),
+    }
+    if args.timeout is not None:
+        invocation_meta["timeout"] = args.timeout
+    if args.max_tokens is not None:
+        invocation_meta["max_tokens"] = args.max_tokens
+
+    if args.run_dir:
+        recorder = router_mod.RunRecorder.open(Path(args.run_dir), label=label, extra=invocation_meta)
+    else:
+        recorder = router_mod.RunRecorder.create(Path(args.run), label=label, extra=invocation_meta)
+    router = router_mod.ModelRouter(
+        recorder=recorder,
+        timeout=args.timeout if args.timeout is not None else router_mod.DEFAULT_TIMEOUT)
+
+    existing = load_existing_entries(recorder.run_dir)
+    print(f"[ledger] 运行目录：{recorder.run_dir}", file=sys.stderr)
+    if existing:
+        done = sum(1 for e in existing if not e.get("error"))
+        errors = len(existing) - done
+        policy = "失败条目将重试" if args.retry_errors else "失败条目默认跳过（--retry-errors 可重试）"
+        print(f"[ledger] 续跑：已有 {len(existing)} 条（成功 {done} 条，失败 {errors} 条；{policy}）",
+              file=sys.stderr)
+
+    entries, out_dir = run_ledger(
+        dirs, router, recorder, vendors, args.mode,
+        repeat=args.repeat, ablation=args.ablation, tag=args.tag,
+        concurrency=args.concurrency, vendor_concurrency=vendor_limits,
+        existing=existing, max_attempts=args.attempts, retry_backoff=args.retry_backoff,
+        max_tokens=args.max_tokens, cases_dir=cases_rel, meta=invocation_meta,
+        retry_errors=args.retry_errors, quiet=False)
+
+    meta = build_meta(entries, invocation_meta)
+    print(render_ledger(entries, meta))
     print(f"记录目录：{out_dir}")
     failed = [e for e in entries if e.get("error")]
     return 0 if len(failed) < len(entries) else 2

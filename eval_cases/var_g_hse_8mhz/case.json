@@ -1,0 +1,27 @@
+{
+  "title": "变体 G-5：设计改成 8MHz 晶振（约束 HSE=8MHz、PLLM=8），板子与固件仍 25MHz",
+  "description": "在案例 G 的约束上，把 clock_requirements.hse_hz 从 25MHz 改为 8MHz、pll.m 从 25 改为 8（与 8MHz 晶振配套，时钟树仍以 1MHz VCO 输入算出 168MHz）；板级事实（X1=25MHz）与固件（1.ioc HSE=25MHz、PLLM=25）不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_g_real_hold/old_device.json",
+  "new": null,
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "FAIL",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "FAIL",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_g_real_hold",
+    "change": "clock_requirements.hse_hz: 25000000 → 8000000；clock_requirements.pll.m: 25 → 8",
+    "notes": "晶振 FAIL + 固件 FAIL、时钟 PASS：板载 X1=25MHz ≠ 约束 HSE=8MHz → 板载晶振 FAIL；固件 HSE=25MHz/PLLM=25 ≠ 约束 8MHz/8 → 固件适配性 FAIL；约束自身 8MHz/8×336/2 得 168MHz、PCLK1 42MHz、PLL48 48MHz 均合法 → 时钟 PASS。与门禁 M（约束与固件一起按 8MHz 写，晶振 FAIL、固件 PASS）互补。注：若只改 hse_hz 而不改 PLLM=25，时钟树会因 VCO 输入 0.32MHz 越界再 FAIL 时钟（已实测），故配套改 PLLM 以保持「晶振+固件」预期形状。期望 FAIL（晶振+固件）。"
+  }
+}

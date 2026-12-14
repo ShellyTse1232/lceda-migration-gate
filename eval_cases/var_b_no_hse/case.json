@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-4：约束没写 HSE（只缺 hse_hz）",
+  "description": "在案例 B 的迁移方案上，只把 clock_requirements.hse_hz 置空（null）；板载晶振事实与固件仍按 8MHz HSE，其余输入不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PENDING",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PENDING",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "clock_requirements.hse_hz: 8000000 → null",
+    "notes": "PENDING 精确归属：约束没声明 HSE → 板载晶振 PENDING；时钟树缺 HSE 输入 → 时钟与 CAN 位时序 PENDING；固件适配性仍 PASS（B 的 main.c 未定义 HSE_VALUE，HSE 对跳过，PLL/分频仍逐项一致）。期望 PENDING。"
+  }
+}

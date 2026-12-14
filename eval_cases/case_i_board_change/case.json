@@ -1,0 +1,28 @@
+{
+  "title": "案例 I：板子改了，约束与固件都没跟上",
+  "description": "同一块真板派生出的 rev2（PA2/PA3 网络对调，合成件）。约束 pins_mapping 没声明这次改动 → 「旧板→新板变化」判 FAIL。这条判据旧版六道判据看不见：旧版对同一输入仍 PASS。",
+  "constraints": "../../cases/case_i_board_change/constraints.json",
+  "old": "../../cases/case_i_board_change/old_device.json",
+  "new": "../../cases/case_i_board_change/new_board.json",
+  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "旧板→新板变化": "FAIL",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_i_board_change",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

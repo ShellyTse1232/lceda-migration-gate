@@ -1,0 +1,27 @@
+{
+  "title": "案例 E：真实工程作为旧硬件（立创 EDA 网表）",
+  "description": "旧硬件来自真实立创 EDA 工程的网表：主控 U5 = STM32F407VET6TR（100 脚）、X1 = 25MHz。HSE 取该晶振，PLL 为本案例的目标设定；目标型号尚未按手册核实，因此型号判据只到 PENDING；无 ELF，体积 PENDING。本案例不做引脚迁移判定。",
+  "constraints": "../../cases/case_e_real_project/constraints.json",
+  "old": "../../cases/case_e_real_project/old_device.json",
+  "new": null,
+  "elf": null,
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PENDING",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PENDING",
+      "固件适配性": "PENDING",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PENDING"
+    }
+  },
+  "eval": {
+    "kind": "gate",
+    "source_case": "case_e_real_project",
+    "change": "—（薄封装：直接引用 cases/<id> 的原始输入）",
+    "notes": "门禁案例 A–T 之一；title/description 保留自 cases/<id>；expect 由真实 gate.run 计算，并与 cases/<id>/case.json 的 expect 交叉核对。"
+  }
+}

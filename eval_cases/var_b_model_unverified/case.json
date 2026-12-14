@@ -1,0 +1,27 @@
+{
+  "title": "变体 B-3：型号一致但未按手册核实",
+  "description": "在案例 B 的迁移方案上，只把 target_mcu_model.verified 从 true 改为 false；其余输入与 B 相同。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_b_clock/old_device.json",
+  "new": null,
+  "elf": "../../cases/case_b_clock/fw.elf",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PENDING",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PASS"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_b_clock",
+    "change": "target_mcu_model.verified: true → false",
+    "notes": "PENDING 精确归属：型号一致但未核实 → 仅「型号一致性」PENDING；引脚/固件/时钟/体积/晶振/来源仍 PASS。期望 PENDING。"
+  }
+}

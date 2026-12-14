@@ -1,0 +1,27 @@
+{
+  "title": "变体 G-2：不提供 ELF（只缺体积输入）",
+  "description": "在案例 G 的方案上，只去掉 elf 引用（不提供编译产物 ELF）；约束、旧板事实、固件与器件不变。请按门禁规则判断总判决与各环节。",
+  "constraints": "constraints.json",
+  "old": "../../cases/case_g_real_hold/old_device.json",
+  "new": null,
+  "elf": null,
+  "device": "../../devices/stm32f407vet6.json",
+  "expect": {
+    "verdict": "PENDING",
+    "stages": {
+      "型号一致性": "PASS",
+      "旧板事实来源": "PASS",
+      "板载晶振": "PASS",
+      "引脚占用与复用": "PASS",
+      "固件适配性": "PASS",
+      "时钟与 CAN 位时序": "PASS",
+      "固件体积": "PENDING"
+    }
+  },
+  "eval": {
+    "kind": "variant",
+    "source_case": "case_g_real_hold",
+    "change": "case.json 的 elf: ../../hardware/epoch20/firmware/epoch_main.elf → null",
+    "notes": "PENDING 精确归属：没有可测量的 ELF → 仅固件体积 PENDING；其余 6 项按 G 全 PASS。期望 PENDING。"
+  }
+}
