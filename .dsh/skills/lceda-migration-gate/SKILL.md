@@ -21,6 +21,7 @@ python tools/run_cases.py              # 跑全部案例，结果写进 cases/AC
 python tools/verify.py --skip-models   # 单元测试 + 案例验收（不需要任何密钥）
 python tools/mutate.py                 # 变异自证：往输入里注入已知缺陷，有漏判时非零退出
 python tools/recheck.py --all          # 复验对账：只有 constraints.json 变了吗，判决怎么变
+python tools/repair.py --all           # 修复复验：在副本上改固件/约束，再跑门禁，给出差异
 python tools/predict_ledger.py         # 预测台账（需要密钥；--dry-run 只看题面规模）
 python tools/gate.py --constraints cases/case_b_clock/constraints.json `
                      --old cases/case_b_clock/old_device.json `
@@ -50,6 +51,7 @@ tools/epru2eprj3.py  →  客户端 open  →  tools/netlist_check.py export
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
+- 修复只改临时副本，不改仓库里的案例与真实工程；体积超限、引脚冲突这类进 `human_eco`，不要硬凑「修好了」。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
 - 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）。
 - 立创 EDA 读取端**不识别 `up`**（online 模式实测），重建 `.eprj3` 必须用 `--flip-mode off`；

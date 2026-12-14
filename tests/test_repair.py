@@ -1,0 +1,79 @@
+"""repair.py 的测试：修复计划在副本上跑通，且只改该改的输入。"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import repair
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def plan(pid):
+    return next(p for p in repair.PLANS if p.id == pid)
+
+
+def test_sample_point_repair_reaches_pass(tmp_path):
+    row = repair.run_plan(plan("fw-can-sample"), tmp_path)
+    assert row["error"] is None, row
+    assert row["before"] == "FAIL" and row["after"] == "PASS"
+    assert row["touched"] == ["fw.ioc"]
+    diff = "\n".join(row["firmware_diff"])
+    assert "CAN_BS1_5TQ" in diff and "CAN_BS2_1TQ" in diff
+    assert any(s["stage"] == "固件适配性" and s["after"] == "PASS" for s in row["stages"])
+
+
+def test_can_baud_repair_reaches_pass(tmp_path):
+    row = repair.run_plan(plan("fw-can-baud"), tmp_path)
+    assert row["after"] == "PASS", row
+    assert row["touched"] == ["fw.ioc"]
+    diff = "\n".join(row["firmware_diff"])
+    assert "CAN1.Prescaler=\\ 12" in diff
+    assert "CAN1.CalculateBaudRate=500000" in diff
+
+
+def test_crystal_repair_changes_both_inputs(tmp_path):
+    row = repair.run_plan(plan("fw-hse-25m"), tmp_path)
+    assert row["after"] == "PASS", row
+    assert set(row["touched"]) == {"constraints.json", "fw.ioc"}
+    assert any("hse_hz" in x for x in row["constraints_changes"])
+
+
+def test_declare_rev2_changes_only_constraints(tmp_path):
+    row = repair.run_plan(plan("declare-rev2"), tmp_path)
+    assert row["after"] == "PASS", row
+    assert row["touched"] == ["constraints.json"]
+    assert any("board_net" in x for x in row["constraints_changes"])
+
+
+def test_human_eco_keeps_the_unfixable():
+    cases = {item["case"] for item in repair.HUMAN_ECO}
+    assert "case_c_size" in cases
+    assert "case_f_pin_conflict" in cases
+
+
+def test_unknown_find_is_an_error(tmp_path):
+    bad = repair.Plan("bad", "case_l_sample_point", "找不到的替换",
+                      lambda ctx: repair.unknown_find(ctx, "CAN1.NOT_THERE=1", "x"))
+    row = repair.run_plan(bad, tmp_path)
+    assert row["error"] and "出现 0 次" in row["error"]
+    assert row["after"] is None
+
+
+def test_render_lists_repairs_and_human_eco(tmp_path):
+    rows = [repair.run_plan(p, tmp_path) for p in repair.PLANS]
+    text = repair.render(rows)
+    assert "修复复验表" in text
+    assert "自动修复 4/4" in text
+    assert "human_eco" in text and "case_c_size" in text
+    assert "不是把门禁调松" in text
+
+
+def test_repair_never_writes_the_repo_cases(tmp_path):
+    """计划必须只碰临时副本：跑完之后案例目录的清单与内容都不变。"""
+    case_dir = REPO / "cases" / "case_l_sample_point"
+    before = {p.name: p.read_bytes() for p in case_dir.iterdir() if p.is_file()}
+    repair.run_plan(plan("fw-can-sample"), tmp_path)
+    after = {p.name: p.read_bytes() for p in case_dir.iterdir() if p.is_file()}
+    assert before == after

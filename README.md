@@ -139,6 +139,24 @@ python tools/recheck.py --all
 L→G（去掉采样点目标）。每对先按角色比对输入指纹，确认**只有 `constraints.json` 变了**；
 再各跑一次门禁，列出逐环节判决变化。三对都是 `FAIL → PASS`。
 
+### 5.2 修到 PASS，并证明只改了该改的
+
+```powershell
+python tools/repair.py --all
+```
+
+四份修复计划在**临时副本**上改真实产物（固件 `.ioc` 或约束文件），再跑同一套门禁：
+
+| 修复 | 案例 | 改哪 | 判决 |
+| --- | --- | --- | --- |
+| `fw-can-sample` | L | 固件 CAN1 的 BS1/BS2（3/3 → 5/1，采样点 57.14% → 85.71%） | FAIL → PASS |
+| `fw-can-baud` | H | 固件 CAN1 预分频 6 → 12，以及 `.ioc` 里声明的波特率 | FAIL → PASS |
+| `fw-hse-25m` | M | 固件 HSE/PLLM 8 → 25，声明同步 | FAIL → PASS |
+| `declare-rev2` | J | 补 CAN2 两条声明、改 CAN1 两条 `board_net` | FAIL → PASS |
+
+每项给出逐行 diff（固件）或逐字段 diff（约束）。体积超限（C）与引脚冲突（F）进 `human_eco`，
+写清为什么不是工具能修的。产物 `cases/REPAIR.md`。
+
 案例 B 的时钟输出（真实运行结果）：
 
 ```
@@ -165,13 +183,15 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_d_fit/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：135 项测试通过，13/13 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：143 项测试通过，13/13 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
 | 12 | 两家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：`runs/` 下有 DeepSeek 与 MiniMax 的逐次记录；预测台账 26 次（总判决相符 19、不符 4、未作答 3） | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：三对单变量对账（H→G、J→K、L→G）都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
+| 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：四份计划全部 FAIL→PASS（L/H/M 改固件、J 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
+| 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 
 ## 7. 双模型分工（DeepSeek + MiniMax）
 
@@ -330,11 +350,11 @@ python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch
 tools/            确定性工具 + 路由 + 编排 + 验收 + 变异自证 + 复验对账 + 立创工程链路
 devices/          器件常数（带来源与 verified 开关）+ ST 官方引脚数据
 hardware/         导入的真实开源硬件工程（含许可证与出处）
-cases/            十三个案例 + 自动生成的验收表、变异击杀表与复验对账表
+cases/            十三个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
 plans/            双模型并行任务计划
 runs/             带模型运行的可复现记录
 examples/         最小 F407 固件源码（案例 B 的产物由它编出）
-docs/             DSH 集成 / 本地构建 / 器件证据 / 并行子任务 / 格式实测 / 开发日志
+docs/             DSH 集成 / 本地构建 / 器件证据 / 并行子任务 / 格式实测 / 开发日志 / 全新会话测试
 .dsh/skills/      项目自带 skill
 ```
 
