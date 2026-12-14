@@ -16,7 +16,7 @@
 | firmware | 没变 | 同一份 |
 | device | 没变 | 同一份 |
 
-单变量对账：只有 `constraints.json` 变了，板级事实、固件、ELF、器件文件都是同一份。
+只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。
 
 总判决：`FAIL` → `PASS`
 
@@ -41,7 +41,7 @@
 | firmware | 没变 | 同一份 |
 | device | 没变 | 同一份 |
 
-单变量对账：只有 `constraints.json` 变了，板级事实、固件、ELF、器件文件都是同一份。
+只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。
 
 总判决：`FAIL` → `PASS`
 
@@ -66,7 +66,7 @@
 | firmware | 没变 | 同一份 |
 | device | 没变 | 同一份 |
 
-单变量对账：只有 `constraints.json` 变了，板级事实、固件、ELF、器件文件都是同一份。
+只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。
 
 总判决：`FAIL` → `PASS`
 

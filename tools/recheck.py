@@ -131,9 +131,10 @@ def render_pair(before: dict, after: dict, label: str) -> str:
         L.append(f"| {r['role']} | {'变了' if r['changed'] else '没变'} | {note} |")
     L.append("")
     if only_constraints:
-        L.append("单变量对账：只有 `constraints.json` 变了，板级事实、固件、ELF、器件文件都是同一份。")
+        L.append("只改了这一份输入：`constraints.json`；板级事实、固件、ELF、器件文件都是同一份。")
     elif changed:
-        L.append(f"**注意：不止声明变了**（变了：{', '.join(changed)}），结论不能当作单变量对账。")
+        L.append(f"**注意：不止声明变了**（变了：{', '.join(changed)}），"
+                 "结论不能当成「只改了说明」。")
     L.append("")
     L.append(f"总判决：`{rep_b['verdict']}` → `{rep_a['verdict']}`")
     L.append("")
