@@ -110,7 +110,7 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 数据手册 Table 9（`devices/evidence/STM32F407VGTx.af-map.json`），芯片上限来自手册页码核对。
 三方拼接时每一条都带来源；缺哪一条，对应判据就是 PENDING。
 
-## 5. 二十个可运行案例
+## 5. 三十个可运行案例
 
 一条命令跑完并核对预期：
 
@@ -118,7 +118,7 @@ APB1/APB2 是 1/2/4/8/16（RM0090 p.229）。
 python tools/run_cases.py
 ```
 
-结果写进 `cases/ACCEPTANCE.md`。当前二十个案例（A–M 为原有 13 个，N–T 为 2026-12-14 新增 7 个）：
+结果写进 `cases/ACCEPTANCE.md`。当前三十个案例（A–M 为原有 13 个，N–T 为 2026-12-14 新增 7 个，U–AD 为 2026-12-14 新增 10 个）：
 
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
@@ -142,12 +142,22 @@ python tools/run_cases.py
 | R 把 CAN2_RX 挪到 PB9 | 在 G 的约束上追加 `pins_mapping`：CAN2_RX → PB9（旧板上 PB9 未连线）；官方引脚数据里 PB9 不支持 CAN2_RX；固件里 CAN2_RX 仍在 PB12 | `FAIL` | 「引脚占用与复用」：PB9 不支持 CAN2_RX（能力不支持，不是被占用）；「固件适配性」：固件 PB12 ≠ 约束 PB9。填上「复用能力」分支 |
 | S Flash 恰好等于容量 | 在 B 上把 `memory_budget.flash_bytes.capacity` 设为真实 ELF 的已用字节 448 B（余量 0） | `PASS` | 边界：已用 == 容量不拦（`>` 才超）；其余按 B 全过。验证体积判据的等号边界 |
 | T 旧板快照与声明不一致 | 约束的 `old_source.enet_sha256` 指向上一版导出的快照（合成缺陷），与 `old_device._provenance` 摘要不同 | `FAIL` | 「旧板事实来源」：sha256 不同，旧板事实可能过期或来自另一版工程；其余六项按 G 全过。填上来源判据此前没有 FAIL 案例的空缺 |
+| U 声明了变化但网络名写错 | 与 K 同一份 rev2 事实与 4 条声明，只把 CAN1_TX（PD1）的 `board_net` 写回旧值 `CAN_1_TX`；新板 PD1 实际接 `CAN_2_TX` | `FAIL` | 「旧板→新板变化」与「引脚占用与复用」双 FAIL：声明了变化，但声明的网络与新板不符；其余六项按 K 全过。填上「声明网络写错」分支 |
+| V 旧板来源类型写错 | 与 G 同一块真板、同一份约束，只把 `old_source.kind` 写成 `synthetic`；`old_device._provenance.kind` 仍是 `project` | `FAIL` | 「旧板事实来源」：约束按 `synthetic` 引用，文件却是 `project`（类型不一致）；其余六项按 G 全过。与 T（摘要不一致）互补 |
+| W 新板快照过期 | 与 K 同一份 rev2 事实与 4 条声明，只把 `new_source.enet_sha256` 写回旧板摘要 | `FAIL` | 「旧板→新板变化」：约束声明的 sha256 与 `new_board._provenance` 的 rev2 摘要不同，新板事实可能过期；其余七项按 K 全过。填上 `new_source` 校验分支 |
+| X RAM 超限 | 在 B 上把 `memory_budget.ram_bytes.capacity` 设为 2048 B（真实 ELF 的 RAM 实占 3072 B） | `FAIL` | 「固件体积」：RAM 3072 > 2048（超 1024 B）；其余六项按 B 全过。C/S/AB 只测 Flash，本案例补 RAM 分支 |
+| Y 采样点刚出容差 | 在 Q 的真固件（85.71%）上把目标从 87.5% 改成 88.5%±2.5，差 2.79 个百分点 | `FAIL` | 「固件适配性」：85.71% 与 88.5% 相差 2.79 > 容差 2.5，刚出容差；其余六项按 G/Q 全过。与 Q（容差内 PASS）构成正负边界；两案只有 `constraints.json` 不同 |
+| Z 只有 32.768kHz RTC 晶振 | 在 G 的 `old_device` 上把 `crystals` 只留 32.768kHz RTC 晶振（去掉 25MHz HSE），且没有 `mcu.hse_hz` 退路 | `PENDING` | 「板载晶振」：没有 MHz 级晶振，无法判定 HSE → PENDING；其余六项按 G 全过。N 是「多颗晶振说不准」，本案例补「只有 RTC 晶振」分支 |
+| AA 新板来源类型不一致 | 与 I 同一块真板与同一份派生新板（`_provenance.kind=synthetic`），只把约束 `new_source.kind` 写成 `project` | `FAIL` | 「旧板→新板变化」：约束按 `project` 引用，文件却是 `synthetic`（类型不一致）；其余七项按 I 全过。W 是摘要不一致，本案例补新板来源类型分支 |
+| AB Flash 超 1 字节 | 在 B 上把 `memory_budget.flash_bytes.capacity` 设为 447 B（真实 ELF 已用 448 B） | `FAIL` | 「固件体积」：448 > 447，超 1 字节即拦；其余六项按 B 全过。与 S（448 == 448 等号边界 PASS）构成正负边界 |
+| AC 只补了 2/4 声明 | 与 K 同一份 rev2 事实，`pins_mapping` 只保留 PB12/PB6 两条声明，删掉 PD0/PD1 | `FAIL` | 「旧板→新板变化」：PD0/PD1 改了却未声明；「引脚占用与复用」：已声明的 PB12/PB6 与新板一致 → PASS；其余七项按 K 全过。迁移「部分声明」中间态（J 0/4、K 4/4）；与 K 只有 `constraints.json` 不同 |
+| AD `mcu.hse_hz` 退路 | 在 G 的 `old_device` 上去掉 `crystals`，写 `mcu.hse_hz=25000000` | `PASS` | 「板载晶振」走 `hse_hz` 退路取到 25MHz，与约束 HSE 一致；已执行的七项全 PASS。填上 SKILL 提过但此前没有案例的晶振 fallback 分支 |
 
-新增 N–T 之后：**八道判据每一条都有至少一个 FAIL 案例**（型号 A、来源 T、晶振 M、变化 I/J、引脚 F/J/R、固件 H/L/P、时钟 P、体积 C），PENDING 路径也覆盖到「多颗晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状。
+新增 U–AD 之后（30 案例）：**八道判据每一条都至少有一个 FAIL 案例**（型号 A、旧板来源 T/V、板载晶振 M、变化 I/J/U/W/AA/AC、引脚 F/J/R/U、固件 H/L/P/R/Y、时钟 P、体积 C/X/AB），PENDING 路径也覆盖到「多颗晶振」「只有 RTC 晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状；晶振 fallback 由 AD 给出 PASS 正例。
 
 **板级事实从哪来（`cases/ACCEPTANCE.md` 的「板级事实来源」列，由 `_provenance` 自动判定）：**
-立创 EDA 导出的 14 个（A/E/F/G/H/L/M/Q 为纯导出；J/K 含 rev2 实导；I 的新板是派生；N/R/T 在真实事实上加了合成改动）
-+ 无旧板 1 个（O）+ 纯合成夹具 5 个（B/C/D/P/S）。**测试本身是纯 Python 门禁，不调用立创 EDA 客户端**；
+立创 EDA 导出的 22 个（A/E/F/G/H/L/M/Q/Y 为纯导出 9 个；J/K 含 rev2 实导 2 个；I/AA 的新板是派生 2 个；N/R/T/U/V/W/Z/AC/AD 在真实事实上加了合成改动 9 个）
++ 无旧板 1 个（O）+ 纯合成夹具 7 个（B/C/D/P/S/X/AB）。**测试本身是纯 Python 门禁，不调用立创 EDA 客户端**；
 客户端只在「把 `.eprj3` 工程导出成网表事实」那一步出现（§3）。合成夹具只用来隔离判据逻辑，
 不代表真实工程。
 
@@ -157,9 +167,10 @@ python tools/run_cases.py
 python tools/recheck.py --all
 ```
 
-三对「改前 / 改后」写进 `cases/RECHECK.md`：H→G（CAN 目标 500k→1M）、J→K（补 4 处 rev2 声明）、
-L→G（去掉采样点目标）。每对先按角色比对输入指纹，确认**只有 `constraints.json` 变了**；
-再各跑一次门禁，列出逐环节判决变化。三对都是 `FAIL → PASS`。
+五对「改前 / 改后」写进 `cases/RECHECK.md`：H→G（CAN 目标 500k→1M）、J→K（补 4 处 rev2 声明）、
+L→G（去掉采样点目标）、Y→Q（采样点目标 88.5→87.5）、AC→K（只声明 2 根→补齐 4 根）。
+每对先按角色比对输入指纹，确认**只有 `constraints.json` 变了**；再各跑一次门禁，列出逐环节判决变化。
+五对都是 `FAIL → PASS`。
 
 ### 5.2 修到 PASS，并证明只改了该改的
 
@@ -167,7 +178,7 @@ L→G（去掉采样点目标）。每对先按角色比对输入指纹，确认
 python tools/repair.py --all
 ```
 
-四份修复计划在**临时副本**上改真实产物（固件 `.ioc` 或约束文件），再跑同一套门禁：
+六份修复计划在**临时副本**上改真实产物（固件 `.ioc` 或约束文件），再跑同一套门禁：
 
 | 修复 | 案例 | 改哪 | 判决 |
 | --- | --- | --- | --- |
@@ -175,6 +186,8 @@ python tools/repair.py --all
 | `fw-can-baud` | H | 固件 CAN1 预分频 6 → 12，以及 `.ioc` 里声明的波特率 | FAIL → PASS |
 | `fw-hse-25m` | M | 固件 HSE/PLLM 8 → 25，声明同步 | FAIL → PASS |
 | `declare-rev2` | J | 补 CAN2 两条声明、改 CAN1 两条 `board_net` | FAIL → PASS |
+| `sample-target` | Y | 约束采样点目标 88.5 → 87.5（固件 85.71%） | FAIL → PASS |
+| `board-net` | U | 约束里 CAN1_TX 的 `board_net` 改回新板真实网络 `CAN_2_TX` | FAIL → PASS |
 
 每项给出逐行 diff（固件）或逐字段 diff（约束）。体积超限（C）与引脚冲突（F）进 `human_eco`，
 写清为什么不是工具能修的。产物 `cases/REPAIR.md`。
@@ -203,17 +216,20 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 3 | 时钟树重算 | PLL 反算 + 总线分频 + 上下限逐项核对；器件常数未核实时只出 PENDING | 达成：F407（16 条手册核对记录）与 F103（26 条）都已核实；案例 B 与 E 的时钟段 PASS。案例 C 与 D 的时钟段仍是 PENDING，因为这两个案例只验体积、约束里没填时钟 | `tools/clock_tree.py`、`devices/stm32f407vgt6.json`、`devices/stm32f103c8t6.json` |
 | 4 | CAN 位时序重算 | 在给定 PCLK1 上反算 prescaler/BS1/BS2/SJW，按 87.5% 采样点排序 | 达成：F407 与 F103 的 CAN 常数都已核实；案例 B 为 500 kbps、采样点 85.71%（偏差 1.79%）。案例 C 与 D 同第 3 条 | `tools/clock_tree.py`、`cases/case_b_clock/` |
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
-| 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_d_fit/` |
+| 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：160 项测试通过，20/20 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：259 项测试通过，30/30 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 四家模型都真的被调用过 | 每次调用落盘：请求与响应全文、用量、耗时、prompt 的 SHA-256 | 达成：四家逐次记录；13 个案例时的两字段台账 52 次（过度自信 1）、逐环节台账 275 项（DeepSeek 90/94、GLM 71/94、Kimi 87/87）。案例已扩到 20，评测扩展计划在本地 PLAN §十九 | `runs/`、`tools/predict_ledger.py`、[docs/PARALLEL.md](docs/PARALLEL.md) |
+| 12 | 四家模型都真的被调用过，且重复/消融可复现 | 每次调用落盘：请求/响应全文、用量、耗时、prompt 的 SHA-256；评测 40 案 × 4 家 × 3 次 × 两模式 + 消融 320 | 达成：四家 1,280 次调用落盘 `runs/20261214T154152Z-eval/`；`EVAL.md` 六张表；主表、共同盲区、错误分类与消融见 §7.3；旧 13 案例探索保留在 `runs/20261214T043345Z-predict-ledger/` | `runs/`、`EVAL.md`、`tools/predict_ledger.py`、`tools/eval_report.py` |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
-| 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：三对都只改了一份输入（H→G、J→K、L→G），都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
-| 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：四份计划全部 FAIL→PASS（L/H/M 改固件、J 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
+| 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：五对都只改了一份输入（H→G、J→K、L→G、Y→Q、AC→K），都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
+| 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：六份计划全部 FAIL→PASS（L/H/M 改固件，J/Y/U 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
+| 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：30 个案例（U–AD 新增 10 个）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 30/30 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：259 项测试；变异 20/20；复验 5 对；修复 6 份；`verify --skip-models` 全绿 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：1,280 条调用全部落盘，`EVAL.md` 六张表由脚本生成；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 
 ## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
 
@@ -230,57 +246,50 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 ### 7.1 预测台账（模型先猜，门禁裁决）
 
 `tools/predict_ledger.py` 让每个厂商看同一份输入（约束、板级事实、固件抽取结果、器件常数、
-ELF 是否存在）与判据规则，先猜**总判决**与**决定它的环节**，再由 `gate.py` 逐项核对：
+ELF 段表/引脚能力）与判据规则，先猜**总判决**与**决定它的环节**，再由 `gate.py` 逐项核对。
+模型看不到门禁输出；预测不进 verdict，只与门禁逐项比对。
 
-```powershell
-python tools/predict_ledger.py --vendors deepseek,minimax,glm,kimi
-```
-
-> 注：下面的台账是**扩样前 13 个案例**上的探索性结果（2026-12-14）；案例已扩到 20（§5），
-> 评测扩展（更多样例、重复、消融）的计划在本地 PLAN §十九，重跑后本表会被替换。
-
-13 个案例 × 4 家 = 52 次预测，记录在 `runs/20261214T043345Z-predict-ledger/`：
-
-| 厂商 | 模型 | 相符 | 不符 | 过度自信 | 未作答 |
-| --- | --- | --- | --- | --- | --- |
-| DeepSeek | deepseek-flash | 9 | 4 | 0 | 0 |
-| GLM | glm-4-plus | 12 | 0 | **1** | 0 |
-| Kimi | kimi-k3.1-pro | 11 | 1 | 0 | 1 |
-| MiniMax | MiniMax-M4 | 9 | 0 | 0 | 4 |
-
-**「过度自信」那 1 格是这张表最值钱的地方**：GLM 在案例 D 上判了 PASS，而门禁是 PENDING
-（型号没按手册核实）。模型会替你把「说不准」说成「放行」，门禁不会。其余错的方向都是低估
-（DeepSeek 4 处、Kimi 1 处），MiniMax 的 4 处是空响应。**预测不进 verdict**：它只回答
-「模型会不会在该说不准的时候说不准」。归因见 [docs/DEVLOG.md](docs/DEVLOG.md)。
-题目为什么只有两个字段：把 8 个环节逐项问一遍时，MiniMax-M4 在 3000 / 8192 token 预算下
-只输出思考、没有正文（记录见 [docs/DEVLOG.md](docs/DEVLOG.md) 2026-12-13）。
+评测集固定为 **40 案 = A–T 20 个门禁案例 + 20 个受控变体**（`eval_cases/`，ground truth 由真实
+`gate.run` 计算，不手写；U–AD 不进本轮评测集）。每案每家 3 次、两模式；另在 20 个门禁案例上做
+证据消融（2 次重复）；完整命令与结果见
+§7.3 与 [`EVAL.md`](EVAL.md)。扩样前 13 案例的探索结果保留在
+`runs/20261214T043345Z-predict-ledger/` 与 [docs/DEVLOG.md](docs/DEVLOG.md)（2026-12-14）。
 
 ### 7.2 逐环节台账（总判决由工具合成）
 
 ```powershell
-python tools/predict_ledger.py --mode stages --vendors deepseek,glm,kimi
+python tools/predict_ledger.py --cases-dir eval_cases --mode stages --repeat 3 \
+  --concurrency 6 --vendor-concurrency kimi=4 --ablation none --tag eval \
+  --run-dir runs/<ts>-eval
 ```
 
 只问 8 个环节，模型不写总判决；总判决由工具按 `gate.py` 的规则合成。输入里补了 ELF 段表与
-ST 引脚能力（与门禁同一份数据），否则「体积」「复用」两面对模型不可知。
-
-| 厂商 | 环节相符 | 环节不符 | 合成总判决相符 | 备注 |
-| --- | --- | --- | --- | --- |
-| DeepSeek | 90/94 | 4 | 12/13 | G 的时钟判 PENDING：把 `clock_requirements.verified=false` 当成器件未核实 |
-| GLM | 71/94 | 23 | 11/13 | 型号 FAIL 后其余环节没一起 SKIPPED；B/D 的体积被 `memory_budget.verified=false` 带偏 |
-| Kimi | 87/87 | 0 | 12/13 | 唯一没答的是 B（超时），答出的环节全对 |
-
-**两件事值得记**：
-
-- 让模型自己写总判决会多出「聚合错误」：GLM 在两字段台账里把案例 D 判成 PASS（过度自信），
-  但逐环节它其实判了 PENDING——错在总结，不在判据。工具合成总判决后，这次过度自信消失。
-- 零过度自信不等于模型不会高估：DeepSeek 与 GLM 都靠「低估」避开它；Kimi 的环节全对，
-  但一次超时说明思考预算仍是瓶颈。
+ST 引脚能力（与门禁同一份数据），否则「体积」「复用」两面对模型不可知。`--ablation no-evidence`
+把这两项证据从题面移除，用于对照「给足证据后会不会变准」。
 
 **新增厂商不用改代码**：在 `~/.dsh/providers.local.json` 里写 `protocol / endpoint / key_env / model`，
 密钥放 `~/.dsh/.credentials.yaml` 的 refs 段或环境变量，然后
 `python tools/model_router.py --check --vendors <名字>`；通过后才会写进这里。
-本 README 只列已经实测通过的两家。
+本 README 列出的四家（DeepSeek / GLM / Kimi / MiniMax）均已实测通过；未实测的厂商不写进来。
+
+### 7.3 40 案例 × 4 家 × 3 次评测（2026-12-15）
+
+评测集 40 案（A–T 20 门禁 + 20 受控变体；真实判决 10 PASS / 20 FAIL / 10 PENDING），每案每家 3 次 × 两模式 = 960 条；另在 20 个门禁上做证据消融（无证据，2 次重复 × 两模式 × 4 家 = 320 条），共 **1,280 条**，落盘 `runs/20261214T154152Z-eval/`，六张表见 [`EVAL.md`](EVAL.md)。**ground truth 是 `gate.py`；只证明模型能否复现门禁判决，不证明门禁本身正确，也不排名。**
+
+| 厂商 | 两字段判决相符（95% CI） | 决定环节相符 | 逐环节合成总判决 | 逐环节 stage 行 | 过度自信（字段/环节） | 模型未答/超时（字段/环节） | 重复一致率（字段） |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| DeepSeek | 91/120（75.8%，67.4–82.6） | 91/120 | 99/120（82.5%） | 780/960（81.2%） | 0 / 0 | 0 / 0 | 36/40 |
+| GLM | 99/120（82.5%，74.7–88.3） | 69/120（57.5%） | 89/120（74.2%） | 666/960（69.4%） | **3** / 0 | 0 / 0 | 40/40 |
+| Kimi† | 76/120†（已作答 76/85 = 89.4%） | 76/120† | 72/120† | 525/960† | 0 / 0 | 0 / 9 | 26/40† |
+| MiniMax | 100/120（83.3%，75.7–88.9） | 98/120（81.7%） | 80/120（66.7%） | 580/960（60.4%） | 0 / 0 | **7 / 38** | 36/40 |
+
+† **Kimi 配额中断**：跑批中途账户余额不足（HTTP 429 `exceeded_current_quota_error`）。完整证据 240 条中 162 条有效（两字段 85、逐环节 77）、69 条配额 429 + 9 条空响应；消融 80 条全 429，整行不适用。Kimi 不参与完整三家比较与消融 Δ，已作答子集仅参考；MiniMax 空响应 31 条（B/S 长题面 thinking 吃满 4096，B 用 8192 也空），逐环节另有 14 条答成两字段/缺字段按未作答；完整三家 720 条与消融 240 条齐全；总 195 条失败中配额 149、模型侧 46；总 attempts 1,769（429 也按 3 次尝试，超过 1,600 为如实记录）。
+
+**共同点（两字段，4 家 × 3 次 = 12 次/案）**：全对 16/40；共同盲区 0；分裂 23（多数对 16 / 多数错 6 / 各半 1）；含未作答 1（`var_g_sample_target_57_5`，仅剩 Kimi 配额缺口）。**去 Kimi 三家（DeepSeek/GLM/MiniMax，9 次/案）**：全对 24/40、共同盲区 1（`var_g_sample_target_57_5`：9 次全错，PASS→FAIL×6 / PASS→PENDING×3）、分裂 15。该盲区是**题面规则缺口**：门禁采样点容差 2.5 个百分点（57.14 对 57.5 差 0.36 → PASS），但 `RULES` 未写容差，模型按「不一致」判 FAIL/PENDING；下一轮把容差写进规则再重测，不改门禁。
+
+**错误与消融**：过度自信只有 GLM 3 次，全部在 `case_d_fit`（PENDING→PASS，3/3 稳定）；保守（PASS→PENDING）DeepSeek 19、GLM 12、MiniMax 13，集中在 B/G/S 等 PASS 案例，多因把 `memory_budget.verified=false`/`clock_requirements.verified=false` 误读成「器件未核实」；边界正例 `var_b_flash_capacity_plus_one`、`var_q_sample_target_88` 多数模型判错。消融（20 门禁 × repeat 1–2，每臂 n=40）：去掉 ELF 段表与引脚能力后，DeepSeek 逐环节合成总判决 36→28（**-20.0 pp**）、stage 行 275→213（-19.4 pp）、两字段 31→26（-12.5 pp）；MiniMax 32→25（-17.5 pp）、235→188（-14.7 pp）、36→29（-17.5 pp）；GLM 两字段持平（36→36）、合成 31→28、stage 行 234→220；Kimi 不适用（配额）。9 个适用格里 8 格下降、1 格持平——**证据写进题面是有用的，尤其对逐环节模式**。
+
+**一句话**：模型给判据，工具给结论；边界与规则必须写清。
 
 两种活互不依赖时，还可以让它们**并行**跑：`tools/agent_fanout.py` 按 plan 把子任务分给两个模型，
 各带自己的工具、各自落盘。本机实测同一组任务并行 9.8 s、顺序 17.4 s。用法与产物见
@@ -319,8 +328,8 @@ DSH 侧的模型授权细节（为什么"已经在跑的会话"加不进 MiniMax
 | --- | --- | --- |
 | Python | 必需 | 本仓库在 3.10.8 上实测，其他版本未验证 |
 | pytest | 跑测试时必需 | `python -m pip install pytest`；`tools/` 下的工具只用标准库 |
-| `DEEPSEEK_API_KEY`、`MINIMAX_CN_API_KEY` | 否 | 只有带模型的流程需要（`tools/migrate.py`、`tools/agent_fanout.py`、`verify.py` 的第三段）；不设也能跑完全部确定性判据 |
-| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；二十个案例不需要 |
+| `DEEPSEEK_API_KEY`、`MINIMAX_CN_API_KEY`、`GLM_API_KEY`、`MOONSHOT_API_KEY` | 否 | 只有带模型的流程需要（`tools/migrate.py`、`tools/agent_fanout.py`、`verify.py` 的第三段、`predict_ledger.py`）；不设也能跑完全部确定性判据 |
+| 嘉立创 EDA 专业版客户端 | 否 | 只有读取 `.eprj3`、导出网表那条链路需要（实测 v4.1.126）；三十个案例不需要 |
 | ARM 交叉工具链 | 否 | 只有重新构建案例固件时需要，见 [docs/BUILD.md](docs/BUILD.md) |
 
 ```powershell
@@ -330,7 +339,7 @@ python -m pip install pytest
 python tools/verify.py --skip-models
 ```
 
-最后一条命令依次跑单元测试与二十个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
+最后一条命令依次跑单元测试与三十个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
 预期是否一致；全部一致时退出码为 0。
 
 ### 9.2 验证整个仓库
@@ -350,6 +359,8 @@ python tools/gate.py --constraints cases/case_b_clock/constraints.json --old cas
 python tools/clock_tree.py --constraints cases/case_b_clock/constraints.json
 python tools/migrate.py --constraints cases/case_b_clock/constraints.json --old cases/case_b_clock/old_device.json --run runs
 python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch --out /tmp/design.json
+python tools/eval_cases.py --check                    # 40 个评测案例（20 门禁 + 20 变体）与真实门禁一致
+python tools/eval_report.py --run runs/<ts>-eval      # 从模型跑批落盘生成 EVAL.md（六张表）
 ```
 
 给人看的简版输出加 `--brief`：每个环节一行，只有不通过时才列 1–2 条原因
@@ -426,6 +437,8 @@ python tools/lceda_workflow.py --from-enet old.enet --new-enet new.enet --out ru
 17. **「旧板→新板变化」需要完整旧板事实。** 没有 `--new` 时迁移结论恒为 PENDING（只校验约束方案）；合成新板（`synthetic`）可用于证伪，报告会标注「结论只对这份合成事实成立」。案例 I 的 rev2 是合成件，保留它是为了隔离验证这条判据；**真实改版见案例 J / K**（同一工程改 8 行后由客户端导出网表，`cases/case_j_real_rev2/rev2.patch` 可重建）。rev2 只改了原理图，PCB 没有同步改线——门禁读的是原理图网表，这一点如实记在 [docs/FORMAT-NOTES.md](docs/FORMAT-NOTES.md) 第十一节。
 18. **中断 / DMA / 外设实例映射不在判据内。** 换主控后 IRQn 与 DMA 通道会变，这一类还没有带页码的数据源；需要按 RM 的表逐条录入，见 `PLAN.local.md` §十五 N4-1。
 19. **板载晶振判据的边界。** 只认 `crystals` 里 MHz 级的值（32.768 kHz 的 LSE 不参与）；多于一颗 MHz 级晶振时 PENDING，不猜哪颗接在 OSC_IN 上；`mcu.hse_hz` 只作手写夹具的退路。
+20. **RAM 预算与 Flash 对称。** `memory_budget.ram_bytes.capacity` 作为本案例的 RAM 总容量上限（不填则用器件表的分区合计/`ram_total`）；分区明细仍按器件表展示。案例 X（3072 > 2048）、`var_b_ram_capacity_exact`（3072 == 3072）覆盖越界与等号边界。
+21. **模型评测只证明「能否复现门禁判决」。** ground truth 是 `gate.py`；评测不证明门禁本身正确（同源偏差），门禁本身的正确性靠变异自证、复验、修复与手册页码。评测集固定为 A–T 20 个门禁案例 + 20 个受控变体（U–AD 不进评测集）；`EVAL.md` 写清样本量、Wilson 区间、共同盲区与未作答，不排名、不补 0。
 
 ## 11. 依赖核查结论（实测，不是推断）
 
@@ -439,10 +452,12 @@ python tools/lceda_workflow.py --from-enet old.enet --new-enet new.enet --out ru
 ## 12. 目录
 
 ```
-tools/            确定性工具 + 路由 + 编排 + 验收 + 变异自证 + 复验对账 + 立创工程链路
+tools/            确定性工具 + 路由 + 编排 + 验收 + 变异自证 + 复验对账 + 评测生成/报告 + 立创工程链路
 devices/          器件常数（带来源与 verified 开关）+ ST 官方引脚数据
 hardware/         导入的真实开源硬件工程（含许可证与出处）
-cases/            二十个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
+cases/            三十个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
+eval_cases/       评测集 40 个案例（A–T 薄封装 + 20 受控变体）+ MANIFEST（ground truth 由真实门禁生成）
+EVAL.md           1,280 次模型评测报告（主表/共同点/矩阵/错误分类/稳定性/消融）
 plans/            双模型并行任务计划
 runs/             带模型运行的可复现记录
 examples/         最小 F407 固件源码（案例 B 的产物由它编出）

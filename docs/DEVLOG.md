@@ -4,6 +4,64 @@
 
 ---
 
+## 2026-12-15 · 30 案例 / 259 测试 / 1,280 次模型评测：把「多测」落成一本可复现的账
+
+### 做了什么
+
+- **门禁案例 20 → 30（U–AD）**：声明网络写错（U）、旧板来源类型（V）、新板快照过期（W）、
+  RAM 超限（X）、采样点刚出容差（Y）、只有 RTC 晶振（Z）、新板来源类型（AA）、Flash 超 1 字节（AB）、
+  只补 2/4 声明（AC）、`mcu.hse_hz` 退路（AD）。来源自动统计六类：立创EDA导出 9 / rev2 实导 2 /
+  派生新板 2 / 含合成改动 9 / 无旧板 1 / 合成夹具 7（合计 30；真实导出及派生 22）。
+- **测试 160 → 259（+99）**：覆盖 U/V/W/AA/AD/Z/X/AB/Y/APB1/NOBITS/CAN 采样点/模板多晶振/重试/
+  并发/续跑/消融/Wilson/六张报表等。`verify --skip-models` = 259 passed + 30/30。
+- **自证扩展**：变异 15 → **20/20**；复验 3 → **5 对**（+Y→Q、AC→K，均只有 constraints 变）；
+  修复 4 → **6 份**（+sample-target、board-net）；修不了的仍进 human_eco（C/F）。
+- **评测工具**：`eval_cases.py` 生成 40 案（A–T 20 门禁薄封装 + 20 受控变体；真实判决由 `gate.run`
+  计算；PASS 10 / FAIL 20 / PENDING 10；`--check` 可复核）；`predict_ledger.py` 加
+  `--cases-dir / --repeat / --concurrency / --vendor-concurrency / --ablation / --run-dir 续跑 /
+  --retry-errors / --mode both / --timeout / --retry-backoff`；`eval_report.py` 从 ledger 生成
+  `EVAL.md` 六张表 + 附录（带 Wilson CI、共同点、矩阵、错误分类、稳定性、消融、失败/条目核对）。
+- **工具修正**：`fw_size` 新增 `memory_budget.ram_bytes.capacity` 覆盖（与 Flash 对称，X/ram-over 依赖）；
+  `RunRecorder` 并发安全与续跑序号接续；`predict_ledger` 续跑默认跳过 error（`--retry-errors` 才重试）。
+- **跑批**：完整证据 40×4×3×2 = 960；消融 no-evidence 20 门禁×4 家×2 模式×2 次重复 = 320；同一 run 目录，
+  先跑 20 门禁×4 家×3 次两字段验证管线，再续跑全量，共 **1,280 条**（`runs/20261214T154152Z-eval/`）。
+
+### 结果
+
+- 门禁 30/30；来源六类 9/2/2/9/1/7；`eval_cases --check` 40/40；变异 20/20；复验 5/5；修复 6/6。
+- 评测主表（完整证据，n=120/家/模式）：
+  - 两字段判决相符：DeepSeek **91/120（75.8%）**、GLM **99/120（82.5%）**、MiniMax **100/120（83.3%，7 未答）**、Kimi† 76/120（已作答 76/85 = 89.4%）。
+  - 逐环节合成总判决：DeepSeek **99/120（82.5%）**、GLM **89/120（74.2%）**、MiniMax **80/120（66.7%，38 未答）**、Kimi† 72/120（已作答 72/77 = 93.5%）。
+  - 过度自信：两字段仅 **GLM 3 次**（全在 `case_d_fit`，PENDING→PASS，3/3）；逐环节 0。保守（PASS→PENDING）集中在 B/G/S 等 PASS 案例，常见根因是误读 `memory_budget.verified` / `clock_requirements.verified`。
+- **共同点**：四家口径全对 16/40、共同盲区 0、分裂 23、含未作答 1（`var_g_sample_target_57_5`，Kimi 配额缺口）；
+  去 Kimi 三家（DeepSeek/GLM/MiniMax）全对 24/40、**共同盲区 1**（`var_g_sample_target_57_5`：9/9 全错，PASS→FAIL×6 / PASS→PENDING×3）、分裂 15。
+  该盲区是**题面规则缺口**：门禁容差 2.5 个百分点（57.14 对 57.5 差 0.36 → PASS），但 `RULES` 没写容差；应改题面再测，不改门禁。
+- **消融**（20 门禁、repeat 1–2、每臂 n=40）：DeepSeek 两字段 31→26（-12.5pp）、合成 36→28（-20.0pp）、stage 行 275→213（-19.4pp）；
+  MiniMax 36→29（-17.5pp）、32→25（-17.5pp）、235→188（-14.7pp）；GLM 36→36、31→28、234→220；Kimi 不适用（配额）。
+  9 个适用格 8 降 1 平——证据（ELF 段表 + 引脚能力）对逐环节/对 DeepSeek、MiniMax 明显有用。
+- **服务端与未作答**：失败 195 条 = 配额/服务不可用 149（Kimi 完整 69 + 消融 80，HTTP 429 `exceeded_current_quota_error`，
+  账户余额不足）+ 模型侧空响应 46（MiniMax 37、Kimi 9）；另有 18 条 MiniMax 逐环节返回两字段 JSON/缺字段，按未作答。
+  Kimi 完整 240 条中 162 条有效、消融 0/80 → 标 `†` / 不适用；总 attempts 1,769（429 每条 3 次尝试，超过 1,600 如实记录）。
+
+### 拿什么证明
+
+- `python tools/run_cases.py`：30/30；`python tools/verify.py --skip-models`：259 passed + 30 案例全过。
+- `python tools/mutate.py` 20/20；`python tools/recheck.py --all` 5/5；`python tools/repair.py --all` 6/6；`python tools/eval_cases.py --check` 40/40。
+- `runs/20261214T154152Z-eval/`：`ledger.json`（1,280 条）、`entries.jsonl`、`llm/` 请求/响应/用量/耗时/prompt SHA、`EVAL.md`；
+  根目录 `EVAL.md` 由 `tools/eval_report.py` 生成，数字不手改。
+- `README.md` §5/§6/§7.3、`AGENTS.md`、`.dsh/skills/.../SKILL.md`、`PLAN.local.md` §16/§20、`VIDEO-SCRIPT.local.md` 第 11 段已同步。
+
+### 还差什么 / 边界
+
+- **Kimi 配额**：账户余额不足导致 149 条配额 429（完整 69 + 消融 80）；本轮无法充值/重试，Kimi 只作已作答子集参考；充值后可 `--retry-errors --vendors kimi` 续跑，未补 0、未换题。
+- **落盘边界**：`llm/` 1,329 条为 HTTP 200 往返（含空响应/重试）；Kimi 149 条配额 429 的 3 次尝试记在 `entry.error / attempt_errors / attempts`（无模型响应体可落盘），1,280 条台账齐全。
+- **8 环节覆盖**：PLAN §19.3 的「每环节 ≥5 FAIL 与 ≥5 PENDING」未全达（40 例结构性上限；MANIFEST §2.4 已列缺口）；判决分布 10/20/10 达标，8 个环节都有 PENDING 形状。
+- **题面缺口**：采样点容差 2.5 未写进 `RULES`，导致 `var_g_sample_target_57_5` 成为三家共同盲区；应改题面规则重测（不改门禁），本轮未混入主结果。
+- **同源偏差**：评测只证明模型能否复现门禁判决，不证明门禁本身正确。
+- **未做**：第二块真实工程（合成夹具仍 7 个）、豆包、变体转正、N4 中断/DMA；视频第 11 段已换新表但仍待录制/上传。
+
+---
+
 ## 2026-12-14 · lceda_workflow：从 .eprj3 一条命令到判决（附三个复导坑）
 
 ### 做了什么

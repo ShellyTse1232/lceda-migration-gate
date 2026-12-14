@@ -1,6 +1,6 @@
 ---
 name: lceda-migration-gate
-description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改版（换主控、挪引脚、换晶振）之后，想知道固件还成不成立、怎么跑、边界在哪时使用。读立创 EDA 专业版工程（.eprj3）的板级事实，核对固件的引脚/时钟/CAN 声明、板载晶振与旧板→新板变化，用确定性工具出 PASS / FAIL / PENDING；二十个案例可复现。
+description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改版（换主控、挪引脚、换晶振）之后，想知道固件还成不成立、怎么跑、边界在哪时使用。读立创 EDA 专业版工程（.eprj3）的板级事实，核对固件的引脚/时钟/CAN 声明、板载晶振与旧板→新板变化，用确定性工具出 PASS / FAIL / PENDING；三十个案例可复现。
 ---
 
 # 立创 EDA 软硬件约束迁移门禁
@@ -22,7 +22,9 @@ python tools/verify.py --skip-models   # 单元测试 + 案例验收（不需要
 python tools/mutate.py                 # 变异自证：往输入里注入已知缺陷，有漏判时非零退出
 python tools/recheck.py --all          # 复验对账：只有 constraints.json 变了吗，判决怎么变
 python tools/repair.py --all           # 修复复验：在副本上改固件/约束，再跑门禁，给出差异
-python tools/predict_ledger.py         # 预测台账（需要密钥；--dry-run 只看题面规模）
+python tools/eval_cases.py --check     # 评测集 40 案（A–T + 20 变体）与真实门禁一致
+python tools/predict_ledger.py --dry-run   # 预测台账题面规模，不调模型；跑评测见 README §7.3
+python tools/eval_report.py --run runs/<ts>-eval   # 生成 EVAL.md（六张表）
 python tools/gate.py --constraints cases/case_b_clock/constraints.json `
                      --old cases/case_b_clock/old_device.json `
                      --device devices/stm32f407vgt6.json
@@ -56,11 +58,12 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 ## 现在的边界（别当成已完成）
 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
-- 20 个案例里：14 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q 纯导出；J/K 含 rev2 实导；I 新板派生；N/R/T 加合成改动）+ 1 个无旧板（O）+ 5 个纯合成夹具（B/C/D/P/S，`_provenance.kind=synthetic`，只用来隔离判据逻辑）。
+- 30 个案例里：22 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q/Y 纯导出；J/K 含 rev2 实导；I/AA 新板派生；N/R/T/U/V/W/Z/AC/AD 加合成改动）+ 1 个无旧板（O）+ 7 个纯合成夹具（B/C/D/P/S/X/AB，`_provenance.kind=synthetic`，只用来隔离判据逻辑）。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复只改临时副本，不改仓库里的案例与真实工程；体积超限、引脚冲突这类进 `human_eco`，不要硬凑「修好了」。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
+- 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。
 - 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）。
 - 立创 EDA 读取端**不识别 `up`**（online 模式实测），重建 `.eprj3` 必须用 `--flip-mode off`；
   offline / half-offline 未验证，换模式前要重跑实验。
