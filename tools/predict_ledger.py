@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fw_pins as fw_mod
+import fw_size as size_mod
 import gate as gate_mod
 import model_router as router_mod
 
@@ -52,10 +53,15 @@ RULES = """按规则给总判决与「决定它的环节」：
 8 固件体积：Flash/RAM 超容量 → FAIL；容量未核实 → PENDING；没有 ELF → PENDING。
 总判决：任一 FAIL → FAIL；否则任一 PENDING → PENDING；全 PASS → PASS。
 「决定它的环节」= 导致总判决的那个环节名；总判决 PASS 时写 NONE。
+输入里的 pin_capabilities 是该脚在 ST 官方引脚数据里支持的信号；elf.sections 是 ELF 段表，
+体积按 elf.rule 的口径自己结算。
 只输出一个 JSON 对象：{"verdict": "...", "deciding_stage": "..."}。不确定写 UNKNOWN。"""
 
 SCHEMA = {"verdict": "PASS | FAIL | PENDING | UNKNOWN",
           "deciding_stage": "八个环节名之一，或 NONE（总判决 PASS），或 UNKNOWN"}
+
+#: 逐环节模式：只问 8 个环节，总判决由工具按规则合成（不靠模型聚合）。
+STAGE_SCHEMA = {"stages": {name: "PASS | FAIL | PENDING | SKIPPED | UNKNOWN" for name in STAGES}}
 
 
 # ---------------------------------------------------------------- 输入
@@ -117,6 +123,36 @@ def _firmware_view(constraints: dict, constraints_path: Path | None) -> dict:
             "pins": info.get("pins"), "clock": info.get("clock"), "can": info.get("can")}
 
 
+def _elf_view(path: Path | None) -> dict:
+    """ELF 是二进制，但段表就是「网表」级别的输入：给出段表与计量口径，模型自己结算。"""
+    if path is None or not path.is_file():
+        return {"present": False}
+    try:
+        elf = size_mod.parse_elf32(path)
+    except Exception as exc:  # 解析失败是缺输入
+        return {"present": True, "error": f"{type(exc).__name__}: {exc}"}
+    return {
+        "present": True,
+        "sections": [{"name": s["name"], "type": s["type"], "flags": s["flags"],
+                      "size": s["size"], "addr": hex(s["addr"])} for s in elf["sections"]],
+        "rule": ("Flash 已用 = 只读且加载(flags&2)的段 + 有初值且加载的可写段(flags&1 且 type!=8)；"
+                 "RAM 已用 = 所有可写且加载的段。SHT_NOBITS(type=8) 不占 Flash。"),
+    }
+
+
+def _pin_capabilities(case: dict) -> dict:
+    """每个目标脚在 ST 官方引脚数据里支持的信号（null=没有该器件的引脚数据）。"""
+    mapping = case["constraints"].get("pins_mapping") or []
+    pin_data = gate_mod._pin_capability_data(case["device"])  # 与门禁同一份数据
+    out = {}
+    for item in mapping:
+        pin = item.get("target_pin")
+        if not pin:
+            continue
+        out[pin] = sorted(pin_data.get(pin, []))[:24] if pin_data else None
+    return out
+
+
 def visible_input(case: dict) -> dict:
     """模型能看到的全部信息：输入与规则，不含任何门禁输出。"""
     dev = case["device"]
@@ -133,8 +169,8 @@ def visible_input(case: dict) -> dict:
             "memory": dev.get("memory"),
             "verified": (dev.get("source") or {}).get("verified"),
         },
-        "elf": {"present": bool(case["elf"] and case["elf"].is_file()),
-                "note": "ELF 是二进制，模型看不到内容；只告诉你它存在" if case["elf"] else "无 ELF"},
+        "pin_capabilities": _pin_capabilities(case),
+        "elf": _elf_view(case["elf"]),
     }
 
 
@@ -144,6 +180,16 @@ def build_prompt(case: dict) -> tuple[str, str]:
     visible = visible_input(case)
     user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
             "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
+            + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
+    return RULES, user
+
+
+def build_stage_prompt(case: dict) -> tuple[str, str]:
+    """逐环节模式：不给总判决，避免把「聚合错误」算成「判据错误」。"""
+    visible = visible_input(case)
+    user = ("按规则给 8 个环节各一个判决；不要给总判决，总判决由工具按规则合成。"
+            "直接输出 JSON，不要思考过程，不要解释。\n输出形状：\n"
+            + json.dumps(STAGE_SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
     return RULES, user
 
@@ -248,7 +294,73 @@ def compare(pred: dict, actual: dict) -> dict:
     }
 
 
+# ---------------------------------------------------------------- 逐环节模式
+
+SKIP_WORDS = {"SKIPPED", "跳过"}
+
+
+def _norm_stage_verdict(value) -> str | None:
+    text = _norm_verdict(value)
+    if text is None:
+        return None
+    return "SKIPPED" if text in SKIP_WORDS else text
+
+
+def aggregate(stages: dict) -> str | None:
+    """按 gate 的规则从逐环节判决合成总判决；全 SKIPPED / 未作答时返回 None。"""
+    vals = [_norm_stage_verdict(stages.get(name)) for name in STAGES]
+    vals = [v for v in vals if v is not None]
+    if "FAIL" in vals:
+        return "FAIL"
+    if "PENDING" in vals:
+        return "PENDING"
+    if "PASS" in vals:
+        return "PASS"
+    return None
+
+
+def classify_stage_verdict(predicted, actual) -> str:
+    p, a = _norm_stage_verdict(predicted), _norm_stage_verdict(actual)
+    if p is None:
+        return "未作答"
+    if p == a:
+        return "相符"
+    if p == "PASS" and a in ("FAIL", "PENDING"):
+        return "过度自信"
+    return "不符"
+
+
+def compare_stages(pred: dict, actual: dict) -> dict:
+    pred_stages = pred.get("stages") if isinstance(pred.get("stages"), dict) else {}
+    rows = []
+    for name in STAGES:
+        actual_v = actual["stages"].get(name)
+        if actual_v is None:
+            continue
+        rows.append({"stage": name, "predicted": _norm_stage_verdict(pred_stages.get(name)),
+                     "actual": _norm_stage_verdict(actual_v),
+                     "result": classify_stage_verdict(pred_stages.get(name), actual_v)})
+    agg = aggregate(pred_stages)
+    return {"stages": rows,
+            "verdict": {"predicted": agg, "actual": actual["verdict"],
+                        "result": classify_verdict(agg, actual["verdict"])}}
+
+
 VALID_RESULTS = ("相符", "不符", "未作答", "过度自信")
+
+
+def summarize_stages(entries: list[dict]) -> dict:
+    counts = {k: 0 for k in VALID_RESULTS}
+    verdict = {k: 0 for k in VALID_RESULTS}
+    for e in entries:
+        c = e.get("comparison")
+        if not c:
+            verdict["未作答"] += 1
+            continue
+        for row in c["stages"]:
+            counts[row["result"]] += 1
+        verdict[c["verdict"]["result"]] += 1
+    return {"stage": counts, "verdict": verdict, "total_stage": sum(counts.values())}
 
 
 def summarize(entries: list[dict]) -> dict:
@@ -336,6 +448,62 @@ def render(entries: list[dict]) -> str:
     return "\n".join(L)
 
 
+def render_stages(entries: list[dict]) -> str:
+    s = summarize_stages(entries)
+    bt = chr(96)
+    L = ["# 模型逐环节台账", "",
+         "由 " + bt * 3 + "python tools/predict_ledger.py --mode stages" + bt * 3 + " 生成，不要手改。", "",
+         "模型只给 8 个环节的判决，**总判决由工具按 gate 的规则合成**——"
+         "这样「聚合错误」不会被算成「判据错误」。", "",
+         f"环节比对 {s['total_stage']} 项：相符 {s['stage']['相符']}、不符 {s['stage']['不符']}、"
+         f"未作答 {s['stage']['未作答']}、过度自信 {s['stage']['过度自信']}；"
+         f"合成总判决：相符 {s['verdict']['相符']}、不符 {s['verdict']['不符']}、"
+         f"未作答 {s['verdict']['未作答']}、过度自信 {s['verdict']['过度自信']}。", ""]
+
+    by_vendor: dict[str, list[dict]] = {}
+    for e in entries:
+        by_vendor.setdefault(e["vendor"], []).append(e)
+    L += ["## 按厂商", "",
+          "| 厂商 | 模型 | 案例 | 环节相符 | 环节不符 | 未作答 | 过度自信 | 合成总判决相符 |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for vendor, items in sorted(by_vendor.items()):
+        rows = [r for e in items for r in ((e.get("comparison") or {}).get("stages") or [])]
+        ok = [e for e in items
+              if ((e.get("comparison") or {}).get("verdict") or {}).get("result") == "相符"]
+        L.append(f"| {vendor} | {items[0].get('model') or vendor} | {len(items)} | "
+                 f"{sum(1 for r in rows if r['result'] == '相符')} | "
+                 f"{sum(1 for r in rows if r['result'] == '不符')} | "
+                 f"{sum(1 for r in rows if r['result'] == '未作答')} | "
+                 f"{sum(1 for r in rows if r['result'] == '过度自信')} | {len(ok)} |")
+    L.append("")
+
+    L += ["## 逐案例", "", "| 案例 | 厂商 | 合成总判决 | 门禁 | 结论 | 环节相符 |",
+          "| --- | --- | --- | --- | --- | --- |"]
+    for e in entries:
+        c = e.get("comparison")
+        if not c:
+            L.append(f"| {e['case']} | {e['vendor']} | （未作答） | {e['actual']['verdict']} | 未作答 | — |")
+            continue
+        rows = c["stages"]
+        L.append(f"| {e['case']} | {e['vendor']} | {c['verdict']['predicted'] or '（未作答）'} | "
+                 f"{c['verdict']['actual']} | {c['verdict']['result']} | "
+                 f"{sum(1 for r in rows if r['result'] == '相符')}/{len(rows)} |")
+    L.append("")
+
+    errors = [e for e in entries if e.get("error")]
+    if errors:
+        L += ["## 未作答的原因", ""]
+        for e in errors:
+            L.append(f"- {e['case']} · {e['vendor']}：{e['error']}")
+        L.append("")
+
+    L += ["## 边界", "",
+          "- 逐环节模式比两字段模式严：模型要给出每一道判据，而不是一个结论。",
+          "- 总判决由工具合成；模型即使写了总判决也不采信。",
+          "- 样本是 13 个案例；结论只对这些案例成立。", ""]
+    return "\n".join(L)
+
+
 # ---------------------------------------------------------------- 执行
 
 def _ask_and_parse(router, vendor: str, user: str, system: str) -> dict:
@@ -364,13 +532,13 @@ def default_vendors() -> list[str]:
 
 
 def run_ledger(case_paths: list[Path], router, recorder=None,
-               vendors: list[str] | None = None) -> tuple[list[dict], str | None]:
+               vendors: list[str] | None = None, mode: str = "fields") -> tuple[list[dict], str | None]:
     entries = []
     vendors = vendors or default_vendors()
     for case_dir in case_paths:
         case = load_case(case_dir)
         actual = actual_view(case)
-        system, user = build_prompt(case)
+        system, user = build_stage_prompt(case) if mode == "stages" else build_prompt(case)
         for vendor in vendors:
             print(f"[ledger] {case['id']} / {vendor}", file=sys.stderr, flush=True)
             entry = {"case": case["id"], "vendor": vendor, "model": None,
@@ -379,8 +547,12 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
             try:
                 entry.update(_ask_and_parse(router, vendor, user, system))
                 pred = entry.pop("_pred")
-                entry["predicted_verdict"] = _norm_verdict(pred.get("verdict"))
-                entry["comparison"] = compare(pred, actual)
+                if mode == "stages":
+                    entry["predicted_verdict"] = aggregate(pred.get("stages") or {})
+                    entry["comparison"] = compare_stages(pred, actual)
+                else:
+                    entry["predicted_verdict"] = _norm_verdict(pred.get("verdict"))
+                    entry["comparison"] = compare(pred, actual)
                 entry["prediction"] = pred
             except Exception as exc:  # 单次失败要记下来，不拖垮整轮
                 entry["error"] = f"{type(exc).__name__}: {exc}"
@@ -392,7 +564,8 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
             json.dumps({"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                         "entries": entries}, ensure_ascii=False, indent=2, default=str) + "\n",
             encoding="utf-8", newline="\n")
-        (out_dir / "LEDGER.md").write_text(render(entries), encoding="utf-8", newline="\n")
+        text = render_stages(entries) if mode == "stages" else render(entries)
+        (out_dir / "LEDGER.md").write_text(text, encoding="utf-8", newline="\n")
     return entries, out_dir
 
 
@@ -401,6 +574,8 @@ def main(argv=None) -> int:
     ap.add_argument("--run", default=str(REPO / "runs"), help="记录根目录")
     ap.add_argument("--cases", default=None, help="只跑这些案例 id，逗号分隔")
     ap.add_argument("--vendors", default=None, help="厂商名，逗号分隔（默认两家角色厂商）")
+    ap.add_argument("--mode", choices=("fields", "stages"), default="fields",
+                    help="fields=总判决+决定环节；stages=只给 8 个环节，总判决由工具合成")
     ap.add_argument("--dry-run", action="store_true", help="只打印 prompt 规模，不调模型")
     args = ap.parse_args(argv)
 
@@ -415,7 +590,8 @@ def main(argv=None) -> int:
 
     if args.dry_run:
         for case_dir in dirs:
-            system, user = build_prompt(load_case(case_dir))
+            case = load_case(case_dir)
+            system, user = build_stage_prompt(case) if args.mode == "stages" else build_prompt(case)
             print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
         return 0
 
@@ -423,10 +599,11 @@ def main(argv=None) -> int:
     for vendor in vendors or default_vendors():
         router_mod.provider_of(vendor)  # 未配置就早点报错，别跑到一半才发现
 
-    recorder = router_mod.RunRecorder.create(Path(args.run), label="predict-ledger")
+    label = "predict-ledger-stages" if args.mode == "stages" else "predict-ledger"
+    recorder = router_mod.RunRecorder.create(Path(args.run), label=label)
     router = router_mod.ModelRouter(recorder=recorder)
-    entries, out_dir = run_ledger(dirs, router, recorder, vendors)
-    print(render(entries))
+    entries, out_dir = run_ledger(dirs, router, recorder, vendors, args.mode)
+    print(render_stages(entries) if args.mode == "stages" else render(entries))
     print(f"记录目录：{out_dir}")
     failed = [e for e in entries if e.get("error")]
     return 0 if len(failed) < len(entries) else 2

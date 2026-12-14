@@ -40,6 +40,8 @@ def test_prompt_has_inputs_and_schema_but_no_gate_output():
     assert "决定它的环节" in system
     assert "deciding_stage" in user
     assert "I2C1_SCL" in user       # 板级网络
+    assert "pin_capabilities" in user
+    assert '"sections"' in user     # ELF 段表也给了
     assert "总判决：PASS" not in user
 
 
@@ -113,3 +115,53 @@ def test_ask_merges_extra_body(monkeypatch):
     router = model_router.ModelRouter(transport=transport)
     router.ask("architect", "hi", max_tokens=10, extra_body={"thinking": {"type": "disabled"}})
     assert captured["thinking"] == {"type": "disabled"}
+
+
+# ------------------------------------------------------------ 逐环节模式
+
+def test_aggregate_follows_gate_rules():
+    assert pl.aggregate({name: "PASS" for name in pl.STAGES}) == "PASS"
+    stages = {name: "PASS" for name in pl.STAGES}
+    stages["固件体积"] = "PENDING"
+    assert pl.aggregate(stages) == "PENDING"
+    stages["固件体积"] = "FAIL"
+    assert pl.aggregate(stages) == "FAIL"
+    assert pl.aggregate({name: "SKIPPED" for name in pl.STAGES}) is None
+
+
+def test_compare_stages_with_all_correct():
+    actual = {"verdict": "FAIL",
+              "stages": {"型号一致性": "PASS", "板载晶振": "FAIL", "固件体积": "PASS"},
+              "deciding_stage": "板载晶振"}
+    pred = {"stages": {"型号一致性": "PASS", "板载晶振": "FAIL", "固件体积": "PASS"}}
+    out = pl.compare_stages(pred, actual)
+    assert [r["result"] for r in out["stages"]] == ["相符", "相符", "相符"]
+    assert out["verdict"] == {"predicted": "FAIL", "actual": "FAIL", "result": "相符"}
+
+
+def test_compare_stages_flags_overconfidence():
+    actual = {"verdict": "PENDING",
+              "stages": {"型号一致性": "PENDING", "固件体积": "PASS"},
+              "deciding_stage": "型号一致性"}
+    out = pl.compare_stages({"stages": {"型号一致性": "PASS", "固件体积": "PASS"}}, actual)
+    assert out["stages"][0]["result"] == "过度自信"
+    assert out["verdict"]["result"] == "过度自信"
+
+
+def test_stage_mode_run_uses_tool_verdict():
+    payload = {"stages": {name: "PASS" for name in pl.STAGES}}
+    payload["stages"]["板载晶振"] = "FAIL"
+    router = FakeRouter(payload)
+    entries, _ = pl.run_ledger([case_dir("case_m_crystal_mismatch")], router, None, None, "stages")
+    assert len(entries) == 2
+    assert entries[0]["predicted_verdict"] == "FAIL"      # 工具合成，不采信模型的总判决
+    assert entries[0]["comparison"]["verdict"]["result"] == "相符"
+    assert all(r["result"] == "相符" for r in entries[0]["comparison"]["stages"])
+
+
+def test_stage_render_has_vendor_table():
+    payload = {"stages": {name: "PASS" for name in pl.STAGES}}
+    entries, _ = pl.run_ledger([case_dir("case_g_real_hold")], FakeRouter(payload), None, None, "stages")
+    text = pl.render_stages(entries)
+    assert "逐环节台账" in text and "合成总判决" in text
+    assert "总判决由工具合成" in text

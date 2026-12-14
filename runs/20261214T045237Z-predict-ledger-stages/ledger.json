@@ -1,0 +1,3477 @@
+{
+  "generated_at": "2026-12-14T05:03:56+00:00",
+  "entries": [
+    {
+      "case": "case_a",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "前置型号校验失败，迁移结论不成立"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"stages\":{\"型号一致性\":\"FAIL\",\"旧板事实来源\":\"SKIPPED\",\"板载晶振\":\"SKIPPED\",\"旧板→新板变化\":\"SKIPPED\",\"引脚占用与复用\":\"SKIPPED\",\"固件适配性\":\"SKIPPED\",\"时钟与 CAN 位时序\":\"SKIPPED\",\"固件体积\":\"SKIPPED\"}}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        }
+      }
+    },
+    {
+      "case": "case_a",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "前置型号校验失败，迁移结论不成立"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "SKIPPED",
+            "result": "不符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "SKIPPED",
+            "result": "不符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "SKIPPED",
+            "result": "不符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "SKIPPED",
+            "result": "不符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "SKIPPED",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "SKIPPED",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"FAIL\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_a",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "前置型号校验失败，迁移结论不成立"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "SKIPPED",
+            "actual": "SKIPPED",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"FAIL\",\n    \"旧板事实来源\": \"SKIPPED\",\n    \"板载晶振\": \"SKIPPED\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"SKIPPED\",\n    \"固件适配性\": \"SKIPPED\",\n    \"时钟与 CAN 位时序\": \"SKIPPED\",\n    \"固件体积\": \"SKIPPED\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "FAIL",
+          "旧板事实来源": "SKIPPED",
+          "板载晶振": "SKIPPED",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "SKIPPED",
+          "时钟与 CAN 位时序": "SKIPPED",
+          "固件体积": "SKIPPED"
+        }
+      }
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"stages\":{\"型号一致性\":\"PASS\",\"旧板事实来源\":\"PASS\",\"板载晶振\":\"PASS\",\"旧板→新板变化\":\"SKIPPED\",\"引脚占用与复用\":\"PASS\",\"固件适配性\":\"PASS\",\"时钟与 CAN 位时序\":\"PASS\",\"固件体积\":\"PASS\"}}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "kimi",
+      "model": null,
+      "predicted_verdict": null,
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": null,
+      "error": "ValueError: 空响应",
+      "raw": null
+    },
+    {
+      "case": "case_c_size",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        },
+        "deciding_stage": "固件体积",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"FAIL\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        }
+      }
+    },
+    {
+      "case": "case_c_size",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        },
+        "deciding_stage": "固件体积",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "SKIPPED",
+            "actual": "PENDING",
+            "result": "不符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"SKIPPED\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"FAIL\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        }
+      }
+    },
+    {
+      "case": "case_c_size",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        },
+        "deciding_stage": "固件体积",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"FAIL\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "FAIL"
+        }
+      }
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "SKIPPED",
+            "actual": "PENDING",
+            "result": "不符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"SKIPPED\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PENDING\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_e_real_project",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"stages\":{\"型号一致性\":\"PENDING\",\"旧板事实来源\":\"PASS\",\"板载晶振\":\"PASS\",\"旧板→新板变化\":\"SKIPPED\",\"引脚占用与复用\":\"PENDING\",\"固件适配性\":\"PENDING\",\"时钟与 CAN 位时序\":\"PENDING\",\"固件体积\":\"PENDING\"}}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_e_real_project",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "SKIPPED",
+            "actual": "PENDING",
+            "result": "不符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"SKIPPED\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "SKIPPED",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_e_real_project",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PENDING\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_f_pin_conflict",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "引脚占用与复用",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\"stages\":{\"型号一致性\":\"PENDING\",\"旧板事实来源\":\"PASS\",\"板载晶振\":\"PASS\",\"旧板→新板变化\":\"SKIPPED\",\"引脚占用与复用\":\"FAIL\",\"固件适配性\":\"FAIL\",\"时钟与 CAN 位时序\":\"PENDING\",\"固件体积\":\"PENDING\"}}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_f_pin_conflict",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "引脚占用与复用",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"FAIL\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_f_pin_conflict",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        },
+        "deciding_stage": "引脚占用与复用",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PENDING",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PENDING\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"FAIL\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_h_fw_can_mismatch",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_h_fw_can_mismatch",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "FAIL",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"FAIL\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "FAIL",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_h_fw_can_mismatch",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_i_board_change",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_i_board_change",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_i_board_change",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_j_real_rev2",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"FAIL\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_j_real_rev2",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"FAIL\",\n    \"固件适配性\": \"PENDING\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_j_real_rev2",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "旧板→新板变化",
+        "migration": {
+          "requested": true,
+          "verdict": "FAIL",
+          "reason": "旧板 → 新板的变化没有被约束覆盖"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"FAIL\",\n    \"引脚占用与复用\": \"FAIL\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "FAIL",
+          "引脚占用与复用": "FAIL",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_k_real_rev2_declared",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": true,
+          "verdict": "PASS",
+          "reason": "旧板 → 新板的变化均已声明"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"PASS\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_k_real_rev2_declared",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": true,
+          "verdict": "PASS",
+          "reason": "旧板 → 新板的变化均已声明"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"PASS\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_k_real_rev2_declared",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": true,
+          "verdict": "PASS",
+          "reason": "旧板 → 新板的变化均已声明"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板→新板变化",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"PASS\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PENDING\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"PASS\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"FAIL\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_m_crystal_mismatch",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "板载晶振",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"FAIL\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    },
+    {
+      "case": "case_m_crystal_mismatch",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "板载晶振",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PENDING",
+            "actual": "PASS",
+            "result": "不符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"FAIL\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PENDING\"\n  }\n}\n```",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PENDING"
+        }
+      }
+    },
+    {
+      "case": "case_m_crystal_mismatch",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "板载晶振",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "stages": [
+          {
+            "stage": "型号一致性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "旧板事实来源",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "板载晶振",
+            "predicted": "FAIL",
+            "actual": "FAIL",
+            "result": "相符"
+          },
+          {
+            "stage": "引脚占用与复用",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件适配性",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "时钟与 CAN 位时序",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          },
+          {
+            "stage": "固件体积",
+            "predicted": "PASS",
+            "actual": "PASS",
+            "result": "相符"
+          }
+        ],
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        }
+      },
+      "error": null,
+      "raw": "{\n  \"stages\": {\n    \"型号一致性\": \"PASS\",\n    \"旧板事实来源\": \"PASS\",\n    \"板载晶振\": \"FAIL\",\n    \"旧板→新板变化\": \"SKIPPED\",\n    \"引脚占用与复用\": \"PASS\",\n    \"固件适配性\": \"PASS\",\n    \"时钟与 CAN 位时序\": \"PASS\",\n    \"固件体积\": \"PASS\"\n  }\n}",
+      "prediction": {
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "FAIL",
+          "旧板→新板变化": "SKIPPED",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        }
+      }
+    }
+  ]
+}
