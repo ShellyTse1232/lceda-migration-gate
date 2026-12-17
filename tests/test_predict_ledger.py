@@ -1,5 +1,7 @@
 """predict_ledger.py 的测试：不调网络，用假路由覆盖 prompt、解析、比对与台账。"""
 
+import hashlib
+import importlib.util
 import json
 import threading
 import time
@@ -1190,3 +1192,304 @@ def test_cli_retry_errors_flag_controls_failed_entries(isolated_providers, tmp_p
     ledger = json.loads((run_dir / "ledger.json").read_text(encoding="utf-8"))
     assert ledger["meta"]["invocation"]["retry_errors"] is True
     assert ledger["meta"]["error_count"] == 0
+
+
+# ============================================================ rules profile
+# PLAN §21.5：rules-v1 与旧版 RULES 逐字节一致；rules-v2 只在规则末尾追加两条澄清。
+
+SNAPSHOT = REPO / "build" / "predict_ledger.ea5cc6c.py"
+
+#: 旧版（ea5cc6c）题面冻结值：RULES 原文 sha256 与代表性案例的 prompt_sha256。
+#: build/ 不入库、快照可能不在；这些常量保证默认 rules-v1 的题面始终被锁住。
+RULES_SHA256_V1 = "5f3ea05598c1a8ba10bf5124d0754ace9b9a747d604cd16f0dd5cbad2fa5d223"
+PROMPT_SHA256_V1 = {
+    ("case_g_real_hold", "fields", "none"):
+        "ef45bc8b70686b1fed126702ddf89e4ad73515fff9f3e01649595ecd5c81014c",
+    ("case_g_real_hold", "fields", "no-evidence"):
+        "4467434e7c208feaa39221b57fbe09a85bdb4ebdc27626d20596b5eb0208f3c3",
+    ("case_g_real_hold", "stages", "none"):
+        "5724ea838f82a08ba071a4ce560b1e63e15d9acc0594598d97f492d5636e8c60",
+    ("case_g_real_hold", "stages", "no-evidence"):
+        "769dd7148b5c39e1a1792b8cda398f806fa6a0c94e051ba46703816e9078f038",
+    ("case_l_sample_point", "fields", "none"):
+        "54ed0f2f7d47bdef44439db09474385d158661a63b127848a63d33ba4aa4eed3",
+    ("case_l_sample_point", "fields", "no-evidence"):
+        "ca553685c0a2da90cb7629d04c7fd6d9886dffa0eff0b396eed7e9c230a21c7f",
+    ("case_l_sample_point", "stages", "none"):
+        "4b015ec73c374b84755776dd92087a4c3be12026ce2e24223faff6f903860ebd",
+    ("case_l_sample_point", "stages", "no-evidence"):
+        "b94bffcb990bb93c720cdcae4982dc5f8a27a592ce92f8513ca65b9d5378891b",
+}
+
+
+def _load_snapshot_module():
+    """加载 build/ 下的旧版快照；快照不存在（build/ 不入库）时返回 None。"""
+    if not SNAPSHOT.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("predict_ledger_snapshot_ea5cc6c", SNAPSHOT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_rules_v1_rules_text_and_prompt_sha_match_frozen_old_hashes():
+    assert hashlib.sha256(pl.RULES.encode("utf-8")).hexdigest() == RULES_SHA256_V1
+    assert pl.RULES_BY_PROFILE["rules-v1"] is pl.RULES
+    for (name, mode, ablation), expected in PROMPT_SHA256_V1.items():
+        case = pl.load_case(case_dir(name))
+        fn = pl.build_stage_prompt if mode == "stages" else pl.build_prompt
+        system, user = fn(case, ablation)
+        assert system == pl.RULES
+        assert pl.router_mod.prompt_sha256(system, user) == expected
+    # 旧条目（无 rules_profile）按 rules-v1 归一；meta 也记录 rules-v1
+    old_entry = {"case": "x", "vendor": "v", "predicted_verdict": "PASS"}
+    assert pl.normalize_entry(old_entry)["rules_profile"] == "rules-v1"
+    meta = pl.build_meta([old_entry], None)
+    assert meta["rules_profile"] == "rules-v1"
+    assert meta["rules_profiles"] == ["rules-v1"]
+
+
+def test_default_prompts_match_old_snapshot_for_all_eval_cases():
+    snapshot = _load_snapshot_module()
+    if snapshot is None:
+        pytest.skip("build/predict_ledger.ea5cc6c.py 不在（build/ 不入库）；冻结哈希已锁住默认题面")
+    assert snapshot.RULES.encode("utf-8") == pl.RULES.encode("utf-8")
+
+    dirs = pl.case_dirs(REPO / "eval_cases")
+    assert len(dirs) >= 40
+    for case_path in dirs:
+        case = pl.load_case(case_path)
+        old_case = snapshot.load_case(case_path)
+        for mode, fn_name in (("fields", "build_prompt"), ("stages", "build_stage_prompt")):
+            for ablation in pl.ABLATIONS:
+                old_system, old_user = getattr(snapshot, fn_name)(old_case, ablation)
+                new_system, new_user = getattr(pl, fn_name)(case, ablation)
+                assert new_system == old_system == pl.RULES
+                assert new_user == old_user
+                assert (pl.router_mod.prompt_sha256(new_system, new_user)
+                        == snapshot.router_mod.prompt_sha256(old_system, old_user))
+
+    # 两字段 / 逐环节 × 完整证据 / 消融：四组 prompt 互不相同
+    case = pl.load_case(case_dir("case_g_real_hold"))
+    shas = {pl.router_mod.prompt_sha256(*fn(case, ablation))
+            for fn in (pl.build_prompt, pl.build_stage_prompt) for ablation in pl.ABLATIONS}
+    assert len(shas) == 4
+
+
+def test_rules_v2_only_appends_two_clarifications():
+    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2")
+    assert pl.DEFAULT_RULES_PROFILE == "rules-v1"
+    assert pl.rules_for_profile() == pl.RULES
+    assert pl.rules_for_profile("rules-v1") == pl.RULES
+    assert pl.rules_for_profile("rules-v2") == pl.RULES_V2
+
+    # 只在末尾追加：RULES 原文一个字节都没动，追加部分就是两条澄清
+    assert pl.RULES_V2.startswith(pl.RULES)
+    assert pl.RULES_V2[:len(pl.RULES)] == pl.RULES
+    assert pl.RULES_V2[len(pl.RULES):] == pl.RULES_V2_APPENDIX
+    assert hashlib.sha256(pl.RULES.encode("utf-8")).hexdigest() == RULES_SHA256_V1
+    appendix = pl.RULES_V2_APPENDIX
+    bullets = [line for line in appendix.splitlines() if line.startswith("- ")]
+    assert len(bullets) == 2
+
+    # 澄清一：CAN 采样点容差 2.5 个百分点（门禁 _compare_can 的真实口径）
+    assert "采样点容差" in appendix
+    assert "容差 2.5 个百分点" in appendix
+    assert "|固件采样点 − 约束目标| > 2.5 才 FAIL" in appendix
+    assert "容差内视为满足" in appendix
+
+    # 澄清二：verified 语义（memory_budget / clock_requirements 只是填写状态）
+    for needle in ("memory_budget.verified", "clock_requirements.verified", "填写状态",
+                   "不等于器件未核实", "device.verified", "target_mcu_model.verified",
+                   "不要把前两者误读为器件未核实"):
+        assert needle in appendix
+
+    # 不加答案：不出现具体案例 id 或案例里的具体数值
+    for forbidden in ("var_", "case_", "57.14", "85.71", "57.5", "88.0", "75.0"):
+        assert forbidden not in appendix
+    meta = pl.build_meta([{"case": "x", "vendor": "v", "rules_profile": "rules-v2"}], None)
+    assert meta["rules_profile"] == "rules-v2"
+    assert meta["rules_profiles"] == ["rules-v2"]
+
+
+def test_rules_v2_prompt_only_changes_system_and_sha_is_reproducible():
+    for name in ("case_g_real_hold", "case_l_sample_point"):
+        case = pl.load_case(case_dir(name))
+        for fn in (pl.build_prompt, pl.build_stage_prompt):
+            for ablation in pl.ABLATIONS:
+                s1, u1 = fn(case, ablation, "rules-v1")
+                s2, u2 = fn(case, ablation, "rules-v2")
+                assert s1 == pl.RULES and s2 == pl.RULES_V2
+                assert u1 == u2 == fn(case, ablation)[1]      # 只改规则文本，不改输入
+                sha1 = pl.router_mod.prompt_sha256(s1, u1)
+                sha2 = pl.router_mod.prompt_sha256(s2, u2)
+                assert sha1 == pl.router_mod.prompt_sha256(*fn(case, ablation))
+                assert sha2 == pl.router_mod.prompt_sha256(*fn(case, ablation, "rules-v2"))
+                assert sha1 != sha2
+
+
+def test_invalid_rules_profile_is_rejected(capsys):
+    parser = pl.build_parser()
+    assert parser.parse_args([]).rules_profile == "rules-v1"
+    assert parser.parse_args(["--rules-profile", "rules-v2"]).rules_profile == "rules-v2"
+
+    with pytest.raises(ValueError):
+        pl.normalize_rules_profile("rules-v3")
+    with pytest.raises(ValueError):
+        pl.rules_for_profile("rules-v3")
+
+    case = pl.load_case(case_dir("case_g_real_hold"))
+    with pytest.raises(ValueError):
+        pl.build_prompt(case, rules_profile="rules-v3")
+    with pytest.raises(ValueError):
+        pl.build_stage_prompt(case, rules_profile="rules-v3")
+
+    router = FakeRouter({"verdict": "PASS", "deciding_stage": "NONE"})
+    with pytest.raises(ValueError):
+        pl.run_ledger([case_dir("case_g_real_hold")], router, None,
+                      rules_profile="rules-v3")
+    assert router.calls == []                 # 校验在调模型之前完成
+
+    with pytest.raises(SystemExit) as excinfo:
+        pl.main(["--cases", "case_g_real_hold", "--rules-profile", "rules-v3", "--dry-run"])
+    assert excinfo.value.code == 2
+    assert "rules-v3" in capsys.readouterr().err
+
+
+def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
+        isolated_providers, tmp_path):
+    name = "case_g_real_hold"
+    answers = _answers_for(name)
+    case = pl.load_case(case_dir(name))
+    expected = {}
+    for profile in pl.RULES_PROFILES:
+        for mode, fn in (("fields", pl.build_prompt), ("stages", pl.build_stage_prompt)):
+            for ablation in pl.ABLATIONS:
+                expected[(profile, mode, ablation)] = pl.router_mod.prompt_sha256(
+                    *fn(case, ablation, profile))
+    assert len(set(expected.values())) == 8   # profile × mode × ablation 的指纹都不同
+    assert expected[("rules-v1", "fields", "none")] == \
+        PROMPT_SHA256_V1[(name, "fields", "none")]
+
+    for profile in pl.RULES_PROFILES:
+        run_dir = tmp_path / "runs" / f"rules-{profile}"
+        recorder = model_router.RunRecorder.open(run_dir, label="eval")
+        entries, out_dir = pl.run_ledger(
+            [case_dir(name)], AnswerRouter(answers), recorder,
+            ["deepseek"], "both", repeat=2, tag="eval", rules_profile=profile)
+        assert out_dir == str(run_dir)
+        assert len(entries) == 4               # 1 案 × 1 家 × 2 模式 × 2 次
+        assert {e["mode"] for e in entries} == {"fields", "stages"}
+        assert {e["rules_profile"] for e in entries} == {profile}
+        for e in entries:
+            assert e["error"] is None
+            assert e["prompt_sha256"] == expected[(profile, e["mode"], "none")]
+        ledger = json.loads((run_dir / "ledger.json").read_text(encoding="utf-8"))
+        assert ledger["meta"]["rules_profile"] == profile
+        assert ledger["meta"]["rules_profiles"] == [profile]
+        assert ledger["meta"]["invocation"]["rules_profile"] == profile
+        assert {e["rules_profile"] for e in ledger["entries"]} == {profile}
+        assert all(e["prompt_sha256"] == expected[(profile, e["mode"], "none")]
+                   for e in ledger["entries"])
+        md = (run_dir / "LEDGER.md").read_text(encoding="utf-8")
+        if profile == "rules-v1":
+            assert "规则 profile" not in md
+        else:
+            assert "规则 profile：rules-v2" in md
+
+    # 消融 + rules-v2 也落盘正确 profile 与 prompt sha
+    abl_dir = tmp_path / "runs" / "rules-v2-no-evidence"
+    abl_recorder = model_router.RunRecorder.open(abl_dir, label="eval")
+    abl_entries, _ = pl.run_ledger(
+        [case_dir(name)], AnswerRouter(answers), abl_recorder, ["deepseek"], "fields",
+        ablation="no-evidence", repeat=2, tag="eval", rules_profile="rules-v2")
+    assert len(abl_entries) == 2
+    assert all(e["rules_profile"] == "rules-v2" for e in abl_entries)
+    assert all(e["ablation"] == "no-evidence" for e in abl_entries)
+    assert all(e["prompt_sha256"] == expected[("rules-v2", "fields", "no-evidence")]
+               for e in abl_entries)
+
+
+def test_cli_dry_run_shows_profile_and_v2_sha_differs(capsys):
+    base = ["--cases", "case_g_real_hold", "--mode", "both", "--dry-run"]
+    assert pl.main(base) == 0
+    out1 = capsys.readouterr().out
+    assert pl.main(base + ["--rules-profile", "rules-v2"]) == 0
+    out2 = capsys.readouterr().out
+    assert "profile=rules-v1" in out1 and "profile=rules-v2" in out2
+
+    def shas(out):
+        return [line.split("sha256=", 1)[1].split()[0]
+                for line in out.splitlines() if "sha256=" in line]
+
+    shas1, shas2 = shas(out1), shas(out2)
+    assert len(shas1) == len(shas2) == 2
+    assert set(shas1).isdisjoint(shas2)
+
+
+def test_cli_rules_profile_reaches_entries_meta_run_json_and_rejects_mix(
+        isolated_providers, tmp_path, capsys, monkeypatch):
+    name = "case_g_real_hold"
+    answers = _answers_for(name)
+    created = []
+
+    def factory(recorder=None, timeout=120.0, transport=None):
+        router = AnswerRouter(answers)
+        created.append(router)
+        return router
+
+    monkeypatch.setattr(model_router, "ModelRouter", factory)
+    run_dir = tmp_path / "runs" / "rules2"
+    argv = ["--cases", name, "--vendors", "deepseek", "--mode", "both",
+            "--rules-profile", "rules-v2", "--tag", "eval-rules2",
+            "--run-dir", str(run_dir)]
+    assert pl.main(argv) == 0
+    capsys.readouterr()
+    assert created[0].calls == ["deepseek", "deepseek"]
+
+    case = pl.load_case(case_dir(name))
+    ledger = json.loads((run_dir / "ledger.json").read_text(encoding="utf-8"))
+    assert ledger["meta"]["rules_profile"] == "rules-v2"
+    assert ledger["meta"]["rules_profiles"] == ["rules-v2"]
+    assert ledger["meta"]["invocation"]["rules_profile"] == "rules-v2"
+    assert {e["mode"]: e["rules_profile"] for e in ledger["entries"]} == \
+        {"fields": "rules-v2", "stages": "rules-v2"}
+    for e in ledger["entries"]:
+        fn = pl.build_stage_prompt if e["mode"] == "stages" else pl.build_prompt
+        assert e["prompt_sha256"] == pl.router_mod.prompt_sha256(*fn(case, "none", "rules-v2"))
+        assert e["prompt_sha256"] != pl.router_mod.prompt_sha256(*fn(case, "none", "rules-v1"))
+    run_json = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    assert run_json["rules_profile"] == "rules-v2"
+    assert "--rules-profile" in run_json["argv"] and "rules-v2" in run_json["argv"]
+
+    # 同一 profile 续跑：允许，全部跳过，不调模型
+    assert pl.main(argv) == 0
+    capsys.readouterr()
+    assert created[1].calls == []
+    assert len((run_dir / "entries.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+
+    # 同一 run 目录换 rules-v1：拒绝，不新建 router、不改已有落盘
+    before_run_json = (run_dir / "run.json").read_text(encoding="utf-8")
+    before_entries = (run_dir / "entries.jsonl").read_text(encoding="utf-8")
+    rc = pl.main(["--cases", name, "--vendors", "deepseek", "--mode", "both",
+                  "--rules-profile", "rules-v1", "--tag", "eval-rules2",
+                  "--run-dir", str(run_dir)])
+    err = capsys.readouterr().err
+    assert rc == 2
+    assert "rules profile" in err and "rules-v1" in err
+    assert len(created) == 2
+    assert (run_dir / "run.json").read_text(encoding="utf-8") == before_run_json
+    assert (run_dir / "entries.jsonl").read_text(encoding="utf-8") == before_entries
+
+    # 不传 --rules-profile（默认 rules-v1）：落盘 rules-v1，prompt sha 与旧版冻结值一致
+    run_dir1 = tmp_path / "runs" / "rules1"
+    assert pl.main(["--cases", name, "--vendors", "deepseek", "--mode", "both",
+                    "--tag", "eval", "--run-dir", str(run_dir1)]) == 0
+    capsys.readouterr()
+    ledger1 = json.loads((run_dir1 / "ledger.json").read_text(encoding="utf-8"))
+    assert ledger1["meta"]["rules_profile"] == "rules-v1"
+    assert ledger1["meta"]["rules_profiles"] == ["rules-v1"]
+    assert {e["rules_profile"] for e in ledger1["entries"]} == {"rules-v1"}
+    by_mode = {e["mode"]: e["prompt_sha256"] for e in ledger1["entries"]}
+    assert by_mode["fields"] == PROMPT_SHA256_V1[(name, "fields", "none")]
+    assert by_mode["stages"] == PROMPT_SHA256_V1[(name, "stages", "none")]

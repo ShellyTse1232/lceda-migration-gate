@@ -38,6 +38,12 @@
     # （包括 error 条目，避免反复烧失败条目）；要重试失败条目加 --retry-errors。
     # 新条目追加进 entries.jsonl，退出时重写完整 ledger.json。
 
+规则 profile（PLAN §21.5）：
+    python tools/predict_ledger.py --rules-profile rules-v1   # 默认：与旧版 RULES 逐字节相同
+    python tools/predict_ledger.py --rules-profile rules-v2   # 只在 RULES 末尾追加两条澄清
+    # rules-v2 复核请用独立 run 目录（如 runs/<ts>-eval-rules2）；
+    # 同一 run 目录不允许混用 rules-v1 与 rules-v2，避免两套题面记成一套。
+
 关键约定：
   * 每条最多尝试 3 次（首次 + 2 次重试）；空响应/解析失败/超时/5xx/429 重试，
     其他 4xx 与配置错误不重试。失败照实记 error，不换题、不补答。
@@ -92,6 +98,39 @@ RULES = """按规则给总判决与「决定它的环节」：
 输入里的 pin_capabilities 是该脚在 ST 官方引脚数据里支持的信号；elf.sections 是 ELF 段表，
 体积按 elf.rule 的口径自己结算。
 只输出一个 JSON 对象：{"verdict": "...", "deciding_stage": "..."}。不确定写 UNKNOWN。"""
+
+#: rules-v2 只在 RULES 末尾追加两条口径澄清（采样点容差 + verified 语义），
+#: 不改判据、不加答案、不改输入数据、不改门禁。
+RULES_V2_APPENDIX = (
+    "\n\n补充澄清（仅澄清口径，不改变上述判据）：\n"
+    "- 采样点容差：CAN 采样点与约束目标（clock_requirements.can_bit_timing.sample_point_pct）"
+    "比较时容差 2.5 个百分点；只有 |固件采样点 − 约束目标| > 2.5 才 FAIL，容差内视为满足。\n"
+    "- verified 语义：memory_budget.verified / clock_requirements.verified 只是对应约束段的填写状态，"
+    "不等于器件未核实；器件常数是否核实看 device.verified（即器件文件的 source.verified），"
+    "型号是否核实看 target_mcu_model.verified；不要把前两者误读为器件未核实。"
+)
+
+#: 规则 profile：rules-v1 必须与旧版 RULES 逐字节相同；rules-v2 只在末尾追加澄清。
+RULES_PROFILES = ("rules-v1", "rules-v2")
+DEFAULT_RULES_PROFILE = "rules-v1"
+RULES_V2 = RULES + RULES_V2_APPENDIX
+RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2}
+
+
+def normalize_rules_profile(profile: str | None) -> str:
+    """校验 rules profile；None 或空串按默认 rules-v1 处理。"""
+    name = str(profile).strip() if profile is not None else DEFAULT_RULES_PROFILE
+    if not name:
+        name = DEFAULT_RULES_PROFILE
+    if name not in RULES_BY_PROFILE:
+        raise ValueError(f"未知 rules profile：{profile}（可选：{' / '.join(RULES_PROFILES)}）")
+    return name
+
+
+def rules_for_profile(profile: str | None = None) -> str:
+    """返回该 profile 的规则文本；rules-v1 就是原 RULES 对象。"""
+    return RULES_BY_PROFILE[normalize_rules_profile(profile)]
+
 
 SCHEMA = {"verdict": "PASS | FAIL | PENDING | UNKNOWN",
           "deciding_stage": "八个环节名之一，或 NONE（总判决 PASS），或 UNKNOWN"}
@@ -251,22 +290,24 @@ def visible_input(case: dict, ablation: str = "none") -> dict:
 
 # ---------------------------------------------------------------- 预测
 
-def build_prompt(case: dict, ablation: str = "none") -> tuple[str, str]:
+def build_prompt(case: dict, ablation: str = "none",
+                 rules_profile: str = DEFAULT_RULES_PROFILE) -> tuple[str, str]:
     visible = visible_input(case, ablation)
     user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
             "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
-    return RULES, user
+    return rules_for_profile(rules_profile), user
 
 
-def build_stage_prompt(case: dict, ablation: str = "none") -> tuple[str, str]:
+def build_stage_prompt(case: dict, ablation: str = "none",
+                       rules_profile: str = DEFAULT_RULES_PROFILE) -> tuple[str, str]:
     """逐环节模式：不给总判决，避免把「聚合错误」算成「判据错误」。"""
     visible = visible_input(case, ablation)
     user = ("按规则给 8 个环节各一个判决；不要给总判决，总判决由工具按规则合成。"
             "直接输出 JSON，不要思考过程，不要解释。\n输出形状：\n"
             + json.dumps(STAGE_SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
-    return RULES, user
+    return rules_for_profile(rules_profile), user
 
 
 _JSON_RE = re.compile(r"\{.*\}", re.S)
@@ -742,6 +783,13 @@ def render_ledger(entries: list[dict], meta: dict | None = None) -> str:
     lines.append(f"- 条目：{len(entries)}（失败/未作答 {sum(1 for e in entries if e.get('error'))}）")
     lines.append(f"- 案例：{len({e['case'] for e in entries})} 个；厂商：{', '.join(_vendors_in(entries)) or '—'}")
     lines.append(f"- 模式：{', '.join(modes) or '—'}；重复：{repeat}；消融：{', '.join(ablations) or 'none'}")
+    profiles_seen = [p for p in RULES_PROFILES if any(_profile_of(e) == p for e in entries)]
+    shown_profile = meta.get("rules_profile")
+    if shown_profile not in RULES_PROFILES and shown_profile != "mixed":
+        shown_profile = (profiles_seen[0] if len(profiles_seen) == 1
+                         else ("mixed" if len(profiles_seen) > 1 else None))
+    if shown_profile and shown_profile != DEFAULT_RULES_PROFILE:
+        lines.append(f"- 规则 profile：{shown_profile}")
     if meta.get("tag"):
         lines.append(f"- 标签：{meta['tag']}")
     if meta.get("cases_dir"):
@@ -886,13 +934,34 @@ def _rel_record_path(path, run_dir) -> str | None:
 # ---------------------------------------------------------------- 条目键、续跑与元数据
 
 def entry_key(entry: dict) -> tuple:
-    """续跑去重键：(case, vendor, mode, repeat, ablation)。"""
+    """续跑去重键：(case, vendor, mode, repeat, ablation)。
+
+    rules_profile 不进键：一个 run 目录只允许一套规则题面，由
+    ensure_consistent_profile 在续跑前校验，避免不同 profile 混记成一套。
+    """
     return (str(entry.get("case")), str(entry.get("vendor")), _mode_of(entry),
             int(entry.get("repeat") or 1), entry.get("ablation") or "none")
 
 
-def normalize_entry(entry: dict, default_mode: str = "fields") -> dict:
-    """给旧条目补 mode/repeat/ablation/tag；不改动已有值。"""
+def _profile_of(entry: dict) -> str:
+    """条目的 rules profile；旧条目（无该字段）按 rules-v1 处理。"""
+    profile = entry.get("rules_profile")
+    return profile if profile in RULES_PROFILES else DEFAULT_RULES_PROFILE
+
+
+def ensure_consistent_profile(entries: list[dict], rules_profile: str) -> None:
+    """同一 run 目录不允许混用两套规则题面；不一致直接报错，避免两套结果记成一套。"""
+    profiles = [p for p in RULES_PROFILES if any(_profile_of(e) == p for e in entries)]
+    if any(p != rules_profile for p in profiles):
+        raise ValueError(
+            f"已有条目的 rules profile 为 {', '.join(profiles)}，"
+            f"与本次 rules_profile={rules_profile} 不一致；"
+            "同一 run 目录不能混用两套题面，请换独立 run 目录（如 runs/<ts>-eval-rules2）")
+
+
+def normalize_entry(entry: dict, default_mode: str = "fields",
+                    default_profile: str = DEFAULT_RULES_PROFILE) -> dict:
+    """给旧条目补 mode/repeat/ablation/tag/rules_profile；不改动已有合法值。"""
     e = dict(entry)
     mode = e.get("mode")
     if mode not in MODES:
@@ -909,6 +978,9 @@ def normalize_entry(entry: dict, default_mode: str = "fields") -> dict:
     e["repeat"] = max(1, rep)
     if e.get("ablation") not in ABLATIONS:
         e["ablation"] = "none"
+    if e.get("rules_profile") not in RULES_PROFILES:
+        e["rules_profile"] = (default_profile if default_profile in RULES_PROFILES
+                              else DEFAULT_RULES_PROFILE)
     e.setdefault("tag", None)
     return e
 
@@ -923,13 +995,14 @@ def _sort_entries(entries: list[dict]) -> list[dict]:
 def load_existing_entries(run_dir) -> list[dict]:
     """读旧 run 目录的已完成条目：优先 ledger.json，再用 entries.jsonl 覆盖（后者后写为准）。
 
-    容错：文件缺失/损坏/半行 JSON 都跳过；旧条目（无 mode/repeat/ablation）按形状与
-    run.json 的 label 补默认值；同一 key 只保留最后一条。
+    容错：文件缺失/损坏/半行 JSON 都跳过；旧条目（无 mode/repeat/ablation/rules_profile）
+    按形状、run.json 的 label 与 meta 的 rules_profile 补默认值；同一 key 只保留最后一条。
     """
     run_dir = Path(run_dir)
     if not run_dir.is_dir():
         return []
     default_mode = "fields"
+    default_profile = DEFAULT_RULES_PROFILE
     run_json = run_dir / "run.json"
     if run_json.is_file():
         try:
@@ -940,13 +1013,15 @@ def load_existing_entries(run_dir) -> list[dict]:
             label = str(run_meta.get("label") or "")
             if "stages" in label and "fields" not in label:
                 default_mode = "stages"
+            if run_meta.get("rules_profile") in RULES_PROFILES:
+                default_profile = run_meta["rules_profile"]
 
     by_key: dict[tuple, dict] = {}
 
     def add(raw) -> None:
         if not isinstance(raw, dict) or not raw.get("case") or not raw.get("vendor"):
             return
-        e = normalize_entry(raw, default_mode)
+        e = normalize_entry(raw, default_mode, default_profile)
         by_key[entry_key(e)] = e
 
     ledger_path = run_dir / "ledger.json"
@@ -966,6 +1041,8 @@ def load_existing_entries(run_dir) -> list[dict]:
                     default_mode = "stages"
                 elif "fields" in modes:
                     default_mode = "fields"
+                if meta.get("rules_profile") in RULES_PROFILES:
+                    default_profile = meta["rules_profile"]
             for raw in data.get("entries") or []:
                 add(raw)
         elif isinstance(data, list):
@@ -996,6 +1073,7 @@ def build_meta(entries: list[dict], invocation: dict | None = None) -> dict:
     inv = dict(invocation or {})
     modes_present = [m for m in MODES if any(_mode_of(e) == m for e in entries)]
     ablations_present = [a for a in ABLATIONS if any((e.get("ablation") or "none") == a for e in entries)]
+    profiles_present = [p for p in RULES_PROFILES if any(_profile_of(e) == p for e in entries)]
     vendors_present = _vendors_in(entries)
     repeats = [int(e.get("repeat") or 1) for e in entries]
     inv_modes = [m for m in (inv.get("modes") or []) if m in MODES]
@@ -1010,6 +1088,15 @@ def build_meta(entries: list[dict], invocation: dict | None = None) -> dict:
         top_ablation = "none"
     else:
         top_ablation = "mixed"
+    inv_profile = inv.get("rules_profile") if inv.get("rules_profile") in RULES_PROFILES else None
+    if inv_profile is not None:
+        top_profile = inv_profile
+    elif len(profiles_present) == 1:
+        top_profile = profiles_present[0]
+    elif not profiles_present:
+        top_profile = DEFAULT_RULES_PROFILE
+    else:
+        top_profile = "mixed"
     inv_vendors = [v for v in (inv.get("vendors") or []) if v in vendors_present]
     vendors_meta = inv_vendors + [v for v in vendors_present if v not in inv_vendors]
     meta = {
@@ -1025,12 +1112,14 @@ def build_meta(entries: list[dict], invocation: dict | None = None) -> dict:
         "ablations": ablations_present or ([inv_ablation] if inv_ablation else ["none"]),
         "vendors": vendors_meta or vendors_present or list(inv.get("vendors") or []),
         "tag": inv.get("tag"),
+        "rules_profile": top_profile,
+        "rules_profiles": profiles_present or ([inv_profile] if inv_profile else [DEFAULT_RULES_PROFILE]),
         "entry_count": len(entries),
         "error_count": sum(1 for e in entries if e.get("error")),
     }
     keep = ("cases_dir", "case_ids", "mode", "modes", "repeat", "ablation", "vendors", "tag",
-            "concurrency", "vendor_concurrency", "label", "attempts", "retry_backoff",
-            "retry_errors", "timeout", "max_tokens", "argv")
+            "rules_profile", "concurrency", "vendor_concurrency", "label", "attempts",
+            "retry_backoff", "retry_errors", "timeout", "max_tokens", "argv")
     meta["invocation"] = {k: inv.get(k) for k in keep if k in inv}
     return meta
 
@@ -1118,6 +1207,7 @@ def _run_task(router, task: dict, *, max_attempts: int = MAX_ATTEMPTS,
     entry = {
         "case": task["case_id"], "vendor": vendor, "model": None,
         "mode": mode, "repeat": task["repeat"], "ablation": task["ablation"], "tag": task.get("tag"),
+        "rules_profile": task.get("rules_profile") or DEFAULT_RULES_PROFILE,
         "predicted_verdict": None, "actual": actual, "comparison": None,
         "prediction": None, "error": None, "raw": None,
         "attempts": 0, "attempt_errors": [],
@@ -1204,6 +1294,7 @@ def _fallback_entry(task: dict, exc: BaseException) -> dict:
     return {
         "case": task["case_id"], "vendor": task["vendor"], "model": None,
         "mode": task["mode"], "repeat": task["repeat"], "ablation": task["ablation"],
+        "rules_profile": task.get("rules_profile") or DEFAULT_RULES_PROFILE,
         "tag": task.get("tag"), "predicted_verdict": None, "actual": task["actual"],
         "comparison": None, "prediction": None,
         "error": f"{type(exc).__name__}: {exc}", "raw": None,
@@ -1277,17 +1368,19 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
                existing: list[dict] | None = None, max_attempts: int = MAX_ATTEMPTS,
                retry_backoff: float = 0.5, max_tokens: int | None = None,
                cases_dir: str | Path | None = None, meta: dict | None = None,
-               retry_errors: bool = False,
+               retry_errors: bool = False, rules_profile: str = DEFAULT_RULES_PROFILE,
                quiet: bool = False) -> tuple[list[dict], str | None]:
     """跑一批（案例 × 厂商 × 模式 × 重复 × 消融），返回 (合并后的全部条目, 输出目录)。
 
     兼容旧调用：`run_ledger(case_paths, router, recorder=None, vendors=None, mode="fields")`。
     * 默认 concurrency=1、repeat=1、ablation="none"、tag=None，旧行为不变；
+    * 默认 rules_profile="rules-v1"（与原 RULES 逐字节相同）；rules-v2 只在规则末尾追加澄清；
     * 给了 recorder 时写 ledger.json / LEDGER.md，并把新条目追加进 entries.jsonl；
     * existing 给了就按 (case, vendor, mode, repeat, ablation) 跳过已存在项（含 error 条目）；
       未给且 recorder 指向已有目录时自动读取旧台账续跑；只有 retry_errors=True 时才会
       重新跑之前 error 的条目并覆盖旧失败条目。
     """
+    rules_profile = normalize_rules_profile(rules_profile)
     if mode not in ("fields", "stages", "both"):
         raise ValueError(f"未知 mode：{mode}（可选：fields / stages / both）")
     if ablation not in ABLATIONS:
@@ -1304,8 +1397,8 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         actual = actual_view(case)
         prompts = {}
         for m in modes:
-            system, user = (build_stage_prompt(case, ablation) if m == "stages"
-                            else build_prompt(case, ablation))
+            system, user = (build_stage_prompt(case, ablation, rules_profile) if m == "stages"
+                            else build_prompt(case, ablation, rules_profile))
             prompts[m] = {"system": system, "user": user,
                           "prompt_sha256": router_mod.prompt_sha256(system, user)}
         case_payloads.append({"case": case, "case_id": case["id"], "actual": actual,
@@ -1333,6 +1426,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         if existing is None:
             existing = load_existing_entries(out_dir)
     existing_norm = [normalize_entry(e) for e in (existing or [])]
+    ensure_consistent_profile(existing_norm, rules_profile)
     # 默认：已存在的 key 一律跳过（含失败条目，避免每次续跑重复烧失败条目）；
     # --retry-errors：失败条目不算完成，本次重试并覆盖。
     completed = {entry_key(e) for e in existing_norm
@@ -1353,6 +1447,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
                     tasks.append({
                         "case": cp["case"], "case_id": cp["case_id"], "actual": cp["actual"],
                         "vendor": vendor, "mode": m, "repeat": rep, "ablation": ablation,
+                        "rules_profile": rules_profile,
                         "tag": tag, "system": prompt["system"], "user": prompt["user"],
                         "prompt_sha256": prompt["prompt_sha256"],
                         "max_tokens": vc["max_tokens"], "timeout": vc["timeout"],
@@ -1397,7 +1492,8 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         "cases_dir": (str(cases_dir) if cases_dir is not None else "cases"),
         "case_ids": [cp["case_id"] for cp in case_payloads],
         "mode": mode, "modes": modes, "repeat": repeat, "ablation": ablation,
-        "vendors": vendors, "tag": tag, "concurrency": concurrency,
+        "vendors": vendors, "tag": tag, "rules_profile": rules_profile,
+        "concurrency": concurrency,
         "vendor_concurrency": limits, "attempts": max_attempts,
         "retry_backoff": retry_backoff, "retry_errors": retry_errors,
     }
@@ -1405,6 +1501,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         invocation["max_tokens_override"] = int(max_tokens)
     if meta:
         invocation.update(meta)
+    invocation["rules_profile"] = rules_profile
 
     if out_dir is not None:
         write_ledger_outputs(out_dir, merged, invocation)
@@ -1432,6 +1529,9 @@ def build_parser() -> argparse.ArgumentParser:
             "断点续跑：对同一 --run-dir 重跑同一条命令即可；已存在的\n"
             "(case, vendor, mode, repeat, ablation) 一律跳过（含 error 条目，避免反复烧失败条目）；\n"
             "要重试之前 error 的条目，加 --retry-errors。\n"
+            "规则 profile：rules-v2 小样本复核请用独立 run 目录\n"
+            "（如 --rules-profile rules-v2 --tag eval-rules2 --run-dir runs/<ts>-eval-rules2）；\n"
+            "同一 run 目录不允许混用 rules-v1 与 rules-v2。\n"
         ))
     ap.add_argument("--run", default=str(REPO / "runs"),
                     help="记录根目录（未给 --run-dir 时自动建时间戳目录；默认 runs/）")
@@ -1449,6 +1549,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="厂商级并发上限，如 kimi=2,minimax=3；未列出的厂商用全局并发；Kimi 默认 1")
     ap.add_argument("--ablation", choices=ABLATIONS, default="none",
                     help="none=完整证据；no-evidence=去掉 ELF 段表与引脚能力（消融；对哪些案例做由 --cases 指定）")
+    ap.add_argument("--rules-profile", choices=RULES_PROFILES, default=DEFAULT_RULES_PROFILE,
+                    help="规则 profile：rules-v1=原 RULES（默认，与旧版逐字节一致）；"
+                         "rules-v2=只在末尾追加采样点容差与 verified 语义两条澄清")
     ap.add_argument("--tag", default=None, help="写进 run 目录名 / 元数据 / 条目")
     ap.add_argument("--timeout", type=float, default=None,
                     help="全局默认单次超时秒数（默认 120；provider 配置的 timeout 优先，Kimi/MiniMax 默认 180）")
@@ -1498,19 +1601,23 @@ def main(argv=None) -> int:
         print("--attempts 必须 >= 1", file=sys.stderr)
         return 2
     modes = ["fields", "stages"] if args.mode == "both" else [args.mode]
+    rules_profile = normalize_rules_profile(args.rules_profile)
 
     if args.dry_run:
         for case_dir in dirs:
             case = load_case(case_dir)
             for m in modes:
-                system, user = (build_stage_prompt(case, args.ablation) if m == "stages"
-                                else build_prompt(case, args.ablation))
+                system, user = (build_stage_prompt(case, args.ablation, rules_profile)
+                                if m == "stages"
+                                else build_prompt(case, args.ablation, rules_profile))
                 if len(modes) == 1 and args.ablation == "none":
-                    print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars")
+                    print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars "
+                          f"profile={rules_profile}")
                 else:
                     digest = router_mod.prompt_sha256(system, user)
                     print(f"{case_dir.name:<32} mode={m:<6} ablation={args.ablation:<11} "
-                          f"system={len(system)} chars user={len(user)} chars sha256={digest[:12]}")
+                          f"system={len(system)} chars user={len(user)} chars "
+                          f"sha256={digest[:12]} profile={rules_profile}")
         return 0
 
     try:
@@ -1551,6 +1658,7 @@ def main(argv=None) -> int:
         "repeat": args.repeat,
         "ablation": args.ablation,
         "vendors": vendors,
+        "rules_profile": rules_profile,
         "concurrency": args.concurrency,
         "vendor_concurrency": vendor_limits,
         "attempts": args.attempts,
@@ -1563,6 +1671,12 @@ def main(argv=None) -> int:
     if args.max_tokens is not None:
         invocation_meta["max_tokens"] = args.max_tokens
 
+    if args.run_dir:
+        try:
+            ensure_consistent_profile(load_existing_entries(Path(args.run_dir)), rules_profile)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
     if args.run_dir:
         recorder = router_mod.RunRecorder.open(Path(args.run_dir), label=label, extra=invocation_meta)
     else:
@@ -1580,13 +1694,17 @@ def main(argv=None) -> int:
         print(f"[ledger] 续跑：已有 {len(existing)} 条（成功 {done} 条，失败 {errors} 条；{policy}）",
               file=sys.stderr)
 
-    entries, out_dir = run_ledger(
-        dirs, router, recorder, vendors, args.mode,
-        repeat=args.repeat, ablation=args.ablation, tag=args.tag,
-        concurrency=args.concurrency, vendor_concurrency=vendor_limits,
-        existing=existing, max_attempts=args.attempts, retry_backoff=args.retry_backoff,
-        max_tokens=args.max_tokens, cases_dir=cases_rel, meta=invocation_meta,
-        retry_errors=args.retry_errors, quiet=False)
+    try:
+        entries, out_dir = run_ledger(
+            dirs, router, recorder, vendors, args.mode,
+            repeat=args.repeat, ablation=args.ablation, tag=args.tag,
+            concurrency=args.concurrency, vendor_concurrency=vendor_limits,
+            existing=existing, max_attempts=args.attempts, retry_backoff=args.retry_backoff,
+            max_tokens=args.max_tokens, cases_dir=cases_rel, meta=invocation_meta,
+            retry_errors=args.retry_errors, rules_profile=rules_profile, quiet=False)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
 
     meta = build_meta(entries, invocation_meta)
     print(render_ledger(entries, meta))

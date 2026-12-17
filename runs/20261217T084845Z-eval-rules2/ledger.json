@@ -1,0 +1,6552 @@
+{
+  "generated_at": "2026-12-17T09:49:31+00:00",
+  "meta": {
+    "label": "eval-rules2",
+    "cases_dir": "eval_cases",
+    "case_ids": [
+      "case_b_clock",
+      "case_d_fit",
+      "case_g_real_hold",
+      "case_l_sample_point",
+      "case_s_size_exact",
+      "var_g_sample_target_57_5",
+      "var_q_sample_target_75",
+      "var_q_sample_target_88"
+    ],
+    "case_count": 8,
+    "mode": "fields",
+    "modes": [
+      "fields"
+    ],
+    "repeat": 3,
+    "ablation": "none",
+    "ablations": [
+      "none"
+    ],
+    "vendors": [
+      "deepseek",
+      "glm",
+      "minimax",
+      "kimi"
+    ],
+    "tag": "eval-rules2",
+    "rules_profile": "rules-v2",
+    "rules_profiles": [
+      "rules-v2"
+    ],
+    "entry_count": 96,
+    "error_count": 1,
+    "invocation": {
+      "cases_dir": "eval_cases",
+      "case_ids": [
+        "case_b_clock",
+        "case_d_fit",
+        "case_g_real_hold",
+        "case_l_sample_point",
+        "case_s_size_exact",
+        "var_g_sample_target_57_5",
+        "var_q_sample_target_75",
+        "var_q_sample_target_88"
+      ],
+      "mode": "fields",
+      "modes": [
+        "fields"
+      ],
+      "repeat": 3,
+      "ablation": "none",
+      "vendors": [
+        "deepseek",
+        "glm",
+        "minimax",
+        "kimi"
+      ],
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "concurrency": 4,
+      "vendor_concurrency": {
+        "kimi": 2
+      },
+      "label": "eval-rules2",
+      "attempts": 3,
+      "retry_backoff": 2.0,
+      "retry_errors": true,
+      "argv": [
+        "tools/predict_ledger.py",
+        "--cases-dir",
+        "eval_cases",
+        "--cases",
+        "case_b_clock,case_d_fit,case_g_real_hold,case_l_sample_point,case_s_size_exact,var_g_sample_target_57_5,var_q_sample_target_75,var_q_sample_target_88",
+        "--mode",
+        "fields",
+        "--repeat",
+        "3",
+        "--ablation",
+        "none",
+        "--vendors",
+        "deepseek,glm,minimax,kimi",
+        "--concurrency",
+        "4",
+        "--vendor-concurrency",
+        "kimi=2",
+        "--rules-profile",
+        "rules-v2",
+        "--retry-errors",
+        "--retry-backoff",
+        "2",
+        "--tag",
+        "eval-rules2",
+        "--run-dir",
+        "runs/20261217T084845Z-eval-rules2"
+      ]
+    }
+  },
+  "entries": [
+    {
+      "case": "case_b_clock",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "时钟与 CAN 位时序",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "时钟与 CAN 位时序"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"时钟与 CAN 位时序\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 501,
+      "elapsed_ms": 548,
+      "started_at": "2026-12-17T08:49:10.056+00:00",
+      "finished_at": "2026-12-17T08:49:10.605+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0001-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5518,
+        "completion_tokens": 19,
+        "total_tokens": 5537,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 5262
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "时钟与 CAN 位时序",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "时钟与 CAN 位时序"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"时钟与 CAN 位时序\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 615,
+      "elapsed_ms": 645,
+      "started_at": "2026-12-17T08:49:10.056+00:00",
+      "finished_at": "2026-12-17T08:49:10.701+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0002-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5518,
+        "completion_tokens": 19,
+        "total_tokens": 5537,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 5262
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "时钟与 CAN 位时序",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "时钟与 CAN 位时序"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"时钟与 CAN 位时序\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 755,
+      "elapsed_ms": 783,
+      "started_at": "2026-12-17T08:49:10.056+00:00",
+      "finished_at": "2026-12-17T08:49:10.839+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0003-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5518,
+        "completion_tokens": 19,
+        "total_tokens": 5537,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 5262
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1833,
+      "elapsed_ms": 1860,
+      "started_at": "2026-12-17T08:49:10.705+00:00",
+      "finished_at": "2026-12-17T08:49:12.564+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0005-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5348,
+        "total_tokens": 5372
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1185,
+      "elapsed_ms": 1202,
+      "started_at": "2026-12-17T08:49:10.839+00:00",
+      "finished_at": "2026-12-17T08:49:12.045+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0004-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5348,
+        "total_tokens": 5372
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 574,
+      "elapsed_ms": 628,
+      "started_at": "2026-12-17T08:49:12.047+00:00",
+      "finished_at": "2026-12-17T08:49:12.674+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0006-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5348,
+        "total_tokens": 5372
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应"
+      ],
+      "latency_ms": 232756,
+      "elapsed_ms": 232891,
+      "started_at": "2026-12-17T09:36:06.886+00:00",
+      "finished_at": "2026-12-17T09:39:59.764+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0092-kimi.json",
+      "usage": {
+        "prompt_tokens": 5373,
+        "completion_tokens": 2489,
+        "total_tokens": 7862,
+        "cached_tokens": 5373,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2460
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 5373,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": null,
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": null,
+      "prediction": null,
+      "error": "ValueError: 空响应",
+      "raw": "",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应",
+        "attempt 3: ValueError: 空响应"
+      ],
+      "latency_ms": 248706,
+      "elapsed_ms": 248800,
+      "started_at": "2026-12-17T09:36:06.886+00:00",
+      "finished_at": "2026-12-17T09:40:15.673+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0093-kimi.json",
+      "usage": {
+        "prompt_tokens": 5373,
+        "completion_tokens": 4000,
+        "total_tokens": 9373,
+        "cached_tokens": 5373,
+        "completion_tokens_details": {
+          "reasoning_tokens": 4000
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 5373,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 43215,
+      "elapsed_ms": 43243,
+      "started_at": "2026-12-17T09:46:43.096+00:00",
+      "finished_at": "2026-12-17T09:47:26.327+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0110-kimi.json",
+      "usage": {
+        "prompt_tokens": 5345,
+        "completion_tokens": 2581,
+        "total_tokens": 7926,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2554
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 4608
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 26135,
+      "elapsed_ms": 26193,
+      "started_at": "2026-12-17T09:36:06.886+00:00",
+      "finished_at": "2026-12-17T09:36:33.073+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0086-minimax.json",
+      "usage": {
+        "input_tokens": 4696,
+        "output_tokens": 1934,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 1918
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 2,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应"
+      ],
+      "latency_ms": 84916,
+      "elapsed_ms": 85046,
+      "started_at": "2026-12-17T08:49:10.607+00:00",
+      "finished_at": "2026-12-17T08:50:35.633+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0051-minimax.json",
+      "usage": {
+        "input_tokens": 5380,
+        "output_tokens": 1479,
+        "cache_read_input_tokens": 180,
+        "output_tokens_details": {
+          "thinking_tokens": 1463
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_b_clock",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 63814,
+      "elapsed_ms": 63880,
+      "started_at": "2026-12-17T08:50:35.641+00:00",
+      "finished_at": "2026-12-17T08:51:39.510+00:00",
+      "prompt_sha256": "d6aa07cdd90481e7c45baaebad3491c3b6abea620f8c7101a4b36832b325b0d0",
+      "record_path": "llm/0053-minimax.json",
+      "usage": {
+        "input_tokens": 32,
+        "output_tokens": 4011,
+        "cache_read_input_tokens": 5504,
+        "output_tokens_details": {
+          "thinking_tokens": 3995
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 814,
+      "elapsed_ms": 836,
+      "started_at": "2026-12-17T08:49:12.564+00:00",
+      "finished_at": "2026-12-17T08:49:13.400+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0008-deepseek.json",
+      "usage": {
+        "prompt_tokens": 3611,
+        "completion_tokens": 18,
+        "total_tokens": 3629,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 3099
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PENDING\", \"deciding_stage\": \"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 431,
+      "elapsed_ms": 464,
+      "started_at": "2026-12-17T08:49:12.674+00:00",
+      "finished_at": "2026-12-17T08:49:13.142+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0007-deepseek.json",
+      "usage": {
+        "prompt_tokens": 3611,
+        "completion_tokens": 18,
+        "total_tokens": 3629,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 3099
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 445,
+      "elapsed_ms": 466,
+      "started_at": "2026-12-17T08:49:13.142+00:00",
+      "finished_at": "2026-12-17T08:49:13.609+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0009-deepseek.json",
+      "usage": {
+        "prompt_tokens": 3611,
+        "completion_tokens": 15,
+        "total_tokens": 3626,
+        "prompt_tokens_details": {
+          "cached_tokens": 3456
+        },
+        "prompt_cache_hit_tokens": 3456,
+        "prompt_cache_miss_tokens": 155
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PENDING",
+          "result": "过度自信"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "型号一致性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1149,
+      "elapsed_ms": 1180,
+      "started_at": "2026-12-17T08:49:13.400+00:00",
+      "finished_at": "2026-12-17T08:49:14.583+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0010-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 3530,
+        "total_tokens": 3554
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PENDING",
+          "result": "过度自信"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "型号一致性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 948,
+      "elapsed_ms": 1005,
+      "started_at": "2026-12-17T08:49:13.609+00:00",
+      "finished_at": "2026-12-17T08:49:14.615+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0011-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 3530,
+        "total_tokens": 3554
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PENDING",
+          "result": "过度自信"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "型号一致性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 576,
+      "elapsed_ms": 599,
+      "started_at": "2026-12-17T08:49:14.583+00:00",
+      "finished_at": "2026-12-17T08:49:15.184+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0013-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 3530,
+        "total_tokens": 3554
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 30349,
+      "elapsed_ms": 30389,
+      "started_at": "2026-12-17T09:46:55.895+00:00",
+      "finished_at": "2026-12-17T09:47:26.281+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0109-kimi.json",
+      "usage": {
+        "prompt_tokens": 3572,
+        "completion_tokens": 1305,
+        "total_tokens": 4877,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1278
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 2816
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 2,
+      "attempt_errors": [
+        "attempt 1: LlmError: [kimi] HTTP 429"
+      ],
+      "latency_ms": 57790,
+      "elapsed_ms": 59846,
+      "started_at": "2026-12-17T09:47:26.286+00:00",
+      "finished_at": "2026-12-17T09:48:26.123+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0112-kimi.json",
+      "usage": {
+        "prompt_tokens": 3572,
+        "completion_tokens": 1289,
+        "total_tokens": 4861,
+        "cached_tokens": 3328,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1262
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 3328,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 30456,
+      "elapsed_ms": 30486,
+      "started_at": "2026-12-17T09:47:26.327+00:00",
+      "finished_at": "2026-12-17T09:47:56.820+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0111-kimi.json",
+      "usage": {
+        "prompt_tokens": 3572,
+        "completion_tokens": 1241,
+        "total_tokens": 4813,
+        "cached_tokens": 3328,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1214
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 3328,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 10995,
+      "elapsed_ms": 11053,
+      "started_at": "2026-12-17T08:51:39.514+00:00",
+      "finished_at": "2026-12-17T08:51:50.561+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0054-minimax.json",
+      "usage": {
+        "input_tokens": 2872,
+        "output_tokens": 640,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 626
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应"
+      ],
+      "latency_ms": 130014,
+      "elapsed_ms": 130128,
+      "started_at": "2026-12-17T08:51:50.567+00:00",
+      "finished_at": "2026-12-17T08:54:00.671+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0062-minimax.json",
+      "usage": {
+        "input_tokens": 24,
+        "output_tokens": 808,
+        "cache_read_input_tokens": 3712,
+        "output_tokens_details": {
+          "thinking_tokens": 794
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_d_fit",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PENDING",
+        "stages": {
+          "型号一致性": "PENDING",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PENDING",
+          "引脚占用与复用": "PENDING",
+          "固件适配性": "PENDING",
+          "时钟与 CAN 位时序": "PENDING",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "型号一致性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PENDING",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "型号一致性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"型号一致性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 7316,
+      "elapsed_ms": 7344,
+      "started_at": "2026-12-17T08:52:11.046+00:00",
+      "finished_at": "2026-12-17T08:52:18.389+00:00",
+      "prompt_sha256": "7f7b9b55347e79983456a445eb2c48c6fcdd6447fe6b9301e48d116bdcc1154f",
+      "record_path": "llm/0056-minimax.json",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 458,
+        "cache_read_input_tokens": 3708,
+        "output_tokens_details": {
+          "thinking_tokens": 444
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 476,
+      "elapsed_ms": 521,
+      "started_at": "2026-12-17T08:49:14.615+00:00",
+      "finished_at": "2026-12-17T08:49:15.137+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0012-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6413,
+        "completion_tokens": 18,
+        "total_tokens": 6431,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5901
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 548,
+      "elapsed_ms": 573,
+      "started_at": "2026-12-17T08:49:15.139+00:00",
+      "finished_at": "2026-12-17T08:49:15.713+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0014-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6413,
+        "completion_tokens": 18,
+        "total_tokens": 6431,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 141
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 515,
+      "elapsed_ms": 556,
+      "started_at": "2026-12-17T08:49:15.184+00:00",
+      "finished_at": "2026-12-17T08:49:15.742+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0015-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6413,
+        "completion_tokens": 18,
+        "total_tokens": 6431,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 141
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"型号一致性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1679,
+      "elapsed_ms": 1753,
+      "started_at": "2026-12-17T08:49:15.713+00:00",
+      "finished_at": "2026-12-17T08:49:17.456+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0017-glm.json",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 6241,
+        "total_tokens": 6267
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"型号一致性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1645,
+      "elapsed_ms": 1699,
+      "started_at": "2026-12-17T08:49:15.743+00:00",
+      "finished_at": "2026-12-17T08:49:17.439+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0016-glm.json",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 6241,
+        "total_tokens": 6267
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "8",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "8"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"8\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 677,
+      "elapsed_ms": 697,
+      "started_at": "2026-12-17T08:49:17.439+00:00",
+      "finished_at": "2026-12-17T08:49:18.140+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0019-glm.json",
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 6241,
+        "total_tokens": 6266
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 38881,
+      "elapsed_ms": 38913,
+      "started_at": "2026-12-17T09:47:56.823+00:00",
+      "finished_at": "2026-12-17T09:48:35.728+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0113-kimi.json",
+      "usage": {
+        "prompt_tokens": 6218,
+        "completion_tokens": 1695,
+        "total_tokens": 7913,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1670
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 47047,
+      "elapsed_ms": 47084,
+      "started_at": "2026-12-17T09:48:26.123+00:00",
+      "finished_at": "2026-12-17T09:49:13.204+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0114-kimi.json",
+      "usage": {
+        "prompt_tokens": 6218,
+        "completion_tokens": 1623,
+        "total_tokens": 7841,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1596
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 41546,
+      "elapsed_ms": 41600,
+      "started_at": "2026-12-17T09:48:35.728+00:00",
+      "finished_at": "2026-12-17T09:49:17.334+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0115-kimi.json",
+      "usage": {
+        "prompt_tokens": 6218,
+        "completion_tokens": 2012,
+        "total_tokens": 8230,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1987
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 26283,
+      "elapsed_ms": 26314,
+      "started_at": "2026-12-17T08:52:18.391+00:00",
+      "finished_at": "2026-12-17T08:52:44.701+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0057-minimax.json",
+      "usage": {
+        "input_tokens": 5544,
+        "output_tokens": 1850,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 1838
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 2,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应"
+      ],
+      "latency_ms": 71506,
+      "elapsed_ms": 71576,
+      "started_at": "2026-12-17T08:52:44.703+00:00",
+      "finished_at": "2026-12-17T08:53:56.267+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0061-minimax.json",
+      "usage": {
+        "input_tokens": 5568,
+        "output_tokens": 1356,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 1344
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_g_real_hold",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 13678,
+      "elapsed_ms": 13722,
+      "started_at": "2026-12-17T08:53:56.268+00:00",
+      "finished_at": "2026-12-17T08:54:09.988+00:00",
+      "prompt_sha256": "d2c94b336eed2ad83c8b8fe5be16f6a394845003f1875806bf9b4291cb04c148",
+      "record_path": "llm/0063-minimax.json",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 1039,
+        "cache_read_input_tokens": 6380,
+        "output_tokens_details": {
+          "thinking_tokens": 1027
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 609,
+      "elapsed_ms": 631,
+      "started_at": "2026-12-17T08:49:17.468+00:00",
+      "finished_at": "2026-12-17T08:49:18.093+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0018-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6464,
+        "completion_tokens": 19,
+        "total_tokens": 6483,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5952
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 369,
+      "elapsed_ms": 395,
+      "started_at": "2026-12-17T08:49:18.101+00:00",
+      "finished_at": "2026-12-17T08:49:18.488+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0020-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6464,
+        "completion_tokens": 16,
+        "total_tokens": 6480,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 192
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 426,
+      "elapsed_ms": 446,
+      "started_at": "2026-12-17T08:49:18.140+00:00",
+      "finished_at": "2026-12-17T08:49:18.576+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0021-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6464,
+        "completion_tokens": 16,
+        "total_tokens": 6480,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 192
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"固件适配性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1340,
+      "elapsed_ms": 1399,
+      "started_at": "2026-12-17T08:49:18.498+00:00",
+      "finished_at": "2026-12-17T08:49:19.898+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0023-glm.json",
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 6287,
+        "total_tokens": 6314
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"固件适配性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1238,
+      "elapsed_ms": 1285,
+      "started_at": "2026-12-17T08:49:18.588+00:00",
+      "finished_at": "2026-12-17T08:49:19.874+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0022-glm.json",
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 6287,
+        "total_tokens": 6314
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"固件适配性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 667,
+      "elapsed_ms": 698,
+      "started_at": "2026-12-17T08:49:19.876+00:00",
+      "finished_at": "2026-12-17T08:49:20.575+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0025-glm.json",
+      "usage": {
+        "completion_tokens": 27,
+        "prompt_tokens": 6287,
+        "total_tokens": 6314
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 10115,
+      "elapsed_ms": 10139,
+      "started_at": "2026-12-17T09:49:13.204+00:00",
+      "finished_at": "2026-12-17T09:49:23.350+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0116-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 317,
+        "total_tokens": 6583,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 287
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 12228,
+      "elapsed_ms": 12253,
+      "started_at": "2026-12-17T09:49:17.334+00:00",
+      "finished_at": "2026-12-17T09:49:29.583+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0117-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 411,
+        "total_tokens": 6677,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 382
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 7747,
+      "elapsed_ms": 7769,
+      "started_at": "2026-12-17T09:49:23.350+00:00",
+      "finished_at": "2026-12-17T09:49:31.116+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0118-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 247,
+        "total_tokens": 6513,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 217
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 13897,
+      "elapsed_ms": 13931,
+      "started_at": "2026-12-17T08:54:00.674+00:00",
+      "finished_at": "2026-12-17T08:54:14.604+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0064-minimax.json",
+      "usage": {
+        "input_tokens": 5591,
+        "output_tokens": 849,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 834
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 30271,
+      "elapsed_ms": 30323,
+      "started_at": "2026-12-17T08:54:09.990+00:00",
+      "finished_at": "2026-12-17T08:54:40.306+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0066-minimax.json",
+      "usage": {
+        "input_tokens": 3,
+        "output_tokens": 2238,
+        "cache_read_input_tokens": 6428,
+        "output_tokens_details": {
+          "thinking_tokens": 2223
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_l_sample_point",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 13889,
+      "elapsed_ms": 13915,
+      "started_at": "2026-12-17T08:54:14.604+00:00",
+      "finished_at": "2026-12-17T08:54:28.518+00:00",
+      "prompt_sha256": "684d1914dc1d51aab04d246680f9913cc04c1110e935b5a921be49b10f635373",
+      "record_path": "llm/0065-minimax.json",
+      "usage": {
+        "input_tokens": 3,
+        "output_tokens": 982,
+        "cache_read_input_tokens": 6428,
+        "output_tokens_details": {
+          "thinking_tokens": 967
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 343,
+      "elapsed_ms": 366,
+      "started_at": "2026-12-17T08:49:19.898+00:00",
+      "finished_at": "2026-12-17T08:49:20.259+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0024-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5453,
+        "completion_tokens": 15,
+        "total_tokens": 5468,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 4941
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 772,
+      "elapsed_ms": 820,
+      "started_at": "2026-12-17T08:49:20.265+00:00",
+      "finished_at": "2026-12-17T08:49:21.076+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0026-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5453,
+        "completion_tokens": 15,
+        "total_tokens": 5468,
+        "prompt_tokens_details": {
+          "cached_tokens": 5248
+        },
+        "prompt_cache_hit_tokens": 5248,
+        "prompt_cache_miss_tokens": 205
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 765,
+      "elapsed_ms": 792,
+      "started_at": "2026-12-17T08:49:20.575+00:00",
+      "finished_at": "2026-12-17T08:49:21.367+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0027-deepseek.json",
+      "usage": {
+        "prompt_tokens": 5453,
+        "completion_tokens": 15,
+        "total_tokens": 5468,
+        "prompt_tokens_details": {
+          "cached_tokens": 5248
+        },
+        "prompt_cache_hit_tokens": 5248,
+        "prompt_cache_miss_tokens": 205
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1177,
+      "elapsed_ms": 1237,
+      "started_at": "2026-12-17T08:49:21.089+00:00",
+      "finished_at": "2026-12-17T08:49:22.326+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0029-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5276,
+        "total_tokens": 5300
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 893,
+      "elapsed_ms": 924,
+      "started_at": "2026-12-17T08:49:21.369+00:00",
+      "finished_at": "2026-12-17T08:49:22.287+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0028-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5276,
+        "total_tokens": 5300
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PASS\",\n  \"deciding_stage\": \"NONE\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 687,
+      "elapsed_ms": 739,
+      "started_at": "2026-12-17T08:49:22.287+00:00",
+      "finished_at": "2026-12-17T08:49:23.029+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0030-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 5276,
+        "total_tokens": 5300
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应"
+      ],
+      "latency_ms": 291306,
+      "elapsed_ms": 291388,
+      "started_at": "2026-12-17T09:39:59.764+00:00",
+      "finished_at": "2026-12-17T09:44:51.135+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0100-kimi.json",
+      "usage": {
+        "prompt_tokens": 5305,
+        "completion_tokens": 1112,
+        "total_tokens": 6417,
+        "cached_tokens": 5120,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1081
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 5120,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 84225,
+      "elapsed_ms": 84249,
+      "started_at": "2026-12-17T09:40:15.673+00:00",
+      "finished_at": "2026-12-17T09:41:39.917+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0095-kimi.json",
+      "usage": {
+        "prompt_tokens": 5277,
+        "completion_tokens": 3728,
+        "total_tokens": 9005,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 3699
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 4608
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 2,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应"
+      ],
+      "latency_ms": 153579,
+      "elapsed_ms": 153632,
+      "started_at": "2026-12-17T09:41:39.917+00:00",
+      "finished_at": "2026-12-17T09:44:13.539+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0098-kimi.json",
+      "usage": {
+        "prompt_tokens": 5305,
+        "completion_tokens": 2302,
+        "total_tokens": 7607,
+        "cached_tokens": 5120,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2273
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 5120,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应"
+      ],
+      "latency_ms": 150417,
+      "elapsed_ms": 150531,
+      "started_at": "2026-12-17T08:54:28.519+00:00",
+      "finished_at": "2026-12-17T08:56:59.024+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0071-minimax.json",
+      "usage": {
+        "input_tokens": 124,
+        "output_tokens": 1320,
+        "cache_read_input_tokens": 5376,
+        "output_tokens_details": {
+          "thinking_tokens": 1304
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 49438,
+      "elapsed_ms": 49472,
+      "started_at": "2026-12-17T09:36:06.886+00:00",
+      "finished_at": "2026-12-17T09:36:56.359+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0087-minimax.json",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 3868,
+        "cache_read_input_tokens": 5376,
+        "output_tokens_details": {
+          "thinking_tokens": 3852
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "case_s_size_exact",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PENDING\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 53208,
+      "elapsed_ms": 53248,
+      "started_at": "2026-12-17T08:56:59.026+00:00",
+      "finished_at": "2026-12-17T08:57:52.266+00:00",
+      "prompt_sha256": "bbc9396d0b85b1a10cd2c761bc17b548e874b9cb488123c9594433a68685e604",
+      "record_path": "llm/0072-minimax.json",
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 3364,
+        "cache_read_input_tokens": 5376,
+        "output_tokens_details": {
+          "thinking_tokens": 3348
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 729,
+      "elapsed_ms": 754,
+      "started_at": "2026-12-17T08:49:22.326+00:00",
+      "finished_at": "2026-12-17T08:49:23.072+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0031-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6401,
+        "completion_tokens": 18,
+        "total_tokens": 6419,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5889
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 478,
+      "elapsed_ms": 506,
+      "started_at": "2026-12-17T08:49:23.029+00:00",
+      "finished_at": "2026-12-17T08:49:23.539+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0032-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6401,
+        "completion_tokens": 18,
+        "total_tokens": 6419,
+        "prompt_tokens_details": {
+          "cached_tokens": 6267
+        },
+        "prompt_cache_hit_tokens": 6267,
+        "prompt_cache_miss_tokens": 134
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"PASS\", \"deciding_stage\": \"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 508,
+      "elapsed_ms": 520,
+      "started_at": "2026-12-17T08:49:23.072+00:00",
+      "finished_at": "2026-12-17T08:49:23.596+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0033-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6401,
+        "completion_tokens": 18,
+        "total_tokens": 6419,
+        "prompt_tokens_details": {
+          "cached_tokens": 6267
+        },
+        "prompt_cache_hit_tokens": 6267,
+        "prompt_cache_miss_tokens": 134
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"型号一致性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1383,
+      "elapsed_ms": 1414,
+      "started_at": "2026-12-17T08:49:23.539+00:00",
+      "finished_at": "2026-12-17T08:49:24.958+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0034-glm.json",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 6224,
+        "total_tokens": 6250
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"型号一致性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1327,
+      "elapsed_ms": 1376,
+      "started_at": "2026-12-17T08:49:23.596+00:00",
+      "finished_at": "2026-12-17T08:49:24.979+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0035-glm.json",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 6224,
+        "total_tokens": 6250
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PENDING",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PENDING",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "型号一致性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "PENDING",
+        "deciding_stage": "型号一致性"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"PENDING\",\n  \"deciding_stage\": \"型号一致性\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1095,
+      "elapsed_ms": 1121,
+      "started_at": "2026-12-17T08:49:24.958+00:00",
+      "finished_at": "2026-12-17T08:49:26.079+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0036-glm.json",
+      "usage": {
+        "completion_tokens": 26,
+        "prompt_tokens": 6224,
+        "total_tokens": 6250
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 37197,
+      "elapsed_ms": 37221,
+      "started_at": "2026-12-17T09:44:13.543+00:00",
+      "finished_at": "2026-12-17T09:44:50.760+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0099-kimi.json",
+      "usage": {
+        "prompt_tokens": 6202,
+        "completion_tokens": 1643,
+        "total_tokens": 7845,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1618
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 32435,
+      "elapsed_ms": 32462,
+      "started_at": "2026-12-17T09:44:50.764+00:00",
+      "finished_at": "2026-12-17T09:45:23.224+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0101-kimi.json",
+      "usage": {
+        "prompt_tokens": 6202,
+        "completion_tokens": 1443,
+        "total_tokens": 7645,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1418
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 48346,
+      "elapsed_ms": 48374,
+      "started_at": "2026-12-17T09:44:51.135+00:00",
+      "finished_at": "2026-12-17T09:45:39.507+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0103-kimi.json",
+      "usage": {
+        "prompt_tokens": 6202,
+        "completion_tokens": 2199,
+        "total_tokens": 8401,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2174
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 30169,
+      "elapsed_ms": 30200,
+      "started_at": "2026-12-17T08:57:52.266+00:00",
+      "finished_at": "2026-12-17T08:58:22.462+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0074-minimax.json",
+      "usage": {
+        "input_tokens": 5530,
+        "output_tokens": 1908,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 1896
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 39460,
+      "elapsed_ms": 39492,
+      "started_at": "2026-12-17T08:57:52.294+00:00",
+      "finished_at": "2026-12-17T08:58:31.781+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0075-minimax.json",
+      "usage": {
+        "input_tokens": 5530,
+        "output_tokens": 2556,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 2544
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_g_sample_target_57_5",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 25047,
+      "elapsed_ms": 25088,
+      "started_at": "2026-12-17T08:58:22.464+00:00",
+      "finished_at": "2026-12-17T08:58:47.546+00:00",
+      "prompt_sha256": "944ac0bca4eb5508f69caa3621bb6817955d94a7df3d069daf68e795b05d9ab4",
+      "record_path": "llm/0078-minimax.json",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1771,
+        "cache_read_input_tokens": 6368,
+        "output_tokens_details": {
+          "thinking_tokens": 1759
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1788,
+      "elapsed_ms": 1817,
+      "started_at": "2026-12-17T08:49:24.981+00:00",
+      "finished_at": "2026-12-17T08:49:26.786+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0038-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6466,
+        "completion_tokens": 19,
+        "total_tokens": 6485,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5954
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 687,
+      "elapsed_ms": 745,
+      "started_at": "2026-12-17T08:49:26.082+00:00",
+      "finished_at": "2026-12-17T08:49:26.827+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0037-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6466,
+        "completion_tokens": 16,
+        "total_tokens": 6482,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5954
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 490,
+      "elapsed_ms": 515,
+      "started_at": "2026-12-17T08:49:26.799+00:00",
+      "finished_at": "2026-12-17T08:49:27.303+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0039-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6466,
+        "completion_tokens": 16,
+        "total_tokens": 6482,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 194
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "固件适配性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1475,
+      "elapsed_ms": 1529,
+      "started_at": "2026-12-17T08:49:26.827+00:00",
+      "finished_at": "2026-12-17T08:49:28.356+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0040-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6285,
+        "total_tokens": 6309
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "固件适配性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 988,
+      "elapsed_ms": 1069,
+      "started_at": "2026-12-17T08:49:27.303+00:00",
+      "finished_at": "2026-12-17T08:49:28.382+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0041-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6285,
+        "total_tokens": 6309
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "固件适配性",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 652,
+      "elapsed_ms": 682,
+      "started_at": "2026-12-17T08:49:28.358+00:00",
+      "finished_at": "2026-12-17T08:49:29.036+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0043-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6285,
+        "total_tokens": 6309
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 8268,
+      "elapsed_ms": 8319,
+      "started_at": "2026-12-17T09:45:23.226+00:00",
+      "finished_at": "2026-12-17T09:45:31.537+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0102-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 305,
+        "total_tokens": 6571,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 277
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 15001,
+      "elapsed_ms": 15027,
+      "started_at": "2026-12-17T09:45:31.537+00:00",
+      "finished_at": "2026-12-17T09:45:46.571+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0104-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 666,
+        "total_tokens": 6932,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 638
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 16049,
+      "elapsed_ms": 16074,
+      "started_at": "2026-12-17T09:45:39.509+00:00",
+      "finished_at": "2026-12-17T09:45:55.582+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0105-kimi.json",
+      "usage": {
+        "prompt_tokens": 6266,
+        "completion_tokens": 692,
+        "total_tokens": 6958,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 664
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 8261,
+      "elapsed_ms": 8288,
+      "started_at": "2026-12-17T08:58:31.782+00:00",
+      "finished_at": "2026-12-17T08:58:40.066+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0076-minimax.json",
+      "usage": {
+        "input_tokens": 5592,
+        "output_tokens": 540,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 525
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 6835,
+      "elapsed_ms": 6879,
+      "started_at": "2026-12-17T08:58:40.070+00:00",
+      "finished_at": "2026-12-17T08:58:46.950+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0077-minimax.json",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 398,
+        "cache_read_input_tokens": 6428,
+        "output_tokens_details": {
+          "thinking_tokens": 383
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_75",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "FAIL",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "FAIL",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "固件适配性",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "FAIL",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "固件适配性",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 9264,
+      "elapsed_ms": 9299,
+      "started_at": "2026-12-17T08:58:46.951+00:00",
+      "finished_at": "2026-12-17T08:58:56.249+00:00",
+      "prompt_sha256": "fe960c99d9a72316bc746f66cd3c594039b9345a5bcb5f01bdeafbdc00697373",
+      "record_path": "llm/0079-minimax.json",
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 487,
+        "cache_read_input_tokens": 6428,
+        "output_tokens_details": {
+          "thinking_tokens": 472
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"FAIL\",\"deciding_stage\":\"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 428,
+      "elapsed_ms": 453,
+      "started_at": "2026-12-17T08:49:28.386+00:00",
+      "finished_at": "2026-12-17T08:49:28.839+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0042-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6473,
+        "completion_tokens": 16,
+        "total_tokens": 6489,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 5961
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 854,
+      "elapsed_ms": 878,
+      "started_at": "2026-12-17T08:49:28.841+00:00",
+      "finished_at": "2026-12-17T08:49:29.718+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0044-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6473,
+        "completion_tokens": 19,
+        "total_tokens": 6492,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 201
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "deepseek",
+      "model": "deepseek-flash",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "固件适配性",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "固件适配性"
+      },
+      "error": null,
+      "raw": "{\"verdict\": \"FAIL\", \"deciding_stage\": \"固件适配性\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1014,
+      "elapsed_ms": 1033,
+      "started_at": "2026-12-17T08:49:29.036+00:00",
+      "finished_at": "2026-12-17T08:49:30.073+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0045-deepseek.json",
+      "usage": {
+        "prompt_tokens": 6473,
+        "completion_tokens": 19,
+        "total_tokens": 6492,
+        "prompt_tokens_details": {
+          "cached_tokens": 6272
+        },
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 201
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1449,
+      "elapsed_ms": 1541,
+      "started_at": "2026-12-17T08:49:29.720+00:00",
+      "finished_at": "2026-12-17T08:49:31.261+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0047-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6293,
+        "total_tokens": 6317
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 1093,
+      "elapsed_ms": 1150,
+      "started_at": "2026-12-17T08:49:30.077+00:00",
+      "finished_at": "2026-12-17T08:49:31.220+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0046-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6293,
+        "total_tokens": 6317
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "glm",
+      "model": "glm-4-plus",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "FAIL",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "FAIL",
+          "actual": "PASS",
+          "result": "不符"
+        },
+        "stage": {
+          "predicted": "7",
+          "actual": "NONE",
+          "result": "不符"
+        }
+      },
+      "prediction": {
+        "verdict": "FAIL",
+        "deciding_stage": "7"
+      },
+      "error": null,
+      "raw": "```json\n{\n  \"verdict\": \"FAIL\",\n  \"deciding_stage\": \"7\"\n}\n```",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 669,
+      "elapsed_ms": 717,
+      "started_at": "2026-12-17T08:49:31.228+00:00",
+      "finished_at": "2026-12-17T08:49:31.939+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0048-glm.json",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 6293,
+        "total_tokens": 6317
+      },
+      "max_tokens": 1200,
+      "timeout": 120.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 43696,
+      "elapsed_ms": 43775,
+      "started_at": "2026-12-17T09:45:46.573+00:00",
+      "finished_at": "2026-12-17T09:46:30.346+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0106-kimi.json",
+      "usage": {
+        "prompt_tokens": 6271,
+        "completion_tokens": 1707,
+        "total_tokens": 7978,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 1682
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 47484,
+      "elapsed_ms": 47512,
+      "started_at": "2026-12-17T09:45:55.584+00:00",
+      "finished_at": "2026-12-17T09:46:43.089+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0107-kimi.json",
+      "usage": {
+        "prompt_tokens": 6271,
+        "completion_tokens": 2466,
+        "total_tokens": 8737,
+        "cached_tokens": 512,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2441
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 512,
+          "cache_write_tokens": 5632
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "kimi",
+      "model": "kimi-k3.1-pro",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 25522,
+      "elapsed_ms": 25548,
+      "started_at": "2026-12-17T09:46:30.346+00:00",
+      "finished_at": "2026-12-17T09:46:55.895+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0108-kimi.json",
+      "usage": {
+        "prompt_tokens": 6271,
+        "completion_tokens": 972,
+        "total_tokens": 7243,
+        "cached_tokens": 6144,
+        "completion_tokens_details": {
+          "reasoning_tokens": 948
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 6144,
+          "cache_write_tokens": 0
+        }
+      },
+      "max_tokens": 4000,
+      "timeout": 180.0,
+      "temperature": 1.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 1,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 1,
+      "attempt_errors": [],
+      "latency_ms": 17095,
+      "elapsed_ms": 17125,
+      "started_at": "2026-12-17T08:58:47.546+00:00",
+      "finished_at": "2026-12-17T08:59:04.672+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0080-minimax.json",
+      "usage": {
+        "input_tokens": 5598,
+        "output_tokens": 1024,
+        "cache_read_input_tokens": 840,
+        "output_tokens_details": {
+          "thinking_tokens": 1012
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 2,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 3,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应",
+        "attempt 2: ValueError: 空响应"
+      ],
+      "latency_ms": 131625,
+      "elapsed_ms": 131752,
+      "started_at": "2026-12-17T08:58:56.251+00:00",
+      "finished_at": "2026-12-17T09:01:07.978+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0085-minimax.json",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 902,
+        "cache_read_input_tokens": 6460,
+        "output_tokens_details": {
+          "thinking_tokens": 890
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    },
+    {
+      "case": "var_q_sample_target_88",
+      "vendor": "minimax",
+      "model": "MiniMax-M4",
+      "mode": "fields",
+      "repeat": 3,
+      "ablation": "none",
+      "tag": "eval-rules2",
+      "rules_profile": "rules-v2",
+      "predicted_verdict": "PASS",
+      "actual": {
+        "verdict": "PASS",
+        "stages": {
+          "型号一致性": "PASS",
+          "旧板事实来源": "PASS",
+          "板载晶振": "PASS",
+          "引脚占用与复用": "PASS",
+          "固件适配性": "PASS",
+          "时钟与 CAN 位时序": "PASS",
+          "固件体积": "PASS"
+        },
+        "deciding_stage": "NONE",
+        "migration": {
+          "requested": false,
+          "verdict": "PENDING",
+          "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"
+        }
+      },
+      "comparison": {
+        "verdict": {
+          "predicted": "PASS",
+          "actual": "PASS",
+          "result": "相符"
+        },
+        "stage": {
+          "predicted": "NONE",
+          "actual": "NONE",
+          "result": "相符"
+        }
+      },
+      "prediction": {
+        "verdict": "PASS",
+        "deciding_stage": "NONE"
+      },
+      "error": null,
+      "raw": "{\"verdict\":\"PASS\",\"deciding_stage\":\"NONE\"}",
+      "attempts": 2,
+      "attempt_errors": [
+        "attempt 1: ValueError: 空响应"
+      ],
+      "latency_ms": 80080,
+      "elapsed_ms": 80152,
+      "started_at": "2026-12-17T08:59:04.673+00:00",
+      "finished_at": "2026-12-17T09:00:24.811+00:00",
+      "prompt_sha256": "b39a60b82046525717c7d71bc3472f48ec6f64e804d70bb80b496dd8a7227d8e",
+      "record_path": "llm/0083-minimax.json",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1401,
+        "cache_read_input_tokens": 6460,
+        "output_tokens_details": {
+          "thinking_tokens": 1389
+        }
+      },
+      "max_tokens": 4096,
+      "timeout": 180.0,
+      "temperature": 0.0
+    }
+  ]
+}

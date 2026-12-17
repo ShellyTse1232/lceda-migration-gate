@@ -1,0 +1,68 @@
+{
+  "label": "eval-rules2",
+  "created_at": "2026-12-17T08:49:09+00:00",
+  "cwd": "D:\\EDA\\lceda-migration-gate",
+  "python": "3.10.8",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "argv": [
+    "tools/predict_ledger.py",
+    "--cases-dir",
+    "eval_cases",
+    "--cases",
+    "case_b_clock,case_d_fit,case_g_real_hold,case_l_sample_point,case_s_size_exact,var_g_sample_target_57_5,var_q_sample_target_75,var_q_sample_target_88",
+    "--mode",
+    "fields",
+    "--repeat",
+    "3",
+    "--ablation",
+    "none",
+    "--vendors",
+    "deepseek,glm,minimax,kimi",
+    "--concurrency",
+    "4",
+    "--vendor-concurrency",
+    "kimi=2",
+    "--rules-profile",
+    "rules-v2",
+    "--retry-errors",
+    "--retry-backoff",
+    "2",
+    "--tag",
+    "eval-rules2",
+    "--run-dir",
+    "runs/20261217T084845Z-eval-rules2"
+  ],
+  "tag": "eval-rules2",
+  "cases_dir": "eval_cases",
+  "case_ids": [
+    "case_b_clock",
+    "case_d_fit",
+    "case_g_real_hold",
+    "case_l_sample_point",
+    "case_s_size_exact",
+    "var_g_sample_target_57_5",
+    "var_q_sample_target_75",
+    "var_q_sample_target_88"
+  ],
+  "mode": "fields",
+  "modes": [
+    "fields"
+  ],
+  "repeat": 3,
+  "ablation": "none",
+  "vendors": [
+    "deepseek",
+    "glm",
+    "minimax",
+    "kimi"
+  ],
+  "rules_profile": "rules-v2",
+  "concurrency": 4,
+  "vendor_concurrency": {
+    "kimi": 2
+  },
+  "attempts": 3,
+  "retry_backoff": 2.0,
+  "retry_errors": true,
+  "resumed_at": "2026-12-17T09:36:06+00:00"
+}
