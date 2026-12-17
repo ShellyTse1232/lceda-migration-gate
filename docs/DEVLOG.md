@@ -4,6 +4,44 @@
 
 ---
 
+## 2026-12-17 · Kimi 补跑完成：四家完整 1,280 条评测 + rules-v2 小样本复核
+
+### 做了什么
+
+- **Kimi 补跑（同一 run 目录、同一 rules-v1 题面）**：完整证据 78 条（Step 1）→ 71 条恢复、7 条空响应；消融 80 条（Step 2）→ 74 条恢复、6 条空响应；6000 token 预算重试残余空响应（Step 3a/3b/3c，含 `var_b_ram_over` 补充）：完整证据再恢复 5 条、消融再恢复 6 条，最终只剩 **2 条模型侧空响应**（`case_b_clock`/`var_b_no_pins_mapping` 逐环节），无 HTTP 429/配额错误。`entries.jsonl` 是追加日志（1,451 行），`ledger.json` 去重后仍 1,280 条；总 attempts 从 1,769 降到 **1,491**（≤1,600）。旧配额状态保留在 `ea5cc6c`。
+- **工具修正（无配额口径）**：`tools/eval_report.py` 修正无配额时仍写死「三家为主 / † / §1.4」等文案、非配额消融不适用误标、超预算归因、`meta.vendors` 子集与 `entries.jsonl` 追加重复的读取选择；补 7 个测试（`test_eval_report.py`）。
+- **P7 rules-v2**：`tools/predict_ledger.py` 加 `--rules-profile rules-v1|rules-v2`（默认 rules-v1 与旧 `RULES` 逐字节相同、prompt SHA 逐案复现；rules-v2 只在末尾追加「采样点容差 2.5 个百分点」与「verified 语义」两条澄清）；`eval_report.py` 加 `--rules2-run`，主 `EVAL.md` 末尾生成 §8（独立 run、不并入主表）；补 8 + 4 个测试，共 **278 项**（原 259）。
+- **P7 小样本**：独立 run `runs/20261217T084845Z-eval-rules2/`，8 案 × 4 家 × 3 次 × 两字段 = 96 条（1 条 Kimi 空响应，attempts 113），与主 run 同 8 案 fields/none 对齐比较。
+- **重生成与同步**：`EVAL.md` / `runs/20261214T154152Z-eval/EVAL.md` 由脚本重生成（含 §8）；README §6/§7.3、SKILL、DEVLOG 与本地 PLAN/AGENTS/视频脚本同步。
+
+### 结果
+
+- **主评测（四家完整，n=120/家/模式）**：
+  - 两字段判决相符：DeepSeek **91/120（75.8%）**、GLM **99/120（82.5%）**、Kimi **107/120（89.2%，82.3–93.6）**、MiniMax **100/120（83.3%，7 未答）**。
+  - 逐环节合成总判决：DeepSeek **99/120（82.5%）**、GLM **89/120（74.2%）**、Kimi **106/120（88.3%，2 未答）**、MiniMax **80/120（66.7%，38 未答）**；Kimi stage 行 807/960（84.1%）。
+  - 失败 39 条 = MiniMax 37（完整 31 + 消融 6，空响应）+ Kimi 2（完整逐环节空响应）；配额/服务不可用 0；未作答/超时（模型侧）57 条（含 18 条 MiniMax 答非所问）；总 attempts 1,491。
+  - 过度自信只有 GLM 3 次（全在 `case_d_fit`，PENDING→PASS 3/3）；保守（PASS→PENDING）两字段 DS 19 / GLM 12 / Kimi 13 / MM 13，逐环节 21 / 25 / 12 / 2。
+- **共同点（4 家 × 3 次 = 12 次/案）**：全对 24/40；共同盲区 1（`var_g_sample_target_57_5`：PASS→FAIL×9 / PASS→PENDING×3，0/12）；分裂 15（多数对 9 / 多数错 5 / 各半 1）；含未作答 0。该盲区归因是题面规则缺口（容差与 `verified` 语义未写），不是模型能力结论。
+- **消融（20 门禁 × repeat 1–2，每臂 n=40）**：DeepSeek 两字段 31→26（-12.5pp）、合成 36→28（-20.0pp）、stage 行 275→213（-19.4pp）；GLM 36→36（0.0pp）、31→28（-7.5pp）、234→220（-4.4pp）；Kimi 38→30（-20.0pp）、38→30（-20.0pp）、283→232（-15.9pp）；MiniMax 36→29（-17.5pp）、32→25（-17.5pp）、235→188（-14.7pp）。12 格中 11 降 1 平。
+- **P7 rules-v2 小样本（96 条，独立 run，不并入主 1,280）**：8 案合计判决相符 v1 55/96 → v2 **67/96**（+12）；`var_g_sample_target_57_5` 0/12 → **9/12**（三家 6/9 达标、Kimi 3/3 PASS）；`var_q_sample_target_75`、`case_l_sample_point` 仍 12/12 全 FAIL；`var_q_sample_target_88` 6/12 → 6/12（无改善）；`case_d_fit` 过度自信 3 → 3（GLM 仍在）；B/G/S 保守误判 5/4/9 → 7/3/6（合计 18 → 16）。结论：**主盲区基本闭合，但 `verified` 语义与 88/边界已读仍不完整；不自动把 rules-v2 转正**，是否全量重跑另议（PLAN §21.5 P7b）。
+
+### 拿什么证明
+
+- `python tools/eval_report.py --run runs/20261214T154152Z-eval --rules2-run runs/20261217T084845Z-eval-rules2 --copy-to-run`：`EVAL.md` 与 run 副本同哈希；1,280 条、失败 39、attempts 1,491；无 `†`/`不适用（配额）`/`去 Kimi 三家`/`162/240`/`1,769`；§8 四家 /12 + 关键检查由数据计算。
+- `runs/20261214T154152Z-eval/`：`ledger.json`（1,280 唯一键、0 重复、0 配额错误、`meta.vendors` 四家、`rules_profile=rules-v1`）、`entries.jsonl`（追加日志）、`llm/`（补跑请求/响应/用量/耗时/prompt SHA 落盘）、`EVAL.md`；全 1,280 条 `prompt_sha256` 与 rules-v1 复算逐条一致。
+- `runs/20261217T084845Z-eval-rules2/`：96 条、`rules_profile=rules-v2`、1 条 Kimi 空响应、attempts 113；`LEDGER.md`/`ledger.json`/`llm/` 齐全。
+- `python -m pytest tests -q`：**278 passed**；`python tools/verify.py --skip-models`：278 passed + 30/30；`python tools/eval_cases.py --check`：40/40；`git status --short` 核对提交范围。
+
+### 还差什么 / 边界
+
+- **P7b 未做**：rules-v2 是否设为默认并全量重跑 1,280 条，需用户确认；主表仍 rules-v1，§8 不与主表混算。
+- **Kimi 残余**：2 条逐环节空响应（`case_b_clock` r3、`var_b_no_pins_mapping` r2）已按 6000 token 重试一次仍空，照实记模型侧未作答，不补答、不换题。
+- **MiniMax 37 条空响应未重试**：仍按未作答；B/S 长题面 4096/8192 均空（见 2026-12-14 记录）。
+- **历史不篡改**：2026-12-15 条目保留当时 Kimi 配额中断、162/240、1,769 的事实；`ea5cc6c` 可恢复旧状态；`entries.jsonl` 行数不是 1,280，去重后的 `ledger.json` 才是。
+- **其他未做**：第二块真实立创工程、豆包实测、N4 中断/DMA、演示视频 v7 录制/上传；表单待填。
+
+---
+
 ## 2026-12-15 · 30 案例 / 259 测试 / 1,280 次模型评测：把「多测」落成一本可复现的账
 
 ### 做了什么

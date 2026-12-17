@@ -63,7 +63,7 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复只改临时副本，不改仓库里的案例与真实工程；体积超限、引脚冲突这类进 `human_eco`，不要硬凑「修好了」。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
-- 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。
+- 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；四家完整（Kimi 2026-12-17 补跑后，1,280 条里失败只剩 MiniMax 37 + Kimi 2 条模型侧空响应）；模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。另有 `--rules-profile rules-v2` 小样本复核（独立 run，不并入主 1,280，见 `EVAL.md` §8）。
 - 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）。
 - 立创 EDA 读取端**不识别 `up`**（online 模式实测），重建 `.eprj3` 必须用 `--flip-mode off`；
   offline / half-offline 未验证，换模式前要重跑实验。

@@ -218,18 +218,18 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：259 项测试通过，30/30 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：278 项测试通过，30/30 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 四家模型都真的被调用过，且重复/消融可复现 | 每次调用落盘：请求/响应全文、用量、耗时、prompt 的 SHA-256；评测 40 案 × 4 家 × 3 次 × 两模式 + 消融 320 | 达成：四家 1,280 次调用落盘 `runs/20261214T154152Z-eval/`；`EVAL.md` 六张表；主表、共同盲区、错误分类与消融见 §7.3；旧 13 案例探索保留在 `runs/20261214T043345Z-predict-ledger/` | `runs/`、`EVAL.md`、`tools/predict_ledger.py`、`tools/eval_report.py` |
+| 12 | 四家模型都真的被调用过，且重复/消融可复现 | 每次调用落盘：请求/响应全文、用量、耗时、prompt 的 SHA-256；评测 40 案 × 4 家 × 3 次 × 两模式 + 消融 320 | 达成：**四家完整** 1,280 次调用落盘 `runs/20261214T154152Z-eval/`（Kimi 2026-12-17 补跑：完整 120/120/家/模式、消融 80/80/家；无配额/429；失败只剩模型侧空响应 MiniMax 37 + Kimi 2；总 attempts 1,491）；`EVAL.md` 六张表 + §8 rules-v2 小样本复核；主表、共同盲区、错误分类与消融见 §7.3；旧 13 案例探索保留在 `runs/20261214T043345Z-predict-ledger/` | `runs/`、`EVAL.md`、`tools/predict_ledger.py`、`tools/eval_report.py` |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：五对都只改了一份输入（H→G、J→K、L→G、Y→Q、AC→K），都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：六份计划全部 FAIL→PASS（L/H/M 改固件，J/Y/U 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 | 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：30 个案例（U–AD 新增 10 个）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 30/30 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
-| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：259 项测试；变异 20/20；复验 5 对；修复 6 份；`verify --skip-models` 全绿 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
-| 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：1,280 条调用全部落盘，`EVAL.md` 六张表由脚本生成；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：278 项测试；变异 20/20；复验 5 对；修复 6 份；`verify --skip-models` 全绿 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：1,280 条调用全部落盘，`EVAL.md` 六张表由脚本生成（含 §8 rules-v2 小样本复核）；四家完整、无配额缺口；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 
 ## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
 
@@ -272,22 +272,20 @@ ST 引脚能力（与门禁同一份数据），否则「体积」「复用」�
 `python tools/model_router.py --check --vendors <名字>`；通过后才会写进这里。
 本 README 列出的四家（DeepSeek / GLM / Kimi / MiniMax）均已实测通过；未实测的厂商不写进来。
 
-### 7.3 40 案例 × 4 家 × 3 次评测（2026-12-15）
+### 7.3 40 案例 × 4 家 × 3 次评测（2026-12-15；Kimi 2026-12-17 补跑完成）
 
-评测集 40 案（A–T 20 门禁 + 20 受控变体；真实判决 10 PASS / 20 FAIL / 10 PENDING），每案每家 3 次 × 两模式 = 960 条；另在 20 个门禁上做证据消融（无证据，2 次重复 × 两模式 × 4 家 = 320 条），共 **1,280 条**，落盘 `runs/20261214T154152Z-eval/`，六张表见 [`EVAL.md`](EVAL.md)。**ground truth 是 `gate.py`；只证明模型能否复现门禁判决，不证明门禁本身正确，也不排名。**
+评测集 40 案（A–T 20 门禁 + 20 受控变体；真实判决 10 PASS / 20 FAIL / 10 PENDING），每案每家 3 次 × 两模式 = 960 条；另在 20 个门禁上做证据消融（无证据，2 次重复 × 两模式 × 4 家 = 320 条），共 **1,280 条**，落盘 `runs/20261214T154152Z-eval/`，六张表 + §8 见 [`EVAL.md`](EVAL.md)。**四家完整**：完整证据 120/120 条/家/模式、消融 80/80 条/家；无 HTTP 429/配额错误；失败只剩模型侧空响应（MiniMax 37 + Kimi 2），总 attempts = 1,491；Kimi 于 2026-12-17 用原 rules-v1 题面 `--retry-errors` 补跑，未换题、未改门禁。**ground truth 是 `gate.py`；只证明模型能否复现门禁判决，不证明门禁本身正确，也不排名。**
 
 | 厂商 | 两字段判决相符（95% CI） | 决定环节相符 | 逐环节合成总判决 | 逐环节 stage 行 | 过度自信（字段/环节） | 模型未答/超时（字段/环节） | 重复一致率（字段） |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | DeepSeek | 91/120（75.8%，67.4–82.6） | 91/120 | 99/120（82.5%） | 780/960（81.2%） | 0 / 0 | 0 / 0 | 36/40 |
 | GLM | 99/120（82.5%，74.7–88.3） | 69/120（57.5%） | 89/120（74.2%） | 666/960（69.4%） | **3** / 0 | 0 / 0 | 40/40 |
-| Kimi† | 76/120†（已作答 76/85 = 89.4%） | 76/120† | 72/120† | 525/960† | 0 / 0 | 0 / 9 | 26/40† |
+| Kimi | 107/120（89.2%，82.3–93.6） | 107/120（89.2%） | 106/120（88.3%，81.4–92.9） | 807/960（84.1%） | 0 / 0 | 0 / 2 | 39/40 |
 | MiniMax | 100/120（83.3%，75.7–88.9） | 98/120（81.7%） | 80/120（66.7%） | 580/960（60.4%） | 0 / 0 | **7 / 38** | 36/40 |
 
-† **Kimi 配额中断**：跑批中途账户余额不足（HTTP 429 `exceeded_current_quota_error`）。完整证据 240 条中 162 条有效（两字段 85、逐环节 77）、69 条配额 429 + 9 条空响应；消融 80 条全 429，整行不适用。Kimi 不参与完整三家比较与消融 Δ，已作答子集仅参考；MiniMax 空响应 31 条（B/S 长题面 thinking 吃满 4096，B 用 8192 也空），逐环节另有 14 条答成两字段/缺字段按未作答；完整三家 720 条与消融 240 条齐全；总 195 条失败中配额 149、模型侧 46；总 attempts 1,769（429 也按 3 次尝试，超过 1,600 为如实记录）。
+**共同点（两字段，4 家 × 3 次 = 12 次/案）**：全对 24/40；共同盲区 1（`var_g_sample_target_57_5`：PASS→FAIL×9 / PASS→PENDING×3，0/12）；分裂 15（多数对 9 / 多数错 5 / 各半 1）；含未作答 0。该盲区仍是**题面规则缺口**：门禁采样点容差 2.5 个百分点（57.14 对 57.5 差 0.36 → PASS），但 `RULES` 未写容差；`verified` 语义（`memory_budget.verified` / `clock_requirements.verified` 是约束段填写状态，不是器件未核实）也未写明。**P7 rules-v2 小样本复核**（独立 run `runs/20261217T084845Z-eval-rules2/`，8 案 × 4 家 × 3 次 × 两字段 = 96 条，不改门禁、不并入主 1,280，见 `EVAL.md` §8）：`var_g_sample_target_57_5` 从 0/12 升到 9/12（三家 6/9 达标、Kimi 3/3 PASS）；但 `var_q_sample_target_88` 仍 6/12、`case_d_fit` 的 GLM 过度自信仍在（3→3）、`case_b_clock` 未改善（5→4）；是否转正另议，主表仍是 rules-v1。
 
-**共同点（两字段，4 家 × 3 次 = 12 次/案）**：全对 16/40；共同盲区 0；分裂 23（多数对 16 / 多数错 6 / 各半 1）；含未作答 1（`var_g_sample_target_57_5`，仅剩 Kimi 配额缺口）。**去 Kimi 三家（DeepSeek/GLM/MiniMax，9 次/案）**：全对 24/40、共同盲区 1（`var_g_sample_target_57_5`：9 次全错，PASS→FAIL×6 / PASS→PENDING×3）、分裂 15。该盲区是**题面规则缺口**：门禁采样点容差 2.5 个百分点（57.14 对 57.5 差 0.36 → PASS），但 `RULES` 未写容差，模型按「不一致」判 FAIL/PENDING；下一轮把容差写进规则再重测，不改门禁。
-
-**错误与消融**：过度自信只有 GLM 3 次，全部在 `case_d_fit`（PENDING→PASS，3/3 稳定）；保守（PASS→PENDING）DeepSeek 19、GLM 12、MiniMax 13，集中在 B/G/S 等 PASS 案例，多因把 `memory_budget.verified=false`/`clock_requirements.verified=false` 误读成「器件未核实」；边界正例 `var_b_flash_capacity_plus_one`、`var_q_sample_target_88` 多数模型判错。消融（20 门禁 × repeat 1–2，每臂 n=40）：去掉 ELF 段表与引脚能力后，DeepSeek 逐环节合成总判决 36→28（**-20.0 pp**）、stage 行 275→213（-19.4 pp）、两字段 31→26（-12.5 pp）；MiniMax 32→25（-17.5 pp）、235→188（-14.7 pp）、36→29（-17.5 pp）；GLM 两字段持平（36→36）、合成 31→28、stage 行 234→220；Kimi 不适用（配额）。9 个适用格里 8 格下降、1 格持平——**证据写进题面是有用的，尤其对逐环节模式**。
+**错误与消融**：过度自信只有 GLM 3 次，全部在 `case_d_fit`（PENDING→PASS，3/3 稳定）；保守（PASS→PENDING）两字段 DeepSeek 19、GLM 12、Kimi 13、MiniMax 13（逐环节 21 / 25 / 12 / 2），集中在 B/G/S 等 PASS 案例，多因把 `memory_budget.verified=false`/`clock_requirements.verified=false` 误读成「器件未核实」；边界正例 `var_b_flash_capacity_plus_one`、`var_q_sample_target_88` 多数模型判错。消融（20 门禁 × repeat 1–2，每臂 n=40）：去掉 ELF 段表与引脚能力后，DeepSeek 两字段 31→26（-12.5 pp）、逐环节合成 36→28（**-20.0 pp**）、stage 行 275→213（-19.4 pp）；MiniMax 36→29（-17.5 pp）、32→25（-17.5 pp）、235→188（-14.7 pp）；GLM 两字段持平（36→36）、合成 31→28（-7.5 pp）、stage 行 234→220（-4.4 pp）；Kimi 两字段 38→30（-20.0 pp）、合成 38→30（-20.0 pp）、stage 行 283→232（-15.9 pp）。12 格中 11 格下降、1 格持平——**证据写进题面是有用的，尤其对逐环节模式**。
 
 **一句话**：模型给判据，工具给结论；边界与规则必须写清。
 
@@ -457,7 +455,7 @@ devices/          器件常数（带来源与 verified 开关）+ ST 官方引�
 hardware/         导入的真实开源硬件工程（含许可证与出处）
 cases/            三十个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
 eval_cases/       评测集 40 个案例（A–T 薄封装 + 20 受控变体）+ MANIFEST（ground truth 由真实门禁生成）
-EVAL.md           1,280 次模型评测报告（主表/共同点/矩阵/错误分类/稳定性/消融）
+EVAL.md           四家完整 1,280 次模型评测报告（主表/共同点/矩阵/错误分类/稳定性/消融 + §8 rules-v2 小样本复核）
 plans/            双模型并行任务计划
 runs/             带模型运行的可复现记录
 examples/         最小 F407 固件源码（案例 B 的产物由它编出）
