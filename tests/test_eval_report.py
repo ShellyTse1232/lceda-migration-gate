@@ -1251,3 +1251,466 @@ def test_quota_common_points_and_three_vendor_supplement():
     assert "- 三家共同盲区：case_b（实际 FAIL → 预测 PENDING，0/9；FAIL → PENDING×9）" in text
     assert "三家多数错：case_c（3/9，实际 PENDING；主导方向 PENDING → FAIL×3 / PENDING → PASS×3）" in text
     assert "- 逐环节（合成总判决）三家口径：全对 1；共同盲区 1（case_b（FAIL → PENDING））；分裂 5（多数对 2 / 多数错 3 / 各半 0）；含未作答/缺失 0。" in text
+
+
+# ====================================================================== 补跑后：Kimi 配额 0（四家完整 / 残余空响应）
+
+def _as_empty_response(entry):
+    """把一条已作答/Kimi 配额条目改造成模型侧空响应 error（配额 0）。"""
+    e = dict(entry)
+    e["error"] = "ValueError: 空响应"
+    e["attempt_errors"] = ["attempt 1: ValueError: 空响应"] * 3
+    e["attempts"] = 3
+    e["comparison"] = None
+    e["prediction"] = None
+    e["predicted_verdict"] = None
+    e["raw"] = None
+    e["usage"] = None
+    e["latency_ms"] = 15000
+    e["model"] = None
+    return e
+
+
+def test_no_quota_report_has_no_quota_markers_or_three_vendor_supplement():
+    """配额 0 时：四家完整、共同点 12 次/案、无 † / 不适用（配额）/ 去 Kimi 三家。"""
+    ctx = analyze_fixture()
+    assert ctx["quota_total"] == 0 and ctx["quota_by_vendor"] == {}
+    text = er.build_report(ctx)
+    assert "†" not in text
+    assert "不适用（配额）" not in text
+    assert "去配额中断厂商的三家补充" not in text
+    assert "三家完整数据" not in text
+    assert "### 1.4" not in text
+    assert "4 家 × 3 次 = 12 次/案" in text
+    assert "| Kimi（kimi-k3.1-pro） | 21 |" in text
+    # 消融 4 家均完整，Kimi 不再 N/A
+    assert "| Kimi | 6/9（66.7%，35.4–87.9） | 3/9（33.3%，12.1–64.6） | **-33.3 pp** |" in text
+
+
+def test_quota_zero_with_residual_empty_responses_classified_as_model_side():
+    """Kimi 配额 0、仅剩 2 条 stages 空响应：计模型侧未作答/超时，不计配额。"""
+    entries, meta, case_meta = build_fixture()
+    entries = [
+        _as_empty_response(e) if (e["vendor"] == "kimi" and e["mode"] == "stages"
+                                  and e["ablation"] == "none" and e["case"] == "case_b"
+                                  and e["repeat"] in (2, 3)) else e
+        for e in entries
+    ]
+    ctx = er.analyze_entries(entries, meta=meta, case_meta=case_meta)
+    assert ctx["quota_total"] == 0 and ctx["quota_by_vendor"] == {}
+    assert len(ctx["model_errors"]) == 10 and len(ctx["empty_errors"]) == 4
+    st = er.compute_mode_stats(ctx["records"], ctx["vendors"], "stages", "none", 3)["kimi"]
+    assert (st["n"], st["answered"], st["quota"], st["unanswered"]) == (21, 19, 0, 2)
+    es = er.compute_error_stats(ctx["records"], ctx["vendors"], "stages", "none", 3)
+    assert es["primary"]["kimi"][er.ERR_QUOTA] == 0
+    assert es["primary"]["kimi"][er.ERR_UNANSWERED] == 2
+    assert es["stage_rows"]["kimi"]["quota"] == 0
+    assert es["stage_rows"]["kimi"]["unanswered"] == 16  # 2 条 × 8 行
+    text = er.build_report(ctx)
+    assert "†" not in text and "不适用（配额）" not in text
+    assert "| 未作答/超时 | error 非空、空响应、超时、UNKNOWN/缺预测 | 条目（互斥） | 0 | 0 | 2 | 4 |" in text
+    assert "| 配额/服务不可用 | HTTP 429 / 配额耗尽 / 余额不足（服务侧，不计为模型答错） | 条目（互斥） | 0 | 0 | 0 | 0 |" in text
+    assert "| 环节行未答（模型侧） | 8 行中 result == 未作答 | 行 / 总行数（n × 8） | 0/168 | 0/168 | 16/168 | 32/168 |" in text
+    assert "| 环节行配额 | 配额/服务不可用条目的 8 行（不计对、不算模型 0 分） | 行 / 总行数（n × 8） | 0/168 | 0/168 | 0/168 | 0/168 |" in text
+    assert "| Kimi | 2 | 0 | 2 | 2（配额 0 / 模型侧 2） | 0（配额 0 / 模型侧 0） |" in text
+    assert "| case_b | kimi | stages | 2 | none | 模型侧 | 3 | ValueError: 空响应 |" in text
+    assert "| case_b | kimi | stages | 3 | none | 模型侧 | 3 | ValueError: 空响应 |" in text
+
+
+def test_quota_zero_ablation_inapplicable_is_not_mislabeled_as_quota():
+    """Kimi 无证据组全是空响应（配额 0）：消融不适用原因应是「无有效作答」，不是配额。"""
+    entries, meta, case_meta = build_fixture()
+    entries = [
+        _as_empty_response(e) if (e["vendor"] == "kimi" and e["ablation"] == "no-evidence") else e
+        for e in entries
+    ]
+    ctx = er.analyze_entries(entries, meta=meta, case_meta=case_meta)
+    assert ctx["quota_total"] == 0 and ctx["quota_by_vendor"] == {}
+    ab = er.compute_ablation(ctx["records"], ctx["vendors"], ctx["gate_cases"], 3, 3)
+    info = ab["inapplicable"]["kimi"]
+    assert (info["q_full"], info["q_ne"], info["ne_valid"]) == (0, 0, 0)
+    assert info["applicable"] is False
+    assert ab["excluded_vendors"] == ["kimi"]
+    text = er.build_report(ctx)
+    ablation = text.split("## 6. 消融面板")[1].split("## 7. 边界与局限")[0]
+    assert "†" not in text and "不适用（配额）" not in text
+    assert "| Kimi | 不适用（无有效作答） | 不适用（无有效作答） | — |" in ablation
+    assert "| Kimi | 不适用（无有效作答） | 不适用（无有效作答） | — | 不适用（无有效作答） | 不适用（无有效作答） | — |" in ablation
+    assert "- **Kimi 不适用（无有效作答）**：无证据组没有有效作答。整行不参与 Δ 比较与高亮。" in ablation
+
+
+def test_over_retry_budget_without_quota_explains_retries_not_http_429():
+    """无配额但 attempts 超 1,600 时，不能再说「因为 HTTP 429 也按 3 次尝试计」。"""
+    entries, meta, case_meta = build_fixture()
+    for e in entries:
+        e["attempts"] = 7
+    ctx = er.analyze_entries(entries, meta=meta, case_meta=case_meta)
+    assert ctx["quota_total"] == 0
+    text = er.build_report(ctx)
+    assert "总 attempts = 1,680（240 条）" in text
+    assert "**超过 PLAN 的含重试上限 1,600**——重试成功条目与残余模型侧空响应/超时也计入 attempts" in text
+    assert "因为 HTTP 429 也按 3 次尝试计" not in text
+
+
+def test_reconcile_uses_observed_vendors_when_meta_vendors_is_stale_subset():
+    """meta.vendors 只剩 kimi（最后一条命令只带 --vendors kimi）时，不应把另外三家报成多余。"""
+    entries, meta, case_meta = build_fixture()
+    meta = dict(meta)
+    meta["vendors"] = ["kimi"]
+    ctx = er.analyze_entries(entries, meta=meta, case_meta=case_meta)
+    rec = ctx["reconcile"]
+    assert rec["exp_total"] == 240 and rec["obs_total"] == 240
+    assert rec["expected_vendors"] == VENDORS
+    assert rec["missing"] == [] and rec["extra"] == []
+    text = er.build_report(ctx)
+    assert "| 合计 | 240 | 240 | 一致 |" in text
+    assert "多 180" not in text
+
+
+def _write_retry_run(run_dir: Path, entries, meta, case_meta, *, updated=None,
+                     jsonl_newer: bool):
+    import os
+    run_dir.mkdir(parents=True, exist_ok=True)
+    meta2 = dict(meta)
+    meta2["case_meta"] = case_meta
+    meta2.pop("cases_dir", None)
+    ledger = {"generated_at": "2026-12-17T00:00:00+00:00", "meta": meta2, "entries": entries}
+    ledger_path = run_dir / "ledger.json"
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False), encoding="utf-8")
+    jsonl_path = run_dir / "entries.jsonl"
+    lines = list(entries)
+    if updated is not None:
+        lines.append(updated)
+    jsonl_path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in lines) + "\n",
+                          encoding="utf-8")
+    if jsonl_newer:
+        os.utime(ledger_path, (1_700_000_000, 1_700_000_000))
+        os.utime(jsonl_path, (1_700_000_100, 1_700_000_100))
+    else:
+        os.utime(jsonl_path, (1_700_000_000, 1_700_000_000))
+        os.utime(ledger_path, (1_700_000_100, 1_700_000_100))
+    return ledger_path, jsonl_path
+
+
+def test_load_run_prefers_newer_ledger_over_retry_appended_entries_jsonl(tmp_path):
+    """--retry-errors 会让 entries.jsonl 变长（追加旧重复行）；正常收尾的 ledger 更新更晚，
+    应优先 ledger，避免把追加日志误报成 158 条重复异常。"""
+    entries, meta, case_meta = build_fixture()
+    run_dir = tmp_path / "run"
+    # retry appended the same key with a new answer (the last line wins); entries.jsonl longer
+    retried = dict(entries[0])
+    retried["attempts"] = 2
+    _write_retry_run(run_dir, entries, meta, case_meta, updated=retried, jsonl_newer=False)
+    ctx = er.load_run(run_dir)
+    assert ctx["ledger_path"].name == "ledger.json"
+    assert len(ctx["records"]) == 240
+    assert not [a for a in ctx["anomalies"] if a.startswith("重复条目键")]
+    text = er.build_report(ctx)
+    assert "重复键 0 条" in text
+
+
+def test_load_run_uses_newer_entries_jsonl_when_ledger_stale(tmp_path):
+    """run 被 kill 在中途时：entries.jsonl 比 ledger 新，仍应改读 entries.jsonl，不丢新条目。"""
+    entries, meta, case_meta = build_fixture()
+    run_dir = tmp_path / "run"
+    retried = dict(entries[0])
+    retried["attempts"] = 9
+    _write_retry_run(run_dir, entries, meta, case_meta, updated=retried, jsonl_newer=True)
+    ctx = er.load_run(run_dir)
+    assert ctx["ledger_path"].name == "entries.jsonl"
+    first = next(r for r in ctx["records"] if r["case"] == retried["case"]
+                 and r["vendor"] == retried["vendor"] and r["mode"] == retried["mode"]
+                 and r["repeat"] == retried["repeat"] and r["ablation"] == retried["ablation"])
+    assert first["attempts"] == 9
+    assert any(a.startswith("重复条目键") for a in ctx["anomalies"])
+
+
+# ====================================================================== P7 rules-v2 小样本复核（§8）
+
+_RULES2_ACTUAL_VERDICTS = {
+    "var_g_sample_target_57_5": "PASS",
+    "var_q_sample_target_88": "PASS",
+    "var_q_sample_target_75": "FAIL",
+    "case_l_sample_point": "FAIL",
+    "case_b_clock": "PASS",
+    "case_g_real_hold": "PASS",
+    "case_s_size_exact": "PASS",
+    "case_d_fit": "PENDING",
+}
+RULES2_CASES = list(_RULES2_ACTUAL_VERDICTS)
+
+
+def _rules2_actual(verdict):
+    if verdict == "PASS":
+        return {"verdict": "PASS", "deciding_stage": "NONE", "stages": _stages()}
+    if verdict == "FAIL":
+        return {"verdict": "FAIL", "deciding_stage": "固件体积",
+                "stages": _stages(**{"固件体积": "FAIL"})}
+    return {"verdict": "PENDING", "deciding_stage": "型号一致性",
+            "stages": _stages(**{"型号一致性": "PENDING"})}
+
+
+RULES2_ACTUAL = {cid: _rules2_actual(v) for cid, v in _RULES2_ACTUAL_VERDICTS.items()}
+RULES2_CASE_META = {
+    cid: {"kind": "gate" if cid.startswith("case_") else "variant",
+          "expected_verdict": verdict, "title": cid}
+    for cid, verdict in _RULES2_ACTUAL_VERDICTS.items()
+}
+RULES2_ERROR_KEYS = {("case_b_clock", "minimax", 1), ("case_s_size_exact", "minimax", 2)}
+
+
+def _rules2_pred(case, vendor, repeat, profile):
+    """构造 P7 合成预测：v1 是 57.5 盲区、B/G/S 保守、case_d_fit 过度自信的基线；
+    v2 为规则澄清后的目标形态（含两条 MiniMax 空响应）。"""
+    if profile == "v1":
+        if case in ("var_g_sample_target_57_5", "var_q_sample_target_88",
+                    "var_q_sample_target_75", "case_l_sample_point"):
+            return "FAIL"
+        if case == "case_d_fit":
+            return "PASS" if vendor == "glm" else "PENDING"
+        if case in ("case_b_clock", "case_s_size_exact"):
+            return "PENDING"
+        if case == "case_g_real_hold":
+            return "PASS" if vendor in ("deepseek", "kimi") else "PENDING"
+        return "PENDING"
+    # rules-v2
+    if case == "var_g_sample_target_57_5":
+        if vendor == "kimi":
+            return "FAIL"
+        if vendor == "minimax" and repeat == 3:
+            return "FAIL"
+        return "PASS"
+    if case == "var_q_sample_target_88":
+        if vendor == "deepseek":
+            return "PASS"
+        if vendor == "glm":
+            return "PASS" if repeat <= 2 else "FAIL"
+        if vendor == "minimax":
+            return "PASS" if repeat == 1 else "FAIL"
+        return "FAIL"
+    if case in ("var_q_sample_target_75", "case_l_sample_point"):
+        return "FAIL"
+    if case == "case_d_fit":
+        return "PENDING"
+    return "PASS"
+
+
+def _rules2_pred_pair(actual, pred):
+    if pred == actual["verdict"]:
+        return (pred, actual["deciding_stage"])
+    if pred == "PASS":
+        return ("PASS", "NONE")
+    if pred == "FAIL":
+        return ("FAIL", "固件体积")
+    return ("PENDING", "型号一致性")
+
+
+def build_rules2_pair(v2_vendors=None):
+    """返回 (main_entries, main_meta, r2_entries, r2_meta, case_meta)。
+
+    主 run：8 案 × 4 家 × 3 次 fields/none（rules-v1），给 §8 提供 v1 对照；
+    rules2 run：同样 8 案，厂商取 v2_vendors（默认四家；可传三家模拟 Kimi 未补跑），
+    rules-v2，含 2 条 MiniMax 空响应。
+    """
+    v2_vendors = list(v2_vendors or VENDORS)
+    main_entries = []
+    for case in RULES2_CASES:
+        actual = RULES2_ACTUAL[case]
+        for vendor in VENDORS:
+            for repeat in (1, 2, 3):
+                pred = _rules2_pred(case, vendor, repeat, "v1")
+                comp = _fields_comparison(_rules2_pred_pair(actual, pred), actual)
+                entry = _base_entry(case, vendor, "fields", repeat, "none", actual,
+                                    comp, comp["verdict"]["predicted"],
+                                    {"verdict": comp["verdict"]["predicted"]})
+                entry["rules_profile"] = "rules-v1"
+                main_entries.append(entry)
+    main_meta = {
+        "cases_dir": "eval_cases", "case_ids": list(RULES2_CASES), "case_count": len(RULES2_CASES),
+        "mode": "fields", "modes": ["fields"], "repeat": 3,
+        "ablation": "none", "ablations": ["none"], "vendors": list(VENDORS),
+        "tag": "eval", "rules_profile": "rules-v1", "rules_profiles": ["rules-v1"],
+        "entry_count": len(main_entries), "error_count": 0,
+    }
+
+    r2_entries = []
+    for case in RULES2_CASES:
+        actual = RULES2_ACTUAL[case]
+        for vendor in v2_vendors:
+            for repeat in (1, 2, 3):
+                if (case, vendor, repeat) in RULES2_ERROR_KEYS:
+                    entry = _base_entry(case, vendor, "fields", repeat, "none", actual,
+                                        None, None, None, error="ValueError: 空响应")
+                else:
+                    pred = _rules2_pred(case, vendor, repeat, "v2")
+                    comp = _fields_comparison(_rules2_pred_pair(actual, pred), actual)
+                    entry = _base_entry(case, vendor, "fields", repeat, "none", actual,
+                                        comp, comp["verdict"]["predicted"],
+                                        {"verdict": comp["verdict"]["predicted"]})
+                entry["rules_profile"] = "rules-v2"
+                r2_entries.append(entry)
+    r2_meta = {
+        "cases_dir": "eval_cases", "case_ids": list(RULES2_CASES), "case_count": len(RULES2_CASES),
+        "mode": "fields", "modes": ["fields"], "repeat": 3,
+        "ablation": "none", "ablations": ["none"], "vendors": list(v2_vendors),
+        "tag": "eval-rules2", "rules_profile": "rules-v2", "rules_profiles": ["rules-v2"],
+        "entry_count": len(r2_entries),
+        "error_count": sum(1 for e in r2_entries if e.get("error")),
+    }
+    return main_entries, main_meta, r2_entries, r2_meta, {k: dict(v) for k, v in RULES2_CASE_META.items()}
+
+
+def build_rules2_ctxs(v2_vendors=None):
+    main_entries, main_meta, r2_entries, r2_meta, case_meta = build_rules2_pair(v2_vendors)
+    main_ctx = er.analyze_entries(main_entries, meta=main_meta, case_meta=case_meta)
+    main_ctx["generated_at"] = "2026-12-17T00:00:00+00:00"
+    r2_ctx = er.analyze_entries(r2_entries, meta=r2_meta, case_meta=case_meta)
+    r2_ctx["generated_at"] = "2026-12-17T00:00:00+00:00"
+    return main_ctx, r2_ctx
+
+
+def test_rules2_section_four_vendors_and_main_table_unchanged():
+    """四家 rules-v2 小样本：§8 自动生成；主报告前缀与不给 --rules2-run 时逐字相同。"""
+    main_ctx, r2_ctx = build_rules2_ctxs()
+    base = er.build_report(main_ctx)
+    assert "## 8. 规则缺口复核" not in base
+    text = er.build_report(main_ctx, rules2=r2_ctx)
+    assert text.split("## 8.")[0].rstrip() == base.rstrip()
+    assert "## 8. 规则缺口复核：rules-v2 小样本（独立 run，不并入主 1,280）" in text
+    assert "8 案 × 4 家 × 3 次 × 两字段（fields/none）= 96 条" in text
+    assert "本次实际 8 案 × 4 家 × 3 次 = 96 条，与设计口径一致" in text
+    assert "`meta.rules_profile=rules-v2`" in text and "`meta.rules_profile=rules-v1`" in text
+    assert "主 1,280 仍为 rules-v1" in text
+    assert "不自动把 rules-v2 转正" in text and "主表仍是 rules-v1" in text
+    assert "v2 run 失败/未作答 2 条（空响应类 2、配额/服务不可用 0；模型侧未作答合计 2 条）" in text
+    assert "| 案例 | 实际 | v1 正确/12（主 run fields/none） | v2 正确/12 | 变化 | DeepSeek | GLM | Kimi | MiniMax |" in text
+    assert "| var_g_sample_target_57_5 | PASS | 0/12 | 8/12 | +8 | PASS/PASS/PASS | PASS/PASS/PASS | FAIL/FAIL/FAIL | PASS/PASS/FAIL |" in text
+    assert "| case_b_clock | PASS | 0/12 | 11/12 | +11 | PASS/PASS/PASS | PASS/PASS/PASS | PASS/PASS/PASS | 未答/PASS/PASS |" in text
+    assert "`var_g_sample_target_57_5`（实际 PASS）**：v1 0/12 → v2 8/12（+8）；目标三家（DeepSeek/GLM/MiniMax）v2 8/9，≥6/9 **达标**；Kimi PASS 0/3（要求 PASS）" in text
+    assert "`var_q_sample_target_75`（实际 FAIL）是否仍全 FAIL**：**是**（v2 FAIL 12/12；v1 全 FAIL（FAIL 12/12））" in text
+    assert "`case_l_sample_point`（实际 FAIL）是否仍全 FAIL**：**是**（v2 FAIL 12/12" in text
+    assert "`var_q_sample_target_88`（实际 PASS）变化**：v1 0/12 → v2 6/12（+6）" in text
+    assert "`case_d_fit`（实际 PENDING）过度自信次数**：v1 3 → v2 0（分母 12；v2 无过度自信）" in text
+    assert "`case_b_clock` v1 12 → v2 0；`case_g_real_hold` v1 6 → v2 0；`case_s_size_exact` v1 12 → v2 0（合计 v1 30 → v2 0）" in text
+    assert "合计（判决相符）**：v1 39/96 → v2 84/96（+45）" in text
+    assert "†" not in text
+
+
+def test_rules2_section_three_vendors_missing_kimi_renders_actual():
+    """P7 run 缺 Kimi（只有 3 家）：口径写明缺口、分母按 9 对齐、Kimi 列显示未跑。"""
+    main_ctx, r2_ctx = build_rules2_ctxs(v2_vendors=("deepseek", "glm", "minimax"))
+    text = er.build_report(main_ctx, rules2=r2_ctx)
+    assert "当前 run 只有 DeepSeek/GLM/MiniMax 3 家（缺 Kimi，未跑）" in text
+    assert "本次实际 8 案 × 3 家 × 3 次 = 72 条（设计 96 条，尚缺 24 条）" in text
+    assert "v1/v2 均按实际 3 家对齐，不拿 v1 的四家数去比 v2 的三家数" in text
+    assert "| 案例 | 实际 | v1 正确/9（主 run fields/none） | v2 正确/9 | 变化 | DeepSeek | GLM | Kimi | MiniMax |" in text
+    assert "| case_b_clock | PASS | 0/9 | 8/9 | +8 | PASS/PASS/PASS | PASS/PASS/PASS | —（未跑） | 未答/PASS/PASS |" in text
+    assert "`var_g_sample_target_57_5`（实际 PASS）**：v1 0/9 → v2 8/9（+8）；目标三家（DeepSeek/GLM/MiniMax）v2 8/9，≥6/9 **达标**；Kimi 未跑" in text
+    assert "`var_q_sample_target_88`（实际 PASS）变化**：v1 0/9 → v2 6/9（+6）" in text
+    assert "`case_d_fit`（实际 PENDING）过度自信次数**：v1 3 → v2 0（分母 9；v2 无过度自信）" in text
+    assert "`case_b_clock` v1 9 → v2 0；`case_g_real_hold` v1 6 → v2 0；`case_s_size_exact` v1 9 → v2 0（合计 v1 24 → v2 0）" in text
+    assert "合计（判决相符）**：v1 27/72 → v2 66/72（+39）" in text
+    assert "分母 9 = 当前 v2 run 实际厂商数 3 × 重复 3 次" in text
+    assert "Kimi 未补跑，结论只覆盖当前 3 家" in text
+
+
+def _write_rules2_runs(tmp_path):
+    main_entries, main_meta, r2_entries, r2_meta, case_meta = build_rules2_pair()
+    eval_dir = tmp_path / "eval_cases"
+    for cid, cm in case_meta.items():
+        _write_case_json(eval_dir, cid, cm)
+    main_meta = dict(main_meta)
+    r2_meta = dict(r2_meta)
+    main_meta["cases_dir"] = str(eval_dir)
+    r2_meta["cases_dir"] = str(eval_dir)
+    main_dir = tmp_path / "runs" / "20261214T160000Z-eval"
+    r2_dir = tmp_path / "runs" / "20261217T084845Z-eval-rules2"
+    for run_dir, entries, meta in ((main_dir, main_entries, main_meta),
+                                   (r2_dir, r2_entries, r2_meta)):
+        run_dir.mkdir(parents=True)
+        (run_dir / "ledger.json").write_text(json.dumps(
+            {"generated_at": "2026-12-17T00:00:00+00:00", "meta": meta, "entries": entries},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+    return main_dir, r2_dir, main_meta, r2_meta, r2_entries
+
+
+def test_rules2_cli_writes_section_and_rejects_bad_input(tmp_path, capsys):
+    """CLI：--rules2-run 成功写 §8；目录缺失或 profile 不是 rules-v2 时返回 2 且不写输出。"""
+    main_dir, r2_dir, main_meta, r2_meta, r2_entries = _write_rules2_runs(tmp_path)
+    out = tmp_path / "EVAL-with-r2.md"
+    rc = er.main(["--run", str(main_dir), "--rules2-run", str(r2_dir), "--out", str(out)])
+    assert rc == 0
+    text = out.read_text(encoding="utf-8")
+    assert "## 8. 规则缺口复核" in text and "rules-v2" in text
+    assert "| var_g_sample_target_57_5 | PASS | 0/12 | 8/12 | +8 |" in text
+    capsys.readouterr()  # 清空成功输出
+
+    # 1) 目录不存在 → rc=2，清晰报错，不产生输出文件
+    bad_out = tmp_path / "bad-missing.md"
+    rc = er.main(["--run", str(main_dir), "--rules2-run", str(tmp_path / "no-such-run"),
+                  "--out", str(bad_out)])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "--rules2-run" in err and "读不了" in err and "no-such-run" in err
+    assert not bad_out.exists()
+
+    # 2) rules2 run 的 profile 是 rules-v1 → rc=2，清晰报错
+    wrong_dir = tmp_path / "runs" / "wrong-profile"
+    wrong_dir.mkdir(parents=True)
+    wrong_meta = dict(r2_meta)
+    wrong_meta["rules_profile"] = "rules-v1"
+    wrong_meta["rules_profiles"] = ["rules-v1"]
+    (wrong_dir / "ledger.json").write_text(json.dumps(
+        {"generated_at": "2026-12-17T00:00:00+00:00", "meta": wrong_meta, "entries": r2_entries},
+        ensure_ascii=False), encoding="utf-8")
+    wrong_out = tmp_path / "bad-profile.md"
+    rc = er.main(["--run", str(main_dir), "--rules2-run", str(wrong_dir), "--out", str(wrong_out)])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "rules-v2" in err and "rules-v1" in err and "profile" in err
+    assert not wrong_out.exists()
+
+    # 3) 主 run 的 profile 不是 rules-v1 → rc=2，防止把 rules-v2 混进主表
+    bad_main_dir = tmp_path / "runs" / "bad-main-profile"
+    bad_main_dir.mkdir(parents=True)
+    bad_main_meta = dict(main_meta)
+    bad_main_meta["rules_profile"] = "rules-v2"
+    bad_main_meta["rules_profiles"] = ["rules-v2"]
+    (bad_main_dir / "ledger.json").write_text(json.dumps(
+        {"generated_at": "2026-12-17T00:00:00+00:00", "meta": bad_main_meta,
+         "entries": build_rules2_pair()[0]}, ensure_ascii=False), encoding="utf-8")
+    bad_main_out = tmp_path / "bad-main-profile.md"
+    rc = er.main(["--run", str(bad_main_dir), "--rules2-run", str(r2_dir),
+                  "--out", str(bad_main_out)])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "主 run" in err and "rules-v1" in err
+    assert not bad_main_out.exists()
+
+
+def test_rules2_entries_jsonl_fallback_without_ledger_meta(tmp_path):
+    """P7 run 只有 entries.jsonl（或 ledger 未收尾）时：回退读取，并由全部条目的 rules_profile 推导 rules-v2。"""
+    main_entries, main_meta, r2_entries, r2_meta, case_meta = build_rules2_pair()
+    eval_dir = tmp_path / "eval_cases"
+    for cid, cm in case_meta.items():
+        _write_case_json(eval_dir, cid, cm)
+    main_meta = dict(main_meta)
+    main_meta["cases_dir"] = str(eval_dir)
+    main_dir = tmp_path / "runs" / "main"
+    main_dir.mkdir(parents=True)
+    (main_dir / "ledger.json").write_text(json.dumps(
+        {"generated_at": "2026-12-17T00:00:00+00:00", "meta": main_meta,
+         "entries": main_entries}, ensure_ascii=False), encoding="utf-8")
+    r2_dir = tmp_path / "runs" / "rules2-jsonl-only"
+    r2_dir.mkdir(parents=True)
+    (r2_dir / "entries.jsonl").write_text(
+        "\n".join(json.dumps(e, ensure_ascii=False) for e in r2_entries) + "\n",
+        encoding="utf-8")
+    out = tmp_path / "EVAL-from-jsonl.md"
+    rc = er.main(["--run", str(main_dir), "--rules2-run", str(r2_dir), "--out", str(out)])
+    assert rc == 0
+    text = out.read_text(encoding="utf-8")
+    assert "## 8. 规则缺口复核" in text
+    assert "由全部条目的 rules_profile 推导" in text
+    assert "rules_profile=rules-v2" in text
+    assert "| var_g_sample_target_57_5 | PASS | 0/12 | 8/12 | +8 |" in text
