@@ -5,26 +5,23 @@
   "generated_by": "在 cases/case_g_real_hold/constraints.json 基础上只改 old_source.kind（合成缺陷）",
   "note": "与案例 G 同一块真板、同一份真固件与同一份约束，唯一区别：约束的 old_source.kind 写成 synthetic，而 old_device._provenance.kind 仍是 project → 「旧板事实来源」FAIL（约束按 synthetic 引用，文件却是 project）；其余六项按 G 全过。与案例 T（摘要不一致）互补，填上来源「类型不一致」分支。",
   "provenance": {
+    "kind": "project",
     "design": {
-      "file": "hardware\\easyduino\\STM32F103_Bluepill.kicad_sch",
-      "format": "kicad_sch",
-      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+      "file": "runs/eprj3/EPOCH-20/EPOCH-20.eprj3",
+      "format": "eprj3",
+      "note": "真实立创 EDA 专业版工程 EPOCH-20；工程本体不入库，网表摘要见 old_device/_provenance"
     },
     "device": {
-      "lcsc": "C12345",
-      "title": "STM32F407VGT6",
-      "description": "ARM Cortex-M4 32-bit MCU+FPU, 210 DMIPS, 1024 kB Flash, 192 kB Internal RAM, 82 IOs, 100-pin LQFP, -40 to 85 degC, Tray",
-      "package": "100-pin LQFP",
-      "vendor": "STMicroelectronics",
-      "source": "https://easyeda.com/api/products/C12345/components",
-      "source_page": "https://www.lcsc.com/product-detail/C12345.html",
-      "fetched_at": "2026-12-06T00:09:59+08:00"
+      "lcsc": "C5269943",
+      "title": "STM32F407VET6TR",
+      "vendor": "ST(意法半导体)",
+      "source": "old_device._provenance（真实工程网表 U5 的 Supplier Part）"
     },
     "board_mcu": {
-      "reference": "U2",
-      "value": "STM32F103C8Tx",
-      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
-    }
+      "reference": "U5",
+      "value": "STM32F407VET6TR"
+    },
+    "note": "案例标注：立创EDA导出（含合成改动）"
   },
   "target_mcu_model": {
     "lcsc": "C5269943",
@@ -175,5 +172,8 @@
     "pins": "../../hardware/epoch20/firmware/1.ioc",
     "mcu": "STM32F407VET6",
     "note": "上游 EPOCH-20 固件的 CubeMX 配置；由 tools/fw_pins.py 解析。"
+  },
+  "build": {
+    "manifest": "hardware/epoch20/firmware/build.json"
   }
 }

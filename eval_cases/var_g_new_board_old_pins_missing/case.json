@@ -2,7 +2,7 @@
   "title": "变体 G-4：给了合成新板事实，但旧板事实没有完整引脚表",
   "description": "在案例 G 的方案上增加一份合成新板事实（board_pins 取自 G 约束里的 6 个引脚，网络未改；new_source.kind=synthetic）；旧板事实仍是 G 的导出（不含 board_pins 完整引脚表）。请按门禁规则判断总判决与各环节。",
   "constraints": "constraints.json",
-  "old": "../../cases/case_g_real_hold/old_device.json",
+  "old": "old_device.json",
   "new": "new_board.json",
   "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
   "device": "../../devices/stm32f407vet6.json",

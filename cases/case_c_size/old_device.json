@@ -1,17 +1,327 @@
 {
-  "_comment": "改版前的硬件：Easyduino Blue Pill，主控 STM32F103C8T6（48-pin LQFP，8MHz 晶振接 PD0/PD1）。板级事实见 hardware/easyduino/。",
+  "_comment": "真实开源 Blue Pill（Easyduino）原理图导入件；不是立创 EDA 导出。48 个引脚全部落到网络。",
+  "_source": {
+    "design_file": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
+    "design_json": "cases/case_b_clock/design.json",
+    "design_sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+  },
   "mcu": {
     "part_number": "STM32F103C8T6",
+    "design_value": "STM32F103C8Tx",
     "vendor": "STMicroelectronics",
     "package": "48-pin LQFP",
     "lcsc": "C8734",
     "source": "https://easyeda.com/api/products/C8734/components",
     "device_ref": "devices/stm32f103c8t6.json",
-    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
-    "hse_hz": 8000000
+    "design_ref": "U2",
+    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch"
   },
+  "crystals": [
+    {
+      "designator": "Y1",
+      "value": "8MHz",
+      "nets": [
+        "PD0",
+        "PD1"
+      ],
+      "source": "cases/case_b_clock/design.json"
+    }
+  ],
+  "board_pins": [
+    {
+      "name": "VBAT",
+      "number": "1",
+      "net": "VBAT",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PC13",
+      "number": "2",
+      "net": "PC13",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PC14",
+      "number": "3",
+      "net": "PC14",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PC15",
+      "number": "4",
+      "net": "PC15",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PD0",
+      "number": "5",
+      "net": "PD0",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PD1",
+      "number": "6",
+      "net": "PD1",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "NRST",
+      "number": "7",
+      "net": "NRST",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VSSA",
+      "number": "8",
+      "net": "GND",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VDDA",
+      "number": "9",
+      "net": "+3.3V",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA0",
+      "number": "10",
+      "net": "PA0",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA1",
+      "number": "11",
+      "net": "PA1",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA2",
+      "number": "12",
+      "net": "PA2",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA3",
+      "number": "13",
+      "net": "PA3",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA4",
+      "number": "14",
+      "net": "PA4",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA5",
+      "number": "15",
+      "net": "PA5",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA6",
+      "number": "16",
+      "net": "PA6",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA7",
+      "number": "17",
+      "net": "PA7",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB0",
+      "number": "18",
+      "net": "PB0",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB1",
+      "number": "19",
+      "net": "PB1",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB2",
+      "number": "20",
+      "net": "PB2",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB10",
+      "number": "21",
+      "net": "PB10",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB11",
+      "number": "22",
+      "net": "PB11",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VSS",
+      "number": "23",
+      "net": "GND",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VDD",
+      "number": "24",
+      "net": "+3.3V",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB12",
+      "number": "25",
+      "net": "PB12",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB13",
+      "number": "26",
+      "net": "PB13",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB14",
+      "number": "27",
+      "net": "PB14",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB15",
+      "number": "28",
+      "net": "PB15",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA8",
+      "number": "29",
+      "net": "PA8",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA9",
+      "number": "30",
+      "net": "PA9",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA10",
+      "number": "31",
+      "net": "PA10",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA11",
+      "number": "32",
+      "net": "USB_D-",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA12",
+      "number": "33",
+      "net": "USB_D+",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA13",
+      "number": "34",
+      "net": "SWDIO",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VSS",
+      "number": "35",
+      "net": "GND",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VDD",
+      "number": "36",
+      "net": "+3.3V",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA14",
+      "number": "37",
+      "net": "SWCLK",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA15",
+      "number": "38",
+      "net": "PA15",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB3",
+      "number": "39",
+      "net": "PB3",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB4",
+      "number": "40",
+      "net": "PB4",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB5",
+      "number": "41",
+      "net": "PB5",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB6",
+      "number": "42",
+      "net": "PB6",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB7",
+      "number": "43",
+      "net": "PB7",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "BOOT0",
+      "number": "44",
+      "net": "BOOT0",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB8",
+      "number": "45",
+      "net": "PB8",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB9",
+      "number": "46",
+      "net": "PB9",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VSS",
+      "number": "47",
+      "net": "GND",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "VDD",
+      "number": "48",
+      "net": "+3.3V",
+      "source": "cases/case_b_clock/design.json"
+    }
+  ],
   "_provenance": {
-    "kind": "synthetic",
-    "note": "手写的旧硬件描述（案例夹具），不是 EDA 导出的板级事实。"
+    "kind": "kicad",
+    "design_file": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
+    "design_sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c",
+    "source_file": "cases/case_b_clock/design.json",
+    "note": "真实开源硬件工程（Easyduino STM32F103 Blue Pill，CERN-OHL-P-2.0）；通过 KiCad 导入，不是立创 EDA 导出。"
   }
 }

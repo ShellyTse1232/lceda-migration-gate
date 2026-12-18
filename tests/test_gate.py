@@ -5,6 +5,7 @@
 """
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -284,12 +285,14 @@ def test_firmware_mcu_mismatch_fails(tmp_path):
 
 def test_all_green_yields_pass(tmp_path):
     elf = build_elf32(tmp_path / "app.elf", sample_sections())
-    firmware_c(tmp_path)
+    fw = firmware_c(tmp_path)
+    _build_manifest(tmp_path, elf, fw)
     rep = gate.run(
         constraints(tmp_path, verified=True,
                     extra={"pins_mapping": [{"signal": "CAN1_TX", "target_pin": "PB9", "board_net": "PB9"}],
                            "board_pins": [{"name": "PB9", "net": "PB9"}],
-                           "firmware": {"pins": "fw.c"}}),
+                           "firmware": {"pins": "fw.c"},
+                           "build": {"manifest": "manifest.json"}}),
         old_device(tmp_path, "STM32F407VGT6"), elf, verified_device_file(tmp_path))
     assert rep["verdict"] == gate.PASS, rep
 
@@ -862,3 +865,115 @@ def test_case_b_is_a_real_cross_mcu_fixture():
     assert any("旧板实际 = STM32F103C8T6" in d for d in model["detail"]), model
     assert stages["板载晶振"]["verdict"] == gate.PASS
     assert stages["旧板→新板变化"]["verdict"] == gate.PASS
+
+
+# ------------------------------------------------------------ 构建绑定
+
+def _build_manifest(tmp_path, elf: Path, fw: Path, sources: list[Path] | None = None):
+    def sha(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+    sources = sources or [fw]
+    data = {
+        "schema_version": "1.0",
+        "firmware": {"path": fw.name, "sha256": sha(fw)},
+        "elf": {"path": elf.name, "sha256": sha(elf)},
+        "sources": [{"path": str(s), "sha256": sha(s)} for s in sources],
+    }
+    return write(tmp_path, "manifest.json", data)
+
+
+def _binding_constraints(tmp_path, manifest="manifest.json"):
+    c = constraints(tmp_path, extra={"firmware": {"pins": "fw.c"},
+                                     "build": {"manifest": manifest}})
+    return c
+
+
+def test_build_binding_missing_manifest_is_pending(tmp_path):
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"ELF")
+    fw = tmp_path / "fw.c"
+    fw.write_text("int main(void){return 0;}\n", encoding="utf-8")
+    c = _binding_constraints(tmp_path)
+    stage = gate.check_build_binding(json.loads(c.read_text(encoding="utf-8")), c, elf)
+    assert stage["verdict"] == gate.PENDING
+    assert "清单" in stage["summary"]
+
+
+def test_build_binding_matches_elf_and_firmware(tmp_path):
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"ELF")
+    fw = tmp_path / "fw.c"
+    fw.write_text("int main(void){return 0;}\n", encoding="utf-8")
+    manifest = _build_manifest(tmp_path, elf, fw)
+    c = _binding_constraints(tmp_path, manifest=manifest.name)
+    stage = gate.check_build_binding(json.loads(c.read_text(encoding="utf-8")), c, elf)
+    assert stage["verdict"] == gate.PASS, stage
+
+
+def test_build_binding_rejects_changed_elf_or_firmware(tmp_path):
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"ELF")
+    fw = tmp_path / "fw.c"
+    fw.write_text("int main(void){return 0;}\n", encoding="utf-8")
+    manifest = _build_manifest(tmp_path, elf, fw)
+    c = _binding_constraints(tmp_path, manifest=manifest.name)
+    cobj = json.loads(c.read_text(encoding="utf-8"))
+
+    elf.write_bytes(b"OLD-ELF")
+    assert gate.check_build_binding(cobj, c, elf)["verdict"] == gate.FAIL
+    elf.write_bytes(b"ELF")
+    fw.write_text("int main(void){return 1;}\n", encoding="utf-8")
+    assert gate.check_build_binding(cobj, c, elf)["verdict"] == gate.FAIL
+
+
+def test_build_binding_rejects_changed_source(tmp_path):
+    elf = tmp_path / "app.elf"
+    elf.write_bytes(b"ELF")
+    fw = tmp_path / "fw.c"
+    fw.write_text("int main(void){return 0;}\n", encoding="utf-8")
+    src = tmp_path / "startup.c"
+    src.write_text("void reset(void){}\n", encoding="utf-8")
+    manifest = _build_manifest(tmp_path, elf, fw, [fw, src])
+    c = _binding_constraints(tmp_path, manifest=manifest.name)
+    cobj = json.loads(c.read_text(encoding="utf-8"))
+    src.write_text("void reset(void){for(;;);}\n", encoding="utf-8")
+    assert gate.check_build_binding(cobj, c, elf)["verdict"] == gate.FAIL
+
+
+# ------------------------------------------------------------ IRQ / DMA（N4）
+
+def test_irq_check_accepts_f407_name_and_rejects_f103_only_name():
+    ok = gate.check_irq_dma({"irqs": ["OTG_FS_IRQn"], "dma": []}, DEVICE)
+    assert ok["problems"] == [], ok
+    bad = gate.check_irq_dma({"irqs": ["USB_LP_CAN1_RX0_IRQn"], "dma": []}, DEVICE)
+    assert any("USB_LP_CAN1_RX0_IRQn" in r for r in bad["problems"]), bad
+
+
+def test_dma_check_uses_target_mapping():
+    good = gate.check_irq_dma({
+        "irqs": [], "dma": [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                             "controller": "DMA2", "stream": 2, "channel": 4}]}, DEVICE)
+    assert good["problems"] == [] and good["pending"] == [], good
+    bad = gate.check_irq_dma({
+        "irqs": [], "dma": [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                             "controller": "DMA1", "stream": None, "channel": 5}]}, DEVICE)
+    assert any("USART1_RX" in r for r in bad["problems"]), bad
+
+    f103 = json.loads((REPO / "devices" / "stm32f103c8t6.json").read_text(encoding="utf-8"))
+    ok_f103 = gate.check_irq_dma({
+        "irqs": [], "dma": [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                             "controller": "DMA1", "stream": None, "channel": 5}]}, f103)
+    assert ok_f103["problems"] == [], ok_f103
+    bad_f103 = gate.check_irq_dma({
+        "irqs": [], "dma": [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                             "controller": "DMA2", "stream": 2, "channel": 4}]}, f103)
+    assert any("USART1_RX" in r for r in bad_f103["problems"]), bad_f103
+
+
+def test_irq_dma_case_ae_fails_for_legacy_f103_declarations():
+    rep = run_case("case_ae_irq_dma")
+    stage = stages_of(rep)["固件适配性"]
+    assert rep["verdict"] == gate.FAIL
+    assert stage["verdict"] == gate.FAIL
+    assert any("USB_LP_CAN1_RX0_IRQn" in r for r in stage["reasons"]), stage
+    assert any("USART1_RX" in r for r in stage["reasons"]), stage

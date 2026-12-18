@@ -4,7 +4,7 @@
   "constraints": "../../cases/case_q_sample_point_ok/constraints.json",
   "old": "../../cases/case_q_sample_point_ok/old_device.json",
   "new": null,
-  "elf": "../../hardware/epoch20/firmware/epoch_main.elf",
+  "elf": "../../cases/case_q_sample_point_ok/fw.elf",
   "device": "../../devices/stm32f407vet6.json",
   "expect": {
     "verdict": "PASS",

@@ -79,6 +79,11 @@
     "note": "固件侧声明来源：CubeMX .ioc（引脚 + RCC + CAN）或含引脚表/寄存器写入的 C 文件。抽不到时钟配置即 PENDING；CAN 只在固件真的声明时才硬比对。"
   },
 
+  "build": {
+    "manifest": null,
+    "note": "构建清单 JSON（由 build 脚本生成，记录 ELF、固件文件与源码的 SHA-256 和构建命令）。给了 ELF 和固件时，缺清单/摘要 → 固件适配性 PENDING，摘要不一致 → FAIL。"
+  },
+
   "new_source": {
     "kind": null,
     "enet_sha256": null,

@@ -69,6 +69,21 @@ _PPRE = {0: 1, 1: 1, 2: 1, 3: 1, 4: 2, 5: 4, 6: 8, 7: 16}
 #: 真实固件常把它写在 stm32f4xx_hal_conf.h 里，而不是 CubeMX 的 .ioc。
 _C_HSE_RE = re.compile(r"#\s*define\s+HSE_VALUE\s+[^\n]*?(\d{5,})")
 
+#: .ioc 的 NVIC 行：NVIC.OTG_FS_IRQn=true\:0\:0\:...
+_IOC_NVIC_RE = re.compile(r"^NVIC\.([A-Za-z0-9_]+)\s*=(.*)$")
+
+#: C 里真的打开的中断：NVIC_EnableIRQ(OTG_FS_IRQn) / HAL_NVIC_SetPriority(...)
+_C_IRQ_RE = re.compile(
+    r"(?:NVIC_EnableIRQ|HAL_NVIC_EnableIRQ|NVIC_SetPriority|HAL_NVIC_SetPriority)"
+    r"\s*\(\s*([A-Za-z0-9_]+_IRQn)\b")
+
+#: DMA 句柄实例/通道：hdma_usart1_rx.Instance = DMA2_Stream2;
+#: 以及 hdma_usart1_rx.Init.Channel = DMA_CHANNEL_4;
+_C_DMA_INSTANCE_RE = re.compile(
+    r"(\w+)\.Instance\s*=\s*DMA(\d+)_(Stream|Channel)(\d+)\s*;")
+_C_DMA_CHANNEL_RE = re.compile(
+    r"(\w+)\.Init\.Channel\s*=\s*DMA_CHANNEL_(\d+)\s*;")
+
 
 def _unescape(text: str) -> str:
     """CubeMX 的转义：空格写作 `\\ `，冒号写作 `\\:`。"""
@@ -230,15 +245,21 @@ def normalize_mcu(name):
 def parse_ioc(text):
     pins = {}
     mcu = None
+    irqs = []
     for line in text.splitlines():
         line = line.strip()
         if line.startswith("Mcu.CPN="):
             mcu = line.split("=", 1)[1].strip() or None
             continue
+        nv = _IOC_NVIC_RE.match(line)
+        if nv and nv.group(1).endswith("_IRQn") and nv.group(2).strip().lower().startswith("true"):
+            irqs.append(nv.group(1))
+            continue
         m = _IOC_SIGNAL_RE.match(line)
         if m:
             pins[m.group(1)] = m.group(2)
-    return {"format": "ioc", "mcu": mcu, "pins": pins}
+    return {"format": "ioc", "mcu": mcu, "pins": pins,
+            "irqs": sorted(set(irqs)), "dma": []}
 
 
 def parse_c(text):
@@ -246,7 +267,26 @@ def parse_c(text):
     for m in _C_TABLE_RE.finditer(text):
         pins[m.group(2)] = m.group(1)
     mcu_m = _C_MCU_RE.search(text)
-    return {"format": "c", "mcu": mcu_m.group(1) if mcu_m else None, "pins": pins}
+    irqs = sorted({m.group(1) for m in _C_IRQ_RE.finditer(text)})
+    inst: dict[str, dict] = {}
+    for m in _C_DMA_INSTANCE_RE.finditer(text):
+        handle, controller, kind, number = m.groups()
+        item = {"controller": f"DMA{controller}",
+                "stream": int(number) if kind == "Stream" else None,
+                "channel": int(number) if kind == "Channel" else None}
+        inst[handle] = item
+    for m in _C_DMA_CHANNEL_RE.finditer(text):
+        handle, channel = m.groups()
+        # F4 的 Stream 实例才需要 Init.Channel；F1 的 Channel 实例已经把通道写在
+        # Instance 里，不能再被另一个 F4 字段覆盖（混写时以 Instance 为准）。
+        if handle in inst and inst[handle].get("channel") is None:
+            inst[handle]["channel"] = int(channel)
+    dma = []
+    for handle, item in inst.items():
+        request = handle[5:].upper() if handle.lower().startswith("hdma_") else handle.upper()
+        dma.append({"handle": handle, "request": request, **item})
+    return {"format": "c", "mcu": mcu_m.group(1) if mcu_m else None, "pins": pins,
+            "irqs": irqs, "dma": dma}
 
 
 def extract(path):

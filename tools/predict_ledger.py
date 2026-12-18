@@ -60,6 +60,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import json
 import re
@@ -111,10 +112,27 @@ RULES_V2_APPENDIX = (
 )
 
 #: 规则 profile：rules-v1 必须与旧版 RULES 逐字节相同；rules-v2 只在末尾追加澄清。
-RULES_PROFILES = ("rules-v1", "rules-v2")
+#: rules-v3 在 v1 上追加新板语义、new_source 与构建绑定（当前门禁）；v1/v2 只用于复现历史 run。
+RULES_PROFILES = ("rules-v1", "rules-v2", "rules-v3")
 DEFAULT_RULES_PROFILE = "rules-v1"
 RULES_V2 = RULES + RULES_V2_APPENDIX
-RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2}
+RULES_V3_APPENDIX = (
+    "\n\n当前门禁补充（rules-v3；不改变三态优先级 FAIL > PENDING > PASS）：\n"
+    "- 新板语义：给了 --new（board 里有 new_provenance / 新板事实）时，"
+    "型号一致性比新板 mcu，板载晶振取新板 crystals，旧板只作迁移前事实；"
+    "新板缺主控/晶振 → PENDING，不退回旧板。--new 读不出来或约束缺 new_source → PENDING；"
+    "new_source.kind 或 enet_sha256 不符 → FAIL。\n"
+    "- 旧板→新板变化：约束必须声明 new_source；网表 diff 里变化的脚必须被 pins_mapping 覆盖。\n"
+    "- 构建绑定：固件适配性除固件声明外，还要求 constraints.build.manifest 指向的构建清单存在，"
+    "且 ELF、固件文件与清单列出的源码摘要一致；缺清单/摘要 → PENDING，摘要不一致 → FAIL。\n"
+    "- 中断/DMA：固件声明的中断（NVIC.* / NVIC_EnableIRQ / HAL_NVIC_EnableIRQ 等）"
+    "与 DMA 句柄（Instance/Init.Channel）必须在目标器件的带页码向量表/DMA 请求映射表里；"
+    "名称或映射不符 → FAIL，器件证据缺失 → PENDING。\n"
+    "- 旧板来源：kind=project 比 enet_sha256；kind=project_modified 比 base_enet_sha256 并要声明 modifications；"
+    "kind=kicad 比 design_sha256；kind=synthetic 不判新鲜度。\n"
+)
+RULES_V3 = RULES + RULES_V2_APPENDIX + RULES_V3_APPENDIX
+RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2, "rules-v3": RULES_V3}
 
 
 def normalize_rules_profile(profile: str | None) -> str:
@@ -206,6 +224,29 @@ def _compact_board(old_data: dict | None, new_data: dict | None) -> dict:
     }
 
 
+_REDACT_KEYS = ("note", "_comment", "comment", "description")
+
+
+def _redact_tree(obj):
+    """去掉会直接给出答案/叙事的字段：note、comment、description。
+
+    只用于盲题的题面；默认（redact=False）保持 rules-v1 题面逐字节不变。
+    """
+    if isinstance(obj, dict):
+        return {k: _redact_tree(v) for k, v in obj.items() if k not in _REDACT_KEYS}
+    if isinstance(obj, list):
+        return [_redact_tree(v) for v in obj]
+    return obj
+
+
+def _redact_constraints(constraints: dict) -> dict:
+    """约束是判据输入，但其中的 provenance/note/generated_* 是案件叙事，不是判据数据。"""
+    out = copy.deepcopy(constraints)
+    for key in ("provenance", "generated_at", "generated_by", "gate"):
+        out.pop(key, None)
+    return _redact_tree(out)
+
+
 def _firmware_view(constraints: dict, constraints_path: Path | None) -> dict:
     rel = (constraints.get("firmware") or {}).get("pins")
     if not rel:
@@ -261,7 +302,7 @@ def _pin_capabilities(case: dict, ablation: str = "none") -> dict:
     return out
 
 
-def visible_input(case: dict, ablation: str = "none") -> dict:
+def visible_input(case: dict, ablation: str = "none", redact: bool = False) -> dict:
     """模型能看到的全部信息：输入与规则，不含任何门禁输出。
 
     ablation="no-evidence" 只去掉 ELF 段表（保留 present）与引脚能力（置 null）；
@@ -270,11 +311,18 @@ def visible_input(case: dict, ablation: str = "none") -> dict:
     if ablation not in ABLATIONS:
         raise ValueError(f"未知 ablation：{ablation}（可选：{', '.join(ABLATIONS)}）")
     dev = case["device"]
+    case_view = {"id": case["id"]}
+    if not redact:
+        case_view.update({"title": case["spec"].get("title"),
+                          "description": case["spec"].get("description")})
+    constraints = _redact_constraints(case["constraints"]) if redact else case["constraints"]
+    board = _compact_board(case["old_data"], case["new_data"])
+    if redact:
+        board = _redact_tree(board)
     return {
-        "case": {"id": case["id"], "title": case["spec"].get("title"),
-                 "description": case["spec"].get("description")},
-        "constraints": case["constraints"],
-        "board": _compact_board(case["old_data"], case["new_data"]),
+        "case": case_view,
+        "constraints": constraints,
+        "board": board,
         "firmware": _firmware_view(case["constraints"], case["constraints_path"]),
         "device": {
             "name": (dev.get("device") or dev.get("part_number")),
@@ -291,8 +339,9 @@ def visible_input(case: dict, ablation: str = "none") -> dict:
 # ---------------------------------------------------------------- 预测
 
 def build_prompt(case: dict, ablation: str = "none",
-                 rules_profile: str = DEFAULT_RULES_PROFILE) -> tuple[str, str]:
-    visible = visible_input(case, ablation)
+                 rules_profile: str = DEFAULT_RULES_PROFILE,
+                 redact: bool = False) -> tuple[str, str]:
+    visible = visible_input(case, ablation, redact=redact)
     user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
             "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
@@ -300,9 +349,10 @@ def build_prompt(case: dict, ablation: str = "none",
 
 
 def build_stage_prompt(case: dict, ablation: str = "none",
-                       rules_profile: str = DEFAULT_RULES_PROFILE) -> tuple[str, str]:
+                       rules_profile: str = DEFAULT_RULES_PROFILE,
+                       redact: bool = False) -> tuple[str, str]:
     """逐环节模式：不给总判决，避免把「聚合错误」算成「判据错误」。"""
-    visible = visible_input(case, ablation)
+    visible = visible_input(case, ablation, redact=redact)
     user = ("按规则给 8 个环节各一个判决；不要给总判决，总判决由工具按规则合成。"
             "直接输出 JSON，不要思考过程，不要解释。\n输出形状：\n"
             + json.dumps(STAGE_SCHEMA, ensure_ascii=False, indent=2)
@@ -937,7 +987,8 @@ def entry_key(entry: dict) -> tuple:
     """续跑去重键：(case, vendor, mode, repeat, ablation)。
 
     rules_profile 不进键：一个 run 目录只允许一套规则题面，由
-    ensure_consistent_profile 在续跑前校验，避免不同 profile 混记成一套。
+    ensure_consistent_profile / ensure_consistent_redact 在续跑前校验，
+    避免不同题面混记成一套。
     """
     return (str(entry.get("case")), str(entry.get("vendor")), _mode_of(entry),
             int(entry.get("repeat") or 1), entry.get("ablation") or "none")
@@ -957,6 +1008,15 @@ def ensure_consistent_profile(entries: list[dict], rules_profile: str) -> None:
             f"已有条目的 rules profile 为 {', '.join(profiles)}，"
             f"与本次 rules_profile={rules_profile} 不一致；"
             "同一 run 目录不能混用两套题面，请换独立 run 目录（如 runs/<ts>-eval-rules2）")
+
+
+def ensure_consistent_redact(entries: list[dict], redact_input: bool) -> None:
+    """同一 run 目录不允许混用原题面与去泄漏题面。"""
+    seen = {bool(e.get("redact_input")) for e in entries}
+    if seen and (redact_input not in seen or len(seen) > 1):
+        raise ValueError(
+            f"已有条目的 redact_input={sorted(seen)}，与本次 redact_input={bool(redact_input)} 不一致；"
+            "同一 run 目录不能混用两套题面，请换独立 run 目录（如 runs/<ts>-eval-noleak）")
 
 
 def normalize_entry(entry: dict, default_mode: str = "fields",
@@ -981,6 +1041,7 @@ def normalize_entry(entry: dict, default_mode: str = "fields",
     if e.get("rules_profile") not in RULES_PROFILES:
         e["rules_profile"] = (default_profile if default_profile in RULES_PROFILES
                               else DEFAULT_RULES_PROFILE)
+    e["redact_input"] = bool(e.get("redact_input"))
     e.setdefault("tag", None)
     return e
 
@@ -1114,12 +1175,15 @@ def build_meta(entries: list[dict], invocation: dict | None = None) -> dict:
         "tag": inv.get("tag"),
         "rules_profile": top_profile,
         "rules_profiles": profiles_present or ([inv_profile] if inv_profile else [DEFAULT_RULES_PROFILE]),
+        "redact_input": (bool(inv.get("redact_input")) if inv.get("redact_input") is not None
+                         else any(bool(e.get("redact_input")) for e in entries)),
         "entry_count": len(entries),
         "error_count": sum(1 for e in entries if e.get("error")),
     }
     keep = ("cases_dir", "case_ids", "mode", "modes", "repeat", "ablation", "vendors", "tag",
             "rules_profile", "concurrency", "vendor_concurrency", "label", "attempts",
-            "retry_backoff", "retry_errors", "timeout", "max_tokens", "argv")
+            "retry_backoff", "retry_errors", "timeout", "max_tokens", "argv",
+            "redact_input")
     meta["invocation"] = {k: inv.get(k) for k in keep if k in inv}
     return meta
 
@@ -1208,6 +1272,7 @@ def _run_task(router, task: dict, *, max_attempts: int = MAX_ATTEMPTS,
         "case": task["case_id"], "vendor": vendor, "model": None,
         "mode": mode, "repeat": task["repeat"], "ablation": task["ablation"], "tag": task.get("tag"),
         "rules_profile": task.get("rules_profile") or DEFAULT_RULES_PROFILE,
+        "redact_input": bool(task.get("redact_input")),
         "predicted_verdict": None, "actual": actual, "comparison": None,
         "prediction": None, "error": None, "raw": None,
         "attempts": 0, "attempt_errors": [],
@@ -1295,6 +1360,7 @@ def _fallback_entry(task: dict, exc: BaseException) -> dict:
         "case": task["case_id"], "vendor": task["vendor"], "model": None,
         "mode": task["mode"], "repeat": task["repeat"], "ablation": task["ablation"],
         "rules_profile": task.get("rules_profile") or DEFAULT_RULES_PROFILE,
+        "redact_input": bool(task.get("redact_input")),
         "tag": task.get("tag"), "predicted_verdict": None, "actual": task["actual"],
         "comparison": None, "prediction": None,
         "error": f"{type(exc).__name__}: {exc}", "raw": None,
@@ -1369,7 +1435,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
                retry_backoff: float = 0.5, max_tokens: int | None = None,
                cases_dir: str | Path | None = None, meta: dict | None = None,
                retry_errors: bool = False, rules_profile: str = DEFAULT_RULES_PROFILE,
-               quiet: bool = False) -> tuple[list[dict], str | None]:
+               redact_input: bool = False, quiet: bool = False) -> tuple[list[dict], str | None]:
     """跑一批（案例 × 厂商 × 模式 × 重复 × 消融），返回 (合并后的全部条目, 输出目录)。
 
     兼容旧调用：`run_ledger(case_paths, router, recorder=None, vendors=None, mode="fields")`。
@@ -1397,8 +1463,9 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         actual = actual_view(case)
         prompts = {}
         for m in modes:
-            system, user = (build_stage_prompt(case, ablation, rules_profile) if m == "stages"
-                            else build_prompt(case, ablation, rules_profile))
+            system, user = (build_stage_prompt(case, ablation, rules_profile, redact=redact_input)
+                            if m == "stages"
+                            else build_prompt(case, ablation, rules_profile, redact=redact_input))
             prompts[m] = {"system": system, "user": user,
                           "prompt_sha256": router_mod.prompt_sha256(system, user)}
         case_payloads.append({"case": case, "case_id": case["id"], "actual": actual,
@@ -1427,6 +1494,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
             existing = load_existing_entries(out_dir)
     existing_norm = [normalize_entry(e) for e in (existing or [])]
     ensure_consistent_profile(existing_norm, rules_profile)
+    ensure_consistent_redact(existing_norm, redact_input)
     # 默认：已存在的 key 一律跳过（含失败条目，避免每次续跑重复烧失败条目）；
     # --retry-errors：失败条目不算完成，本次重试并覆盖。
     completed = {entry_key(e) for e in existing_norm
@@ -1447,7 +1515,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
                     tasks.append({
                         "case": cp["case"], "case_id": cp["case_id"], "actual": cp["actual"],
                         "vendor": vendor, "mode": m, "repeat": rep, "ablation": ablation,
-                        "rules_profile": rules_profile,
+                        "rules_profile": rules_profile, "redact_input": bool(redact_input),
                         "tag": tag, "system": prompt["system"], "user": prompt["user"],
                         "prompt_sha256": prompt["prompt_sha256"],
                         "max_tokens": vc["max_tokens"], "timeout": vc["timeout"],
@@ -1493,6 +1561,7 @@ def run_ledger(case_paths: list[Path], router, recorder=None,
         "case_ids": [cp["case_id"] for cp in case_payloads],
         "mode": mode, "modes": modes, "repeat": repeat, "ablation": ablation,
         "vendors": vendors, "tag": tag, "rules_profile": rules_profile,
+        "redact_input": bool(redact_input),
         "concurrency": concurrency,
         "vendor_concurrency": limits, "attempts": max_attempts,
         "retry_backoff": retry_backoff, "retry_errors": retry_errors,
@@ -1552,6 +1621,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--rules-profile", choices=RULES_PROFILES, default=DEFAULT_RULES_PROFILE,
                     help="规则 profile：rules-v1=原 RULES（默认，与旧版逐字节一致）；"
                          "rules-v2=只在末尾追加采样点容差与 verified 语义两条澄清")
+    ap.add_argument("--redact-input", action="store_true",
+                    help="去泄漏题面：去掉 case 的 title/description、constraints 的 note/provenance/"
+                         "generated_* 与 gate 字段；默认关闭以保持 rules-v1 历史题面逐字节一致")
     ap.add_argument("--tag", default=None, help="写进 run 目录名 / 元数据 / 条目")
     ap.add_argument("--timeout", type=float, default=None,
                     help="全局默认单次超时秒数（默认 120；provider 配置的 timeout 优先，Kimi/MiniMax 默认 180）")
@@ -1607,17 +1679,19 @@ def main(argv=None) -> int:
         for case_dir in dirs:
             case = load_case(case_dir)
             for m in modes:
-                system, user = (build_stage_prompt(case, args.ablation, rules_profile)
+                system, user = (build_stage_prompt(case, args.ablation, rules_profile,
+                                                   redact=args.redact_input)
                                 if m == "stages"
-                                else build_prompt(case, args.ablation, rules_profile))
+                                else build_prompt(case, args.ablation, rules_profile,
+                                                  redact=args.redact_input))
                 if len(modes) == 1 and args.ablation == "none":
                     print(f"{case_dir.name:<32} system={len(system)} chars user={len(user)} chars "
-                          f"profile={rules_profile}")
+                          f"profile={rules_profile} redact={args.redact_input}")
                 else:
                     digest = router_mod.prompt_sha256(system, user)
                     print(f"{case_dir.name:<32} mode={m:<6} ablation={args.ablation:<11} "
                           f"system={len(system)} chars user={len(user)} chars "
-                          f"sha256={digest[:12]} profile={rules_profile}")
+                          f"sha256={digest[:12]} profile={rules_profile} redact={args.redact_input}")
         return 0
 
     try:
@@ -1659,6 +1733,7 @@ def main(argv=None) -> int:
         "ablation": args.ablation,
         "vendors": vendors,
         "rules_profile": rules_profile,
+        "redact_input": bool(args.redact_input),
         "concurrency": args.concurrency,
         "vendor_concurrency": vendor_limits,
         "attempts": args.attempts,
@@ -1674,6 +1749,7 @@ def main(argv=None) -> int:
     if args.run_dir:
         try:
             ensure_consistent_profile(load_existing_entries(Path(args.run_dir)), rules_profile)
+            ensure_consistent_redact(load_existing_entries(Path(args.run_dir)), args.redact_input)
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 2
@@ -1701,7 +1777,8 @@ def main(argv=None) -> int:
             concurrency=args.concurrency, vendor_concurrency=vendor_limits,
             existing=existing, max_attempts=args.attempts, retry_backoff=args.retry_backoff,
             max_tokens=args.max_tokens, cases_dir=cases_rel, meta=invocation_meta,
-            retry_errors=args.retry_errors, rules_profile=rules_profile, quiet=False)
+               retry_errors=args.retry_errors, rules_profile=rules_profile,
+               redact_input=args.redact_input, quiet=False)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2

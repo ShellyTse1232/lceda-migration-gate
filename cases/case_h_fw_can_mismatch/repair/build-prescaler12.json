@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "hardware/epoch20/firmware/build-src/build_epoch.py",
+  "generator": {
+    "path": "hardware/epoch20/firmware/build-src/build_epoch.py",
+    "sha256": "ef15a571eaaa6de8c8160150c83b142ba9749c8dcdcd7e42e7d10c45e0a459e8"
+  },
+  "generated_at": "2026-12-18T07:22:31+00:00",
+  "command": [
+    "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "-mcpu=cortex-m4",
+    "-mthumb",
+    "-mfpu=fpv4-sp-d16",
+    "-mfloat-abi=hard",
+    "-specs=nano.specs",
+    "-specs=nosys.specs",
+    "-T",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\link_f407ve.ld",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\startup_gcc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\patched_main.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_it.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_msp.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usb_device.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_desc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_cdc_if.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_conf.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pcd.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pcd_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_ll_usb.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_rcc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_rcc_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash_ramfunc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_gpio.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_dma_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_dma.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pwr.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pwr_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_cortex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_exti.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_can.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_i2c.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_i2c_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_spi.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_tim.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_tim_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_uart.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\system_stm32f4xx.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_core.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_ctlreq.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_ioreq.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_cdc.o",
+    "-o",
+    "D:\\EDA\\lceda-migration-gate\\cases\\case_h_fw_can_mismatch\\repair\\fw-prescaler12.elf",
+    "-Wl,-Map=D:\\EDA\\lceda-migration-gate\\cases\\case_h_fw_can_mismatch\\repair\\fw-prescaler12.map",
+    "-Wl,--gc-sections",
+    "-Wl,--print-memory-usage"
+  ],
+  "toolchain": {
+    "gcc": "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "version": "arm-none-eabi-gcc.exe (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+  },
+  "firmware": {
+    "path": "cases/case_h_fw_can_mismatch/repair/fw-prescaler12.ioc",
+    "sha256": "ff453d7bf4fbad6ca6f6336504e6f0ae1f22a1fb290f068271b06e949416bcfe"
+  },
+  "sources": [
+    {
+      "path": "cases/case_h_fw_can_mismatch/repair/fw-prescaler12.ioc",
+      "sha256": "ff453d7bf4fbad6ca6f6336504e6f0ae1f22a1fb290f068271b06e949416bcfe"
+    },
+    {
+      "path": "hardware/epoch20/firmware/build-src/link_f407ve.ld",
+      "sha256": "52c2f40b82c7f32211813b6e36b605178d283be960a5aa24a15f27d3b76addde"
+    }
+  ],
+  "elf": {
+    "path": "cases/case_h_fw_can_mismatch/repair/fw-prescaler12.elf",
+    "sha256": "c5ac2129e76d304caf2818850b1e6d7d7864ae4d286e1aa4cef9f0fcb574c2b3",
+    "size_bytes": 53984
+  },
+  "patches": {
+    "can1_prescaler": 12
+  },
+  "external_source_tree": {
+    "root": "D:\\EDA\\research\\candidates\\epoch20\\fw\\EPOCH-MAIN\\1",
+    "files": 36,
+    "rollup_sha256": "323b62e069c57c705231c502d5f9edbb3d5deb708788a5a2b2922a61c7c473b2",
+    "note": "仅作构建追溯；源码树不随仓库分发，门禁不核验这一项"
+  }
+}

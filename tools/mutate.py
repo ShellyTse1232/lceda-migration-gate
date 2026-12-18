@@ -249,7 +249,7 @@ def m_model_other(ctx: MutCtx) -> None:
 
 
 def m_pin_boot0(ctx: MutCtx) -> None:
-    """把 CAN1_TX 指到 BOOT0：官方引脚数据里没有这个脚，按纪律应是 PENDING（缺证据）。"""
+    """把 CAN1_TX 指到 BOOT0：官方数据里 BOOT0 存在但没有任何可复用信号，不能当 CAN。"""
     ctx.constraints.setdefault("pins_mapping", []).append(
         {"signal": "CAN1_TX", "target_pin": "BOOT0", "board_net": "BOOT0"})
 
@@ -296,6 +296,36 @@ def m_new_board_wrong_mcu(ctx: MutCtx) -> None:
     board = json.loads(ctx.new.read_text(encoding="utf-8"))
     board.setdefault("mcu", {})["part_number"] = "STM32F407VGT6"
     ctx.new = ctx.write_json("new-mcu-wrong.json", board)
+
+
+def m_build_manifest_elf(ctx: MutCtx) -> None:
+    """构建清单里的 ELF 摘要改掉：旧 ELF 与清单对不上，固件适配性必须 FAIL。"""
+    build = ctx.constraints.get("build") or {}
+    manifest_rel = build.get("manifest")
+    if not manifest_rel:
+        raise ValueError("约束里没有 build.manifest")
+    manifest_path = Path(manifest_rel)
+    if not manifest_path.is_absolute():
+        for candidate in (ctx.case_dir / manifest_path, REPO / manifest_path):
+            if candidate.is_file():
+                manifest_path = candidate
+                break
+        else:
+            raise ValueError(f"构建清单不存在：{manifest_rel}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    sha = ((manifest.get("elf") or {}).get("sha256") or "0" * 64)
+    manifest.setdefault("elf", {})["sha256"] = sha[:-1] + ("0" if sha[-1] != "0" else "1")
+    bad = ctx.write_json("build-bad-elf.json", manifest)
+    ctx.constraints["build"] = {"manifest": str(bad)}
+
+
+def m_kicad_source_sha(ctx: MutCtx) -> None:
+    """KiCad 来源摘要改一位：旧板事实不再与声明的原理图一致。"""
+    old_source = ctx.constraints.get("old_source")
+    if not isinstance(old_source, dict) or not old_source.get("design_sha256"):
+        raise ValueError("约束里没有 old_source.design_sha256")
+    sha = old_source["design_sha256"]
+    old_source["design_sha256"] = sha[:-1] + ("0" if sha[-1] != "0" else "1")
 
 
 def _crystal_hz(value) -> int:
@@ -370,8 +400,8 @@ MUTATIONS: list[Mutation] = [
              "94 KB 的真实固件放进 64 KB 预算", m_elf_bigger),
     Mutation("model-other", "case_g_real_hold", "型号一致性", ("FAIL",),
              "目标型号与工程实际型号不是同一颗", m_model_other),
-    Mutation("pin-boot0", "case_g_real_hold", "引脚占用与复用", ("PENDING",),
-             "目标脚 BOOT0 不在官方引脚数据里：缺证据，按纪律应 PENDING", m_pin_boot0),
+    Mutation("pin-boot0", "case_g_real_hold", "引脚占用与复用", ("FAIL",),
+             "目标脚 BOOT0 在官方数据里没有任何可复用信号：不能当 CAN1_TX", m_pin_boot0),
     Mutation("new-source-sha", "case_k_real_rev2_declared", "旧板→新板变化", ("FAIL",),
              "约束里的新板快照摘要换回旧板摘要：新板事实与声明不是同一次导出", m_new_source_sha),
     Mutation("crystal-two", "case_g_real_hold", "板载晶振", ("PENDING",),
@@ -394,6 +424,12 @@ MUTATIONS: list[Mutation] = [
     Mutation("new-board-mcu-wrong", "case_k_real_rev2_declared", "型号一致性", ("FAIL",),
              "新板主控改成 VGT6，约束目标是 VET6TR：换主控必须读新板",
              m_new_board_wrong_mcu),
+    Mutation("build-manifest-elf", "case_g_real_hold", "固件适配性", ("FAIL",),
+             "构建清单的 ELF 摘要改一位：旧 ELF 与清单不一致，构建绑定必须拦住",
+             m_build_manifest_elf),
+    Mutation("kicad-source-sha", "case_c_size", "旧板事实来源", ("FAIL",),
+             "真实 Blue Pill 的 KiCad 原理图摘要改一位：旧板事实与声明不是同一版",
+             m_kicad_source_sha),
 ]
 
 

@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -104,6 +105,29 @@ def check_old_source(constraints: dict, old_device: dict | None) -> dict:
     if not kind:
         return {"verdict": PENDING, "summary": "旧硬件描述未声明来源类型",
                 "detail": detail, "reasons": ["old_device._provenance.kind 缺失"]}
+    if want == "project_modified":
+        if kind != "project":
+            return {"verdict": FAIL, "summary": "旧板事实来源类型不一致",
+                    "detail": detail,
+                    "reasons": [f"约束按 project_modified 引用，文件却是 {kind}"]}
+        base_want = (decl.get("base_enet_sha256") or "").strip()
+        base_got = (prov.get("enet_sha256") or "").strip()
+        detail.append(f"基线摘要：{base_want[:12] or '<空>'}…  文件摘要：{base_got[:12] or '<空>'}…")
+        if not base_want or not base_got:
+            return {"verdict": PENDING, "summary": "缺少基线的工程快照摘要",
+                    "detail": detail, "reasons": ["base_enet_sha256 缺失"]}
+        if base_want != base_got:
+            return {"verdict": FAIL, "summary": "旧板事实的工程基线不一致",
+                    "detail": detail,
+                    "reasons": ["base_enet_sha256 不同：旧板基线不是声明的工程快照"]}
+        mods = decl.get("modifications") or (old_device or {}).get("_synthetic_note")
+        if not mods:
+            return {"verdict": PENDING, "summary": "声明了修改版旧板但没写改了什么",
+                    "detail": detail, "reasons": ["old_source.modifications / old_device._synthetic_note 缺失"]}
+        detail.append(f"合成改动：{mods}")
+        return {"verdict": PASS,
+                "summary": "真实工程快照 + 已声明的合成改动（不是原始未改快照）",
+                "detail": detail, "reasons": []}
     if kind != want:
         return {"verdict": FAIL, "summary": "旧板事实来源类型不一致",
                 "detail": detail,
@@ -127,8 +151,22 @@ def check_old_source(constraints: dict, old_device: dict | None) -> dict:
         return {"verdict": PASS, "summary": "与声明的工程快照一致",
                 "detail": detail, "reasons": []}
 
+    if kind == "kicad":
+        a = (decl.get("design_sha256") or "").strip()
+        b = (prov.get("design_sha256") or "").strip()
+        detail.append(f"源码树摘要：{a[:12] or '<空>'}…  文件摘要：{b[:12] or '<空>'}…")
+        if not a or not b:
+            return {"verdict": PENDING, "summary": "缺少 KiCad 原理图摘要，无法判断新鲜度",
+                    "detail": detail, "reasons": ["design_sha256 缺失"]}
+        if a != b:
+            return {"verdict": FAIL, "summary": "旧板事实与声明的 KiCad 原理图不一致",
+                    "detail": detail,
+                    "reasons": ["design_sha256 不同：旧板事实可能过期，或来自另一版原理图"]}
+        return {"verdict": PASS, "summary": "与声明的 KiCad 原理图一致",
+                "detail": detail, "reasons": []}
+
     return {"verdict": PENDING, "summary": f"未知的来源类型：{kind}",
-            "detail": detail, "reasons": ["只认识 synthetic / project"]}
+            "detail": detail, "reasons": ["只认识 synthetic / project / kicad"]}
 
 
 # ---------------------------------------------------------------- 板载晶振
@@ -222,6 +260,7 @@ def check_crystal(constraints: dict, old_device: dict | None,
 
 PIN_DATA_BY_FAMILY = {
     "STM32F407": REPO / "devices" / "evidence" / "STM32F407VGTx.pin-data.xml",
+    "STM32F103": REPO / "devices" / "evidence" / "STM32F103C8Tx.pin-data.xml",
 }
 
 
@@ -297,6 +336,188 @@ def check_pins(constraints: dict, device: dict, board_facts: list | None = None)
 
 
 # ---------------------------------------------------------------- 固件适配性
+
+def _sha256_file(path) -> str | None:
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def _resolve_build_path(constraints_path: Path, rel: str) -> Path:
+    p = Path(rel)
+    if p.is_absolute():
+        return p
+    for candidate in (constraints_path.parent / p, REPO / p):
+        if candidate.is_file():
+            return candidate
+    return constraints_path.parent / p
+
+
+def check_build_binding(constraints: dict, constraints_path: Path,
+                        elf_path) -> dict:
+    """ELF 与固件文件/构建清单的绑定。
+
+    构建清单由构建脚本生成（记录固件/源码/ELF 的 SHA-256 与构建命令）。
+    缺清单、缺 ELF、缺摘要 → PENDING；任一项摘要对不上 → FAIL。
+    没有构建清单的 PASS 不允许出现——旧 ELF + 改过的 .ioc 会在这里被拦住。
+    """
+    if elf_path is None or not Path(elf_path).is_file():
+        return {"verdict": PENDING, "summary": "没有 ELF，构建绑定未验证",
+                "detail": [], "reasons": ["构建绑定需要 ELF 产物"]}
+    build = constraints.get("build")
+    if not isinstance(build, dict) or not build.get("manifest"):
+        return {"verdict": PENDING, "summary": "未声明构建绑定清单",
+                "detail": [], "reasons": ["constraints.build.manifest 缺失"]}
+    manifest_path = _resolve_build_path(constraints_path, str(build["manifest"]))
+    if not manifest_path.is_file():
+        return {"verdict": PENDING, "summary": "构建绑定清单不存在",
+                "detail": [], "reasons": [f"清单不存在：{manifest_path}"]}
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {"verdict": PENDING, "summary": "构建绑定清单无法解析",
+                "detail": [], "reasons": [f"{manifest_path}: {exc}"]}
+    if not isinstance(manifest, dict):
+        return {"verdict": PENDING, "summary": "构建绑定清单格式不对",
+                "detail": [], "reasons": ["清单顶层不是对象"]}
+
+    detail = [f"构建清单：{manifest_path}"]
+    actual_elf = _sha256_file(elf_path)
+    want_elf = ((manifest.get("elf") or {}).get("sha256") or "").strip()
+    if not want_elf:
+        return {"verdict": PENDING, "summary": "构建清单缺 ELF 摘要",
+                "detail": detail, "reasons": ["manifest.elf.sha256 缺失"]}
+    if actual_elf != want_elf:
+        return {"verdict": FAIL, "summary": "ELF 与构建清单不一致",
+                "detail": detail + [f"实际 ELF：{actual_elf[:12]}…", f"清单 ELF：{want_elf[:12]}…"],
+                "reasons": ["ELF 摘要与构建清单不一致：可能用了旧 ELF，或清单不是这次构建的"]}
+
+    rel = (constraints.get("firmware") or {}).get("pins")
+    if not rel:
+        return {"verdict": PENDING, "summary": "约束没有固件文件，无法核对构建绑定",
+                "detail": detail, "reasons": ["constraints.firmware.pins 缺失"]}
+    fw_path = Path(rel)
+    if not fw_path.is_absolute():
+        fw_path = (constraints_path.parent / fw_path).resolve()
+    actual_fw = _sha256_file(fw_path)
+    want_fw = ((manifest.get("firmware") or {}).get("sha256") or "").strip()
+    if not want_fw:
+        return {"verdict": PENDING, "summary": "构建清单缺固件摘要",
+                "detail": detail, "reasons": ["manifest.firmware.sha256 缺失"]}
+    if actual_fw != want_fw:
+        return {"verdict": FAIL, "summary": "固件文件与构建清单不一致",
+                "detail": detail + [f"实际固件：{actual_fw[:12] if actual_fw else '<无>'}…",
+                                    f"清单固件：{want_fw[:12]}…"],
+                "reasons": ["固件摘要与构建清单不一致：固件文件改过但 ELF 没重编，或清单不是这次构建的"]}
+
+    for item in manifest.get("sources") or []:
+        if not isinstance(item, dict) or not item.get("path") or not item.get("sha256"):
+            continue
+        src = Path(item["path"])
+        if not src.is_absolute():
+            src = REPO / src
+        actual = _sha256_file(src)
+        if actual is None:
+            return {"verdict": PENDING, "summary": "构建清单里的源码文件不存在",
+                    "detail": detail, "reasons": [f"清单列出的源码不存在：{src}"]}
+        if actual != item["sha256"]:
+            return {"verdict": FAIL, "summary": "构建源码与清单不一致",
+                    "detail": detail + [f"源码：{item['path']}",
+                                        f"实际：{actual[:12]}…  清单：{item['sha256'][:12]}…"],
+                    "reasons": [f"构建输入已变：{item['path']}"]}
+
+    detail.append(f"ELF SHA-256：{actual_elf[:12]}…")
+    detail.append(f"固件 SHA-256：{actual_fw[:12]}…")
+    return {"verdict": PASS, "summary": "ELF 与固件/构建清单绑定一致",
+            "detail": detail, "reasons": []}
+
+
+def _load_irq_dma(device: dict) -> dict | None:
+    rel = device.get("irq_dma")
+    if not rel:
+        return None
+    path = Path(rel)
+    if not path.is_absolute():
+        path = REPO / path
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def check_irq_dma(info: dict, device: dict) -> dict:
+    """固件声明的 IRQ/DMA 是否在目标器件上有带页码的证据。
+
+    IRQ 名不在目标器件向量表 → FAIL；DMA 句柄的 controller/stream/channel 与
+    目标器件的 DMA 请求映射不符 → FAIL；没有该外设的 DMA 映射证据 → PENDING。
+    """
+    irqs = info.get("irqs") or []
+    dma = info.get("dma") or []
+    if not irqs and not dma:
+        return {"detail": ["固件未声明中断/DMA，未比对"], "problems": [], "pending": []}
+    data = _load_irq_dma(device)
+    if data is None:
+        return {"detail": [], "problems": [],
+                "pending": ["器件缺少 IRQ/DMA 证据文件：无法核对固件里的中断/DMA"]}
+    interrupts = data.get("interrupts") or {}
+    system = set(data.get("system_interrupts") or [])
+    dma_map = data.get("dma") or {}
+    src = data.get("source") or {}
+    doc = src.get("document") or "reference manual"
+    detail, problems, pending = [], [], []
+
+    for irq in irqs:
+        name = irq[:-5] if irq.endswith("_IRQn") else irq
+        if name in system:
+            detail.append(f"IRQ {irq}：内核系统异常，目标器件适用")
+        elif name in interrupts:
+            e = interrupts[name]
+            detail.append(f"IRQ {irq}：目标器件 IRQ {e.get('irq')}（{e.get('doc')} {e.get('table')} p.{e.get('page')}）")
+        else:
+            problems.append(
+                f"固件声明中断 {irq} 不在目标器件 {device.get('device')} 的向量表里（{doc}）")
+
+    for item in dma:
+        request = item.get("request") or ""
+        entries = dma_map.get(request)
+        if not entries:
+            pending.append(f"DMA 请求 {request} 没有目标器件的映射证据（{doc}），无法判定")
+            continue
+        target_uses_streams = any(e.get("stream") is not None for e in entries)
+        if target_uses_streams and item.get("stream") is None:
+            ok, why = False, "目标器件需要 stream+channel，固件只给了 channel"
+        elif not target_uses_streams and item.get("stream") is not None:
+            ok, why = False, "目标器件只有 channel，固件给的却是 stream 映射"
+        else:
+            ok = False
+            for e in entries:
+                if e.get("controller") != item.get("controller"):
+                    continue
+                if target_uses_streams and e.get("stream") != item.get("stream"):
+                    continue
+                if e.get("channel") is not None and e.get("channel") != item.get("channel"):
+                    continue
+                ok = True
+                break
+            why = "" if ok else "controller/stream/channel 与目标器件映射不符"
+        if ok:
+            e = next(e for e in entries if e.get("controller") == item.get("controller")
+                     and (not target_uses_streams or e.get("stream") == item.get("stream"))
+                     and (e.get("channel") is None or e.get("channel") == item.get("channel")))
+            detail.append(f"DMA {request}：固件 {item.get('controller')}"
+                          f"{' stream ' + str(item.get('stream')) if item.get('stream') is not None else ''}"
+                          f"{' channel ' + str(item.get('channel')) if item.get('channel') is not None else ''}"
+                          f" 与目标一致（{e.get('doc')} {e.get('table')} p.{e.get('page')}）")
+        else:
+            allowed = "；".join(
+                f"{e.get('controller')}"
+                f"{' stream ' + str(e.get('stream')) if e.get('stream') is not None else ''}"
+                f"{' channel ' + str(e.get('channel')) if e.get('channel') is not None else ''}"
+                for e in entries)
+            problems.append(f"DMA 映射 {request}：{why}（目标允许：{allowed}）")
+    return {"detail": detail, "problems": problems, "pending": pending}
 
 def _declares_clock(c: dict) -> bool:
     pll = c.get("pll") or {}
@@ -423,7 +644,8 @@ def _compare_can(fw_clock: dict | None, fw_can: dict | None, c: dict,
     return True
 
 
-def check_firmware(constraints: dict, constraints_path: Path, device: dict) -> dict:
+def check_firmware(constraints: dict, constraints_path: Path, device: dict,
+                   elf_path=None) -> dict:
     """固件声明的引脚、时钟、CAN 是否与约束一致。
 
     引脚是必要面；时钟是必要面（约束声明了就必须能在固件里看到）；
@@ -484,18 +706,43 @@ def check_firmware(constraints: dict, constraints_path: Path, device: dict) -> d
     _compare_clock(info.get("clock"), clock_req, problems, detail, pending)
     can_checked = _compare_can(info.get("clock"), info.get("can"), clock_req,
                                problems, detail, pending)
+    irq_dma = check_irq_dma(info, device)
+    detail += irq_dma["detail"]
+    problems += irq_dma["problems"]
+    pending += irq_dma["pending"]
+
+    had_problems = bool(problems)
+    had_pending = list(pending)
+    binding = {"verdict": None, "summary": "", "detail": [], "reasons": []}
+    if elf_path is not None and Path(elf_path).is_file():
+        binding = check_build_binding(constraints, constraints_path, elf_path)
+        detail += binding["detail"]
+        if binding["verdict"] == FAIL:
+            problems.extend(binding["reasons"])
+        elif binding["verdict"] == PENDING:
+            pending.extend(binding["reasons"])
+        if binding["verdict"] != PASS:
+            detail += [f"构建绑定：{r}" for r in binding["reasons"]]
+    else:
+        detail.append("构建绑定未验证（没有 ELF）")
 
     if problems:
-        return {"verdict": FAIL, "summary": "固件与约束不一致",
+        summary = "固件与构建清单不一致" if (
+            binding["verdict"] == FAIL and not had_problems) else "固件与约束不一致"
+        return {"verdict": FAIL, "summary": summary,
                 "detail": detail, "reasons": problems}
     if pending:
-        return {"verdict": PENDING, "summary": "固件侧缺输入，无法判定",
+        summary = (binding["summary"] if binding["verdict"] == PENDING and not had_pending
+                   else "固件侧缺输入，无法判定")
+        return {"verdict": PENDING, "summary": summary,
                 "detail": detail, "reasons": pending}
     if not mapping:
         return {"verdict": PENDING, "summary": "约束没有引脚映射，固件无从对照",
                 "detail": detail, "reasons": []}
     summary = ("固件引脚、时钟与 CAN 配置均与约束一致" if can_checked
                else "固件引脚与时钟配置均与约束一致（CAN 未比对）")
+    if binding["verdict"] == PASS:
+        summary += "，ELF 与固件构建绑定一致"
     return {"verdict": PASS, "summary": summary,
             "detail": detail, "reasons": []}
 
@@ -728,13 +975,15 @@ def run(constraints_path: Path, old_path: Path | None,
             board_change = change.pop("changes", [])
             stages.append({"stage": "旧板→新板变化", **change})
 
-    # 5. 引脚占用与复用：以最新已知的板级事实为准（给了新板就用新板）
-    board_facts = (new_board.get("board_pins") or None) if new_board else None
+    # 5. 引脚占用与复用：以最新已知的板级事实为准（给了新板就用新板；
+    #    没给新板时优先用 old_device 的完整网表，而不是 constraints 里的 6 条摘录）
+    board_facts = ((new_board.get("board_pins") or None) if new_board
+                   else ((old_device or {}).get("board_pins") or None))
     stages.append({"stage": "引脚占用与复用", **check_pins(constraints, device, board_facts)})
 
     # 6. 固件适配性
     stages.append({"stage": "固件适配性",
-                   **check_firmware(constraints, constraints_path, device)})
+                   **check_firmware(constraints, constraints_path, device, elf_path)})
 
     # 7. 时钟
     c = clock_mod.evaluate(constraints, device)

@@ -13,7 +13,7 @@
 | `case_a` | case_a | gate | —（薄封装：直接引用 cases/case_a 的原始输入） | **FAIL** | 型号一致性=FAIL；跳过 6 项 |
 | `case_b_clock` | case_b_clock | gate | —（薄封装：直接引用 cases/case_b_clock 的原始输入） | **PASS** | 全 PASS |
 | `case_c_size` | case_c_size | gate | —（薄封装：直接引用 cases/case_c_size 的原始输入） | **FAIL** | 型号一致性=PENDING；板载晶振=PENDING；引脚占用与复用=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PENDING；固件体积=FAIL |
-| `case_d_fit` | case_d_fit | gate | —（薄封装：直接引用 cases/case_d_fit 的原始输入） | **PENDING** | 型号一致性=PENDING；板载晶振=PENDING；引脚占用与复用=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PENDING |
+| `case_d_fit` | case_d_fit | gate | —（薄封装：直接引用 cases/case_d_fit 的原始输入） | **PENDING** | 型号一致性=PENDING；板载晶振=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PENDING |
 | `case_e_real_project` | case_e_real_project | gate | —（薄封装：直接引用 cases/case_e_real_project 的原始输入） | **PENDING** | 型号一致性=PENDING；引脚占用与复用=PENDING；固件适配性=PENDING；固件体积=PENDING |
 | `case_f_pin_conflict` | case_f_pin_conflict | gate | —（薄封装：直接引用 cases/case_f_pin_conflict 的原始输入） | **FAIL** | 型号一致性=PENDING；引脚占用与复用=FAIL；固件适配性=FAIL；固件体积=PENDING |
 | `case_g_real_hold` | case_g_real_hold | gate | —（薄封装：直接引用 cases/case_g_real_hold 的原始输入） | **PASS** | 全 PASS |
@@ -101,7 +101,7 @@ PLAN §19.3 目标：八个环节每个至少 5 次 FAIL 与 5 次 PENDING。下
 | 旧板事实来源 | 1 | case_t_stale_source | 1 | case_o_no_old_board | 4 | 4 |
 | 板载晶振 | 2 | case_m_crystal_mismatch、var_g_hse_8mhz | 6 | case_c_size、case_d_fit、case_n_crystal_two、case_o_no_old_board、var_b_no_hse、var_g_no_crystal_record | 3 | — |
 | 旧板→新板变化 | 4 | case_i_board_change、case_j_real_rev2、var_k_only_one_declared、var_k_wrong_board_net | 1 | var_g_new_board_old_pins_missing | 1 | 4 |
-| 引脚占用与复用 | 5 | case_f_pin_conflict、case_j_real_rev2、case_r_pin_capability、var_f_pin_duplicate、var_k_wrong_board_net | 4 | case_c_size、case_d_fit、case_e_real_project、var_b_no_pins_mapping | — | 1 |
+| 引脚占用与复用 | 5 | case_f_pin_conflict、case_j_real_rev2、case_r_pin_capability、var_f_pin_duplicate、var_k_wrong_board_net | 3 | case_c_size、case_e_real_project、var_b_no_pins_mapping | — | 2 |
 | 固件适配性 | 9 | case_f_pin_conflict、case_h_fw_can_mismatch、case_l_sample_point、case_p_clock_overclock、case_r_pin_capability、var_b_apb1_div2、var_q_sample_target_75、var_f_pin_duplicate、var_g_hse_8mhz | 4 | case_c_size、case_d_fit、case_e_real_project、var_b_no_pins_mapping | — | 1 |
 | 时钟与 CAN 位时序 | 3 | case_p_clock_overclock、var_b_apb1_div2、var_b_pll_source_hsi | 3 | case_c_size、case_d_fit、var_b_no_hse | 2 | 2 |
 | 固件体积 | 3 | case_c_size、var_b_flash_over_one、var_b_ram_over | 4 | case_e_real_project、case_f_pin_conflict、var_g_no_elf、var_f_pin_duplicate | 2 | 1 |
@@ -110,13 +110,13 @@ PLAN §19.3 目标：八个环节每个至少 5 次 FAIL 与 5 次 PENDING。下
 
 **FAIL 缺口**：型号一致性 1/5；旧板事实来源 1/5；板载晶振 2/5；旧板→新板变化 4/5；时钟与 CAN 位时序 3/5；固件体积 3/5。达到 5 的：引脚占用与复用 5/5、固件适配性 9/5
 
-**PENDING 缺口**：旧板事实来源 1/5；旧板→新板变化 1/5；引脚占用与复用 4/5；固件适配性 4/5；时钟与 CAN 位时序 3/5；固件体积 4/5。达到 5 的：型号一致性 7/5、板载晶振 6/5
+**PENDING 缺口**：旧板事实来源 1/5；旧板→新板变化 1/5；引脚占用与复用 3/5；固件适配性 4/5；时钟与 CAN 位时序 3/5；固件体积 4/5。达到 5 的：型号一致性 7/5、板载晶振 6/5
 
 结构性原因（不是漏写，是 40 例口径的上限）：
 
 1. **型号一致性 FAIL** 在 A–T 里只有门禁 A（型号错配会跳过后续全部环节）；**旧板事实来源 FAIL** 只有门禁 T。再各加 4 个同类变体只会重复同一形状（A 连 6 个环节都跳过），挤掉引脚/晶振/时钟/体积/变化等不同分支，因此未凑数。
 2. **旧板→新板变化** 只在给了新板事实时执行；A–T 里只有 I/J/K 带 `new_board`。变体坚持「1 个主要变量」：K 的两个 FAIL 变体 + 门禁 I/J 共 4 例；再派生「K 的 rev2 新板多改一处」与门禁 I 形状重复，未加。
-3. **PENDING 侧**：A–T 已有 4 例；6 个 PENDING 变体各只改 1 个主要变量，通常只让 1–2 个环节 PENDING。本集共 30 个「环节-PENDING」命中，要让 8 个环节各 ≥5 次需要 ≥40 个命中——40 例上限下不现实；优先保证每类 PENDING 的精确归属（型号/来源/晶振/引脚/固件/时钟/体积/变化）都至少有一例。
+3. **PENDING 侧**：A–T 已有 4 例；6 个 PENDING 变体各只改 1 个主要变量，通常只让 1–2 个环节 PENDING。本集共 29 个「环节-PENDING」命中，要让 8 个环节各 ≥5 次需要 ≥40 个命中——40 例上限下不现实；优先保证每类 PENDING 的精确归属（型号/来源/晶振/引脚/固件/时钟/体积/变化）都至少有一例。
 4. **本轮口径外**（U–AD 门禁案例有、但不进评测集）：旧板来源类型不一致（V）、新板快照过期（W）、新板来源类型不一致（AA）、RTC-only 晶振（Z）、`mcu.hse_hz` 退路（AD）、采样点刚出容差 88.5（Y）、只声明 2/4（AC）、声明网络写错（U）。其中 U 的同类由 `var_k_wrong_board_net` 覆盖，X 由 `var_b_ram_over` 覆盖，AB 由 `var_b_flash_over_one` 覆盖；其余留在门禁验收表，不混入本轮评测集。
 
 ## 3. 相对建议清单的偏差与构造说明（均已用真实 gate.run 实跑确认）

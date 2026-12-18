@@ -44,6 +44,34 @@ def test_normalize_mcu_strips_reel_suffix():
     assert fw_pins.normalize_mcu("STM32F407VGT6") != "STM32F407VET6"
 
 
+def test_extract_c_irq_and_dma_declarations(tmp_path):
+    p = tmp_path / "main.c"
+    p.write_text(
+        '#define TARGET_MCU "STM32F407VGT6"\n'
+        "static void f(void) {\n"
+        "    NVIC_EnableIRQ(OTG_FS_IRQn);\n"
+        "    hdma_usart1_rx.Instance = DMA2_Stream2;\n"
+        "    hdma_usart1_rx.Init.Channel = DMA_CHANNEL_4;\n"
+        "}\n", encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["irqs"] == ["OTG_FS_IRQn"]
+    assert info["dma"] == [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                            "controller": "DMA2", "stream": 2, "channel": 4}]
+
+
+def test_extract_c_f1_dma_channel_instance_not_overwritten(tmp_path):
+    p = tmp_path / "main.c"
+    p.write_text(
+        '#define TARGET_MCU "STM32F103C8T6"\n'
+        "static void f(void) {\n"
+        "    hdma_usart1_rx.Instance = DMA1_Channel5;\n"
+        "    hdma_usart1_rx.Init.Channel = DMA_CHANNEL_4;\n"
+        "}\n", encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["dma"] == [{"handle": "hdma_usart1_rx", "request": "USART1_RX",
+                            "controller": "DMA1", "stream": None, "channel": 5}]
+
+
 def test_parse_ioc_clock_and_can(tmp_path):
     p = tmp_path / "1.ioc"
     p.write_text(

@@ -1,6 +1,6 @@
 {
   "title": "案例 B：换主控 F103→F407 后的时钟、CAN 位时序与体积全链路",
-  "description": "旧板取自 Blue Pill 原理图导入件（STM32F103C8T6，8MHz）；改版后的新板是合成的 F407VGT6 目标板事实（8MHz，4 个判定脚的网路与旧板一致），用 --new 交给门禁。USB 继续占用 PA11/PA12，CAN 因此改走 PB8/PB9（AF9，数据手册 Table 9）。固件是 examples/f407_minimal 编出的真实 F407 产物，其 PLL/分频与约束文件完全一致。器件常数已逐条对照 RM0090/DS8626 并记录页码；新板是合成夹具，只用于验证换主控这条链路。",
+  "description": "旧板取自 Blue Pill 原理图导入件（STM32F103C8T6，8MHz）；改版后的新板是合成的 F407VGT6 目标板事实（8MHz，4 个判定脚的网络与旧板一致），用 --new 交给门禁。USB 继续占用 PA11/PA12，CAN 因此改走 PB8/PB9（AF9，数据手册 Table 9）。固件是 examples/f407_minimal 编出的真实 F407 产物，其 PLL/分频与约束文件完全一致。器件常数已逐条对照 RM0090/DS8626 并记录页码；新板是合成夹具，只用于验证换主控这条链路。",
   "constraints": "../../cases/case_b_clock/constraints.json",
   "old": "../../cases/case_b_clock/old_device.json",
   "new": "../../cases/case_b_clock/new_board.json",

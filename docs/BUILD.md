@@ -92,3 +92,25 @@ Memory region         Used Size  Region Size  %age Used
 就是一份和案例无关的固件。
 
 边界同样要说清：它是最小示例固件，不是产品固件；没上板跑过。
+
+## 7. 构建清单（`constraints.build.manifest`）
+
+门禁从 2026-12-18 起要求：只要给了 ELF，固件适配性阶段就必须有构建清单。清单把
+**ELF、固件配置文件、源码、链接脚本**的 SHA-256 与构建命令写在一起，门禁逐项复核；
+缺清单/摘要 → PENDING，摘要不一致 → FAIL。两个构建脚本都能生成：
+
+```powershell
+python examples\f407_minimal\build.py --out cases\case_b_clock\fw.elf `
+    --manifest cases\case_b_clock\build.json
+
+python hardware\epoch20\firmware\build-src\build_epoch.py `
+    --out hardware\epoch20\firmware\epoch_main.elf `
+    --firmware hardware\epoch20\firmware\1.ioc `
+    --manifest hardware\epoch20\firmware\build.json
+```
+
+Q 的 5/1 采样点变体（`cases/case_q_sample_point_ok/build.json`）、M 的 HSE=8/PLLM=8
+变体（`cases/case_m_crystal_mismatch/build.json`）和 H 的 CAN 预分频 12 修复件
+（`cases/case_h_fw_can_mismatch/repair/build-prescaler12.json`）都是这样生成的。
+清单是普通 JSON，不是签名；它能拦住「换 ELF/改 `.ioc` 忘了同步清单」，但不能防
+有意同时改清单和摘要。详见 README §10 第 25 条。

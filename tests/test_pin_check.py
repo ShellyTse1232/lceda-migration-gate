@@ -87,3 +87,15 @@ def test_official_data_pb9_is_not_can2_rx_and_pb8_is_can1_rx():
     assert "CAN1_RX" in pins["PB8"]
     assert pin_check.check(pins, "CAN1_RX", "PB8")["ok"] is True
     assert pin_check.check(pins, "CAN2_RX", "PB12")["ok"] is True
+
+
+def test_f103_official_pin_data_covers_blue_pill_usb_and_can():
+    path = REPO / "devices" / "evidence" / "STM32F103C8Tx.pin-data.xml"
+    pins = pin_check.load_pin_data(path)
+    assert len(pins) == 48
+    for signal, pin in (("USB_DM", "PA11"), ("USB_DP", "PA12"),
+                        ("CAN1_TX", "PB9"), ("CAN1_RX", "PB8")):
+        assert pin_check.check(pins, signal, pin)["ok"] is True, (signal, pin)
+    # F103 没有 CAN2；PB9 也不能当 CAN2_RX。
+    assert pin_check.check(pins, "CAN2_RX", "PB9")["ok"] is False
+    assert pin_check.check(pins, "CAN1_RX", "PA11")["ok"] is True  # PA11 的 CANRX 重映射

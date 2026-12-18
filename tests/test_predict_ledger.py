@@ -1199,26 +1199,28 @@ def test_cli_retry_errors_flag_controls_failed_entries(isolated_providers, tmp_p
 
 SNAPSHOT = REPO / "build" / "predict_ledger.ea5cc6c.py"
 
-#: 旧版（ea5cc6c）题面冻结值：RULES 原文 sha256 与代表性案例的 prompt_sha256。
-#: build/ 不入库、快照可能不在；这些常量保证默认 rules-v1 的题面始终被锁住。
+#: rules-v1 题面冻结值：RULES 原文 sha256 与代表性案例的 prompt_sha256。
+#: build/ 不入库、快照可能不在；这些常量保证默认题面始终被锁住。
+#: 2026-12-18 清理过期 case note（G/H/I/N/O/Q/R/T 等）后，G 的 prompt_sha256 更新；
+#: 旧题面全文仍保存在 runs/20261214T154152Z-eval/llm/ 与 20261217 rules2 run 里。
 RULES_SHA256_V1 = "5f3ea05598c1a8ba10bf5124d0754ace9b9a747d604cd16f0dd5cbad2fa5d223"
 PROMPT_SHA256_V1 = {
     ("case_g_real_hold", "fields", "none"):
-        "ef45bc8b70686b1fed126702ddf89e4ad73515fff9f3e01649595ecd5c81014c",
+        "9fd0b550619c6f7faf99f8115fb5622dc667ad0376ce26645bd66af70b15dbca",
     ("case_g_real_hold", "fields", "no-evidence"):
-        "4467434e7c208feaa39221b57fbe09a85bdb4ebdc27626d20596b5eb0208f3c3",
+        "6be15b277a28e2f3d97bab82d82941fccb9d7fc565d0aede4ae55844a078255c",
     ("case_g_real_hold", "stages", "none"):
-        "5724ea838f82a08ba071a4ce560b1e63e15d9acc0594598d97f492d5636e8c60",
+        "72e8e122e78bf82e7c0fa0a9dc9fe611a6479d08272d6fb5c604ea51c4269953",
     ("case_g_real_hold", "stages", "no-evidence"):
-        "769dd7148b5c39e1a1792b8cda398f806fa6a0c94e051ba46703816e9078f038",
+        "3cef35f0626763c128412f2c1bca9db5215787d99ee15b6f8e21f280f44923d7",
     ("case_l_sample_point", "fields", "none"):
-        "54ed0f2f7d47bdef44439db09474385d158661a63b127848a63d33ba4aa4eed3",
+        "0df360db3b4e8399a7385627a6a2e94c04696e90f8b5549816adce10bbdde7f7",
     ("case_l_sample_point", "fields", "no-evidence"):
-        "ca553685c0a2da90cb7629d04c7fd6d9886dffa0eff0b396eed7e9c230a21c7f",
+        "4d9b7e32dd8e4992a5a76fa059db3d01e88b93dca47bf336aeae32db106da9cb",
     ("case_l_sample_point", "stages", "none"):
-        "4b015ec73c374b84755776dd92087a4c3be12026ce2e24223faff6f903860ebd",
+        "080304eba997388a82df50eb11d4fc92f577c7d849499455c1d07774f42d3df4",
     ("case_l_sample_point", "stages", "no-evidence"):
-        "b94bffcb990bb93c720cdcae4982dc5f8a27a592ce92f8513ca65b9d5378891b",
+        "4aca933df11d38e692ca6b108eb2e79c48808a615bb5a823a56bf9f498e30acc",
 }
 
 
@@ -1277,7 +1279,7 @@ def test_default_prompts_match_old_snapshot_for_all_eval_cases():
 
 
 def test_rules_v2_only_appends_two_clarifications():
-    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2")
+    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2", "rules-v3")
     assert pl.DEFAULT_RULES_PROFILE == "rules-v1"
     assert pl.rules_for_profile() == pl.RULES
     assert pl.rules_for_profile("rules-v1") == pl.RULES
@@ -1334,26 +1336,86 @@ def test_invalid_rules_profile_is_rejected(capsys):
     assert parser.parse_args(["--rules-profile", "rules-v2"]).rules_profile == "rules-v2"
 
     with pytest.raises(ValueError):
-        pl.normalize_rules_profile("rules-v3")
+        pl.normalize_rules_profile("rules-v9")
     with pytest.raises(ValueError):
-        pl.rules_for_profile("rules-v3")
+        pl.rules_for_profile("rules-v9")
 
     case = pl.load_case(case_dir("case_g_real_hold"))
     with pytest.raises(ValueError):
-        pl.build_prompt(case, rules_profile="rules-v3")
+        pl.build_prompt(case, rules_profile="rules-v9")
     with pytest.raises(ValueError):
-        pl.build_stage_prompt(case, rules_profile="rules-v3")
+        pl.build_stage_prompt(case, rules_profile="rules-v9")
 
     router = FakeRouter({"verdict": "PASS", "deciding_stage": "NONE"})
     with pytest.raises(ValueError):
         pl.run_ledger([case_dir("case_g_real_hold")], router, None,
-                      rules_profile="rules-v3")
+                      rules_profile="rules-v9")
     assert router.calls == []                 # 校验在调模型之前完成
 
     with pytest.raises(SystemExit) as excinfo:
-        pl.main(["--cases", "case_g_real_hold", "--rules-profile", "rules-v3", "--dry-run"])
+        pl.main(["--cases", "case_g_real_hold", "--rules-profile", "rules-v9", "--dry-run"])
     assert excinfo.value.code == 2
-    assert "rules-v3" in capsys.readouterr().err
+    assert "rules-v9" in capsys.readouterr().err
+
+
+# ============================================================ 去泄漏题面
+
+def _walk_keys(obj):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield k
+            yield from _walk_keys(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _walk_keys(v)
+
+
+def test_redact_input_strips_case_narrative_and_notes():
+    case = pl.load_case(REPO / "cases" / "case_g_real_hold")
+    full = pl.visible_input(case)
+    clean = pl.visible_input(case, redact=True)
+
+    assert full["case"]["title"] and full["case"]["description"]
+    assert clean["case"] == {"id": "case_g_real_hold"}
+    assert "provenance" not in clean["constraints"]
+    assert "generated_by" not in clean["constraints"]
+    assert "generated_at" not in clean["constraints"]
+    assert "gate" not in clean["constraints"]
+    keys = set(_walk_keys(clean["constraints"])) | set(_walk_keys(clean["board"]))
+    for forbidden in ("note", "_comment", "comment", "description"):
+        assert forbidden not in keys, forbidden
+    # default 题面（rules-v1）不变
+    assert full["constraints"] == case["constraints"]
+    assert full["case"]["description"] == case["spec"]["description"]
+
+    s_full, u_full = pl.build_prompt(case)
+    s_clean, u_clean = pl.build_prompt(case, redact=True)
+    assert s_full == s_clean == pl.RULES
+    assert "总判决仍是 PENDING" not in u_clean
+    assert "案例 G" not in u_clean
+    assert model_router.prompt_sha256(s_full, u_full) != model_router.prompt_sha256(s_clean, u_clean)
+    assert model_router.prompt_sha256(*pl.build_prompt(case, redact=True)) == \
+        model_router.prompt_sha256(s_clean, u_clean)
+
+
+def test_redact_input_is_opt_in_and_cannot_mix_in_one_run():
+    parser = pl.build_parser()
+    assert parser.parse_args([]).redact_input is False
+    assert parser.parse_args(["--redact-input"]).redact_input is True
+    with pytest.raises(ValueError):
+        pl.ensure_consistent_redact([{"redact_input": False}], True)
+    with pytest.raises(ValueError):
+        pl.ensure_consistent_redact([{"redact_input": True}, {"redact_input": False}], False)
+    pl.ensure_consistent_redact([{"redact_input": True}], True)
+
+
+def test_rules_v3_mentions_new_board_and_build_binding():
+    assert pl.RULES_V3.startswith(pl.RULES_V2)
+    body = pl.rules_for_profile("rules-v3")
+    for needle in ("新板语义", "new_source", "构建绑定", "build.manifest", "ELF"):
+        assert needle in body, needle
+    assert pl.rules_for_profile("rules-v1") == pl.RULES      # v1 仍冻结
+    assert pl.rules_for_profile("rules-v2") == pl.RULES_V2
 
 
 def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
@@ -1367,7 +1429,7 @@ def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
             for ablation in pl.ABLATIONS:
                 expected[(profile, mode, ablation)] = pl.router_mod.prompt_sha256(
                     *fn(case, ablation, profile))
-    assert len(set(expected.values())) == 8   # profile × mode × ablation 的指纹都不同
+    assert len(set(expected.values())) == 12   # profile × mode × ablation 的指纹都不同
     assert expected[("rules-v1", "fields", "none")] == \
         PROMPT_SHA256_V1[(name, "fields", "none")]
 
@@ -1395,7 +1457,7 @@ def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
         if profile == "rules-v1":
             assert "规则 profile" not in md
         else:
-            assert "规则 profile：rules-v2" in md
+            assert f"规则 profile：{profile}" in md
 
     # 消融 + rules-v2 也落盘正确 profile 与 prompt sha
     abl_dir = tmp_path / "runs" / "rules-v2-no-evidence"

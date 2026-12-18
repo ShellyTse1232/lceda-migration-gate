@@ -272,7 +272,9 @@
       "pll48_tolerance_hz": "4800 Hz（±100 ppm）是本项目的设计容差，不是芯片常数。F103 的 USB 时钟由 PLLCLK 经 USBPRE（/1 或 /1.5）得到，见 model_fit 第 2 条。",
       "model_fit": "本文件的 clock 段沿用 clock_tree 的通用 PLL 模型（输入分频 × 倍频 ÷ 输出分频），与 F103 的寄存器对应关系是：m = PLL 输入分频（PLLXTPRE，HSE 时 /1 或 /2），n = PLLMUL（2..16），p = 1（无输出分频），q 不适用。两条必须知道的边界：(1) PLL 源选 HSI 时硬件固定先除 2，所以 hsi_hz=8 MHz 必须配 m=2，写 m=1 会得到硬件做不到的组合，工具拦不住；(2) F103 的 USB 时钟走 USBPRE（/1 或 /1.5），工具的 q 只能表达整数分频，填 q 会误判，不要填——此时 PLL48 检查会被跳过。另外 RM0008 p.93 注明 HSI 作 PLL 输入时系统时钟最高 64 MHz，这条也由 m=2 自动满足。",
       "vco_label": "clock_tree 输出里的「PLL VCO 输入 / 输出」是 F4 的叫法；在 F103 上对应数据手册的 fPLL_IN（PLL input clock）与 fPLL_OUT（PLL multiplier output clock），算术一致。"
-    }
+    },
+    "irq_dma": "devices/evidence/STM32F103C8Tx.irq-dma.json",
+    "irq_dma_note": "RM0008 Rev 21：Table 63（向量表，仅 medium-density 0–42）与 Table 78（DMA1 映射），逐条带页码与引文"
   },
   "clock": {
     "hsi_hz": 8000000,
@@ -331,5 +333,6 @@
     "bs2_min_tq": 1,
     "bs2_max_tq": 8,
     "sjw_max_tq": 4
-  }
+  },
+  "irq_dma": "devices/evidence/STM32F103C8Tx.irq-dma.json"
 }

@@ -5,25 +5,21 @@
   "generated_by": "在 cases/case_g_real_hold/constraints.json 基础上改 HSE/PLLM 与 firmware 路径",
   "note": "合成缺陷件：约束与固件一致地按 8 MHz 晶振设计，而 EPOCH-20 板上 X1 是 25 MHz。只为证明「板载晶振」判据能抓住两边一起错；板级事实仍来自真实网表。",
   "provenance": {
+    "kind": "project",
     "design": {
-      "file": "hardware\\easyduino\\STM32F103_Bluepill.kicad_sch",
-      "format": "kicad_sch",
-      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+      "file": "runs/eprj3/EPOCH-20/EPOCH-20.eprj3",
+      "format": "eprj3",
+      "note": "真实立创 EDA 专业版工程 EPOCH-20；工程本体不入库，网表摘要见 old_device/_provenance"
     },
     "device": {
-      "lcsc": "C12345",
-      "title": "STM32F407VGT6",
-      "description": "ARM Cortex-M4 32-bit MCU+FPU, 210 DMIPS, 1024 kB Flash, 192 kB Internal RAM, 82 IOs, 100-pin LQFP, -40 to 85 degC, Tray",
-      "package": "100-pin LQFP",
-      "vendor": "STMicroelectronics",
-      "source": "https://easyeda.com/api/products/C12345/components",
-      "source_page": "https://www.lcsc.com/product-detail/C12345.html",
-      "fetched_at": "2026-12-06T00:09:59+08:00"
+      "lcsc": "C5269943",
+      "title": "STM32F407VET6TR",
+      "vendor": "ST(意法半导体)",
+      "source": "old_device._provenance（真实工程网表 U5 的 Supplier Part）"
     },
     "board_mcu": {
-      "reference": "U2",
-      "value": "STM32F103C8Tx",
-      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
+      "reference": "U5",
+      "value": "STM32F407VET6TR"
     }
   },
   "target_mcu_model": {
@@ -175,5 +171,8 @@
     "pins": "firmware-hse8.ioc",
     "mcu": "STM32F407VET6",
     "note": "由 hardware/epoch20/firmware/1.ioc 派生：HSE 25→8 MHz、PLLM 25→8（两行改动）。合成缺陷件。"
+  },
+  "build": {
+    "manifest": "cases/case_m_crystal_mismatch/build.json"
   }
 }

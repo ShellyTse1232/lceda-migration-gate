@@ -213,6 +213,10 @@ def build_constraints_template(old: dict, project_name: str,
             "mcu": mcu.get("part_number"),
             "note": ".ioc 或 C 源；填上后固件才参与核对。",
         },
+        "build": {
+            "manifest": None,
+            "note": "构建清单 JSON（build 脚本的 --manifest 产出）；给了 ELF 与固件后，缺清单会让固件适配性 PENDING。",
+        },
     }
     if new is not None:
         new_prov = new.get("_provenance") or {}

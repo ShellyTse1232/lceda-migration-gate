@@ -2,12 +2,136 @@
   "source": {
     "document": "DS8626 Rev 8 (DocID022152), September 2016",
     "table": "Table 9. Alternate function mapping",
-    "pages": "62-63",
-    "note": "只收录本项目用到的引脚；单元格原文照抄，'-' 表示空。页面用 PyMuPDF 按坐标对齐提取，未人工改写。",
-    "extracted_at": "2026-12-06T19:42:00+08:00",
-    "extracted_by": "dsh-agent"
+    "pages": "62-66",
+    "url": "https://www.st.com/resource/en/datasheet/stm32f407vg.pdf",
+    "pdf_sha256": "9d863ca0c078917fe6bfa86683a5b7001c5379a23bbceb60a01830675a552e34",
+    "generated_by": "tools/extract_f407_af_map.py",
+    "generated_at": "2026-12-18T07:35:32+00:00",
+    "note": "Port A–E（100-pin 器件用到的引脚），单元格按 DS8626 Table 9 抽取；'-' 表示空。"
   },
   "pins": {
+    "PA0": {
+      "page": 62,
+      "af": {
+        "1": "TIM2_CH1_ETR",
+        "2": "TIM 5_CH1",
+        "3": "TIM8_ETR",
+        "7": "USART2_CTS",
+        "8": "UART4_TX",
+        "11": "ETH_MII_CRS",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA1": {
+      "page": 62,
+      "af": {
+        "1": "TIM2_CH2",
+        "2": "TIM5_CH2",
+        "7": "USART2_RTS",
+        "8": "UART4_RX",
+        "11": "ETH_MII_RX_CLK ETH_RMII__REF_CLK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA2": {
+      "page": 62,
+      "af": {
+        "1": "TIM2_CH3",
+        "2": "TIM5_CH3",
+        "3": "TIM9_CH1",
+        "7": "USART2_TX",
+        "11": "ETH_MDIO",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA3": {
+      "page": 62,
+      "af": {
+        "1": "TIM2_CH4",
+        "2": "TIM5_CH4",
+        "3": "TIM9_CH2",
+        "7": "USART2_RX",
+        "10": "OTG_HS_ULPI_D0",
+        "11": "ETH _MII_COL",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA4": {
+      "page": 62,
+      "af": {
+        "5": "SPI1_NSS",
+        "6": "SPI3_NSS I2S3_WS",
+        "7": "USART2_CK",
+        "12": "OTG_HS_SOF",
+        "13": "DCMI_HSYNC",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA5": {
+      "page": 62,
+      "af": {
+        "1": "TIM2_CH1_ETR",
+        "3": "TIM8_CH1N",
+        "5": "SPI1_SCK",
+        "10": "OTG_HS_ULPI_CK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA6": {
+      "page": 62,
+      "af": {
+        "1": "TIM1_BKIN",
+        "2": "TIM3_CH1",
+        "3": "TIM8_BKIN",
+        "5": "SPI1_MISO",
+        "9": "TIM13_CH1",
+        "13": "DCMI_PIXCK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA7": {
+      "page": 62,
+      "af": {
+        "1": "TIM1_CH1N",
+        "2": "TIM3_CH2",
+        "3": "TIM8_CH1N",
+        "5": "SPI1_MOSI",
+        "9": "TIM14_CH1",
+        "11": "ETH_MII _RX_DV ETH_RMII_CRS_DV",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA8": {
+      "page": 62,
+      "af": {
+        "0": "MCO1",
+        "1": "TIM1_CH1",
+        "4": "I2C3_SCL",
+        "7": "USART1_CK",
+        "10": "OTG_FS_SOF",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA9": {
+      "page": 62,
+      "af": {
+        "1": "TIM1_CH2",
+        "4": "I2C3_SMBA",
+        "7": "USART1_TX",
+        "13": "DCMI_D0",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA10": {
+      "page": 62,
+      "af": {
+        "1": "TIM1_CH3",
+        "7": "USART1_RX",
+        "10": "OTG_FS_ID",
+        "13": "DCMI_D1",
+        "15": "EVENTOUT"
+      }
+    },
     "PA11": {
       "page": 62,
       "af": {
@@ -28,6 +152,115 @@
         "15": "EVENTOUT"
       }
     },
+    "PA13": {
+      "page": 62,
+      "af": {
+        "0": "JTMS- SWDIO",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA14": {
+      "page": 62,
+      "af": {
+        "0": "JTCK- SWCLK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PA15": {
+      "page": 62,
+      "af": {
+        "0": "JTDI",
+        "1": "TIM 2_CH1 TIM 2_ETR",
+        "5": "SPI1_NSS",
+        "6": "SPI3_NSS/ I2S3_WS",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB0": {
+      "page": 63,
+      "af": {
+        "1": "TIM1_CH2N",
+        "2": "TIM3_CH3",
+        "3": "TIM8_CH2N",
+        "10": "OTG_HS_ULPI_D1",
+        "11": "ETH _MII_RXD2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB1": {
+      "page": 63,
+      "af": {
+        "1": "TIM1_CH3N",
+        "2": "TIM3_CH4",
+        "3": "TIM8_CH3N",
+        "10": "OTG_HS_ULPI_D2",
+        "11": "ETH _MII_RXD3",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB2": {
+      "page": 63,
+      "af": {
+        "15": "EVENTOUT"
+      }
+    },
+    "PB3": {
+      "page": 63,
+      "af": {
+        "0": "JTDO/ TRACES WO",
+        "1": "TIM2_CH2",
+        "5": "SPI1_SCK",
+        "6": "SPI3_SCK I2S3_CK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB4": {
+      "page": 63,
+      "af": {
+        "0": "NJTRST",
+        "2": "TIM3_CH1",
+        "5": "SPI1_MISO",
+        "6": "SPI3_MISO",
+        "7": "I2S3ext_SD",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB5": {
+      "page": 63,
+      "af": {
+        "2": "TIM3_CH2",
+        "4": "I2C1_SMB A",
+        "5": "SPI1_MOSI",
+        "6": "SPI3_MOSI I2S3_SD",
+        "9": "CAN2_RX",
+        "10": "OTG_HS_ULPI_D7",
+        "11": "ETH _PPS_OUT",
+        "13": "DCMI_D10",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB6": {
+      "page": 63,
+      "af": {
+        "2": "TIM4_CH1",
+        "4": "I2C1_SCL",
+        "7": "USART1_TX",
+        "9": "CAN2_TX",
+        "13": "DCMI_D5",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB7": {
+      "page": 63,
+      "af": {
+        "2": "TIM4_CH2",
+        "4": "I2C1_SDA",
+        "7": "USART1_RX",
+        "12": "FSMC_NL",
+        "13": "DCMI_VSYN C",
+        "15": "EVENTOUT"
+      }
+    },
     "PB8": {
       "page": 63,
       "af": {
@@ -35,7 +268,7 @@
         "3": "TIM10_CH1",
         "4": "I2C1_SCL",
         "9": "CAN1_RX",
-        "11": "_MII_TXD3",
+        "11": "ETH _MII_TXD3",
         "12": "SDIO_D4",
         "13": "DCMI_D6",
         "15": "EVENTOUT"
@@ -51,6 +284,493 @@
         "9": "CAN1_TX",
         "12": "SDIO_D5",
         "13": "DCMI_D7",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB10": {
+      "page": 63,
+      "af": {
+        "1": "TIM2_CH3",
+        "4": "I2C2_SCL",
+        "5": "SPI2_SCK I2S2_CK",
+        "7": "USART3_TX",
+        "10": "OTG_HS_ULPI_D3",
+        "11": "ETH_ MII_RX_ER",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB11": {
+      "page": 63,
+      "af": {
+        "1": "TIM2_CH4",
+        "4": "I2C2_SDA",
+        "7": "USART3_RX",
+        "10": "OTG_HS_ULPI_D4",
+        "11": "ETH _MII_TX_EN ETH_RMII_TX_EN",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB12": {
+      "page": 63,
+      "af": {
+        "1": "TIM1_BKIN",
+        "4": "I2C2_SMBA",
+        "5": "SPI2_NSS I2S2_WS",
+        "7": "USART3_CK",
+        "9": "CAN2_RX",
+        "10": "OTG_HS_ULPI_D5",
+        "11": "ETH _MII_TXD0 ETH _RMII_TXD0",
+        "12": "OTG_HS_ID",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB13": {
+      "page": 63,
+      "af": {
+        "1": "TIM1_CH1N",
+        "5": "SPI2_SCK I2S2_CK",
+        "7": "USART3_CTS",
+        "9": "CAN2_TX",
+        "10": "OTG_HS_ULPI_D6",
+        "11": "ETH _MII_TXD1 ETH _RMII_TXD1",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB14": {
+      "page": 63,
+      "af": {
+        "1": "TIM1_CH2N",
+        "3": "TIM8_CH2N",
+        "5": "SPI2_MISO",
+        "6": "I2S2ext_SD",
+        "7": "USART3_RTS",
+        "9": "TIM12_CH1",
+        "12": "OTG_HS_DM",
+        "15": "EVENTOUT"
+      }
+    },
+    "PB15": {
+      "page": 63,
+      "af": {
+        "0": "RTC_REFIN",
+        "1": "TIM1_CH3N",
+        "3": "TIM8_CH3N",
+        "5": "SPI2_MOSI I2S2_SD",
+        "9": "TIM12_CH2",
+        "12": "OTG_HS_DP",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC0": {
+      "page": 64,
+      "af": {
+        "10": "OTG_HS_ULPI_STP",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC1": {
+      "page": 64,
+      "af": {
+        "11": "ETH_MDC",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC2": {
+      "page": 64,
+      "af": {
+        "5": "SPI2_MISO",
+        "6": "I2S2ext_SD",
+        "10": "OTG_HS_ULPI_DIR",
+        "11": "ETH _MII_TXD2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC3": {
+      "page": 64,
+      "af": {
+        "5": "SPI2_MOSI I2S2_SD",
+        "10": "OTG_HS_ULPI_NXT",
+        "11": "ETH_MII_TX_CLK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC4": {
+      "page": 64,
+      "af": {
+        "11": "ETH_MII_RXD0 ETH_RMII_RXD0",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC5": {
+      "page": 64,
+      "af": {
+        "11": "ETH _MII_RXD1 ETH _RMII_RXD1",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC6": {
+      "page": 64,
+      "af": {
+        "2": "TIM3_CH1",
+        "3": "TIM8_CH1",
+        "5": "I2S2_MCK",
+        "8": "USART6_TX",
+        "12": "SDIO_D6",
+        "13": "DCMI_D0",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC7": {
+      "page": 64,
+      "af": {
+        "2": "TIM3_CH2",
+        "3": "TIM8_CH2",
+        "6": "I2S3_MCK",
+        "8": "USART6_RX",
+        "12": "SDIO_D7",
+        "13": "DCMI_D1",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC8": {
+      "page": 64,
+      "af": {
+        "2": "TIM3_CH3",
+        "3": "TIM8_CH3",
+        "8": "USART6_CK",
+        "12": "SDIO_D0",
+        "13": "DCMI_D2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC9": {
+      "page": 64,
+      "af": {
+        "0": "MCO2",
+        "2": "TIM3_CH4",
+        "3": "TIM8_CH4",
+        "4": "I2C3_SDA",
+        "5": "I2S_CKIN",
+        "12": "SDIO_D1",
+        "13": "DCMI_D3",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC10": {
+      "page": 64,
+      "af": {
+        "6": "SPI3_SCK/ I2S3_CK",
+        "7": "USART3_TX/",
+        "8": "UART4_TX",
+        "12": "SDIO_D2",
+        "13": "DCMI_D8",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC11": {
+      "page": 64,
+      "af": {
+        "5": "I2S3ext_SD",
+        "6": "SPI3_MISO/",
+        "7": "USART3_RX",
+        "8": "UART4_RX",
+        "12": "SDIO_D3",
+        "13": "DCMI_D4",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC12": {
+      "page": 64,
+      "af": {
+        "6": "SPI3_MOSI I2S3_SD",
+        "7": "USART3_CK",
+        "8": "UART5_TX",
+        "12": "SDIO_CK",
+        "13": "DCMI_D9",
+        "15": "EVENTOUT"
+      }
+    },
+    "PC13": {
+      "page": 64,
+      "af": {
+        "15": "EVENTOUT"
+      }
+    },
+    "PC14": {
+      "page": 64,
+      "af": {
+        "15": "EVENTOUT"
+      }
+    },
+    "PC15": {
+      "page": 64,
+      "af": {
+        "15": "EVENTOUT"
+      }
+    },
+    "PD0": {
+      "page": 65,
+      "af": {
+        "9": "CAN1_RX",
+        "12": "FSMC_D2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD1": {
+      "page": 65,
+      "af": {
+        "9": "CAN1_TX",
+        "12": "FSMC_D3",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD2": {
+      "page": 65,
+      "af": {
+        "2": "TIM3_ETR",
+        "8": "UART5_RX",
+        "12": "SDIO_CMD",
+        "13": "DCMI_D11",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD3": {
+      "page": 65,
+      "af": {
+        "7": "USART2_CTS",
+        "12": "FSMC_CLK",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD4": {
+      "page": 65,
+      "af": {
+        "7": "USART2_RTS",
+        "12": "FSMC_NOE",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD5": {
+      "page": 65,
+      "af": {
+        "7": "USART2_TX",
+        "12": "FSMC_NWE",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD6": {
+      "page": 65,
+      "af": {
+        "7": "USART2_RX",
+        "12": "FSMC_NWAIT",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD7": {
+      "page": 65,
+      "af": {
+        "7": "USART2_CK",
+        "12": "FSMC_NE1/ FSMC_NCE2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD8": {
+      "page": 65,
+      "af": {
+        "7": "USART3_TX",
+        "12": "FSMC_D13",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD9": {
+      "page": 65,
+      "af": {
+        "7": "USART3_RX",
+        "12": "FSMC_D14",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD10": {
+      "page": 65,
+      "af": {
+        "7": "USART3_CK",
+        "12": "FSMC_D15",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD11": {
+      "page": 65,
+      "af": {
+        "7": "USART3_CTS",
+        "12": "FSMC_A16",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD12": {
+      "page": 65,
+      "af": {
+        "2": "TIM4_CH1",
+        "7": "USART3_RTS",
+        "12": "FSMC_A17",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD13": {
+      "page": 65,
+      "af": {
+        "2": "TIM4_CH2",
+        "12": "FSMC_A18",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD14": {
+      "page": 65,
+      "af": {
+        "2": "TIM4_CH3",
+        "12": "FSMC_D0",
+        "15": "EVENTOUT"
+      }
+    },
+    "PD15": {
+      "page": 65,
+      "af": {
+        "2": "TIM4_CH4",
+        "12": "FSMC_D1",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE0": {
+      "page": 66,
+      "af": {
+        "2": "TIM4_ETR",
+        "12": "FSMC_NBL0",
+        "13": "DCMI_D2",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE1": {
+      "page": 66,
+      "af": {
+        "12": "FSMC_NBL1",
+        "13": "DCMI_D3",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE2": {
+      "page": 66,
+      "af": {
+        "0": "TRACECL K",
+        "11": "ETH _MII_TXD3",
+        "12": "FSMC_A23",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE3": {
+      "page": 66,
+      "af": {
+        "0": "TRACED0",
+        "12": "FSMC_A19",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE4": {
+      "page": 66,
+      "af": {
+        "0": "TRACED1",
+        "12": "FSMC_A20",
+        "13": "DCMI_D4",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE5": {
+      "page": 66,
+      "af": {
+        "0": "TRACED2",
+        "3": "TIM9_CH1",
+        "12": "FSMC_A21",
+        "13": "DCMI_D6",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE6": {
+      "page": 66,
+      "af": {
+        "0": "TRACED3",
+        "3": "TIM9_CH2",
+        "12": "FSMC_A22",
+        "13": "DCMI_D7",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE7": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_ETR",
+        "12": "FSMC_D4",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE8": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH1N",
+        "12": "FSMC_D5",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE9": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH1",
+        "12": "FSMC_D6",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE10": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH2N",
+        "12": "FSMC_D7",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE11": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH2",
+        "12": "FSMC_D8",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE12": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH3N",
+        "12": "FSMC_D9",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE13": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH3",
+        "12": "FSMC_D10",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE14": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_CH4",
+        "12": "FSMC_D11",
+        "15": "EVENTOUT"
+      }
+    },
+    "PE15": {
+      "page": 66,
+      "af": {
+        "1": "TIM1_BKIN",
+        "12": "FSMC_D12",
         "15": "EVENTOUT"
       }
     }

@@ -2,11 +2,23 @@
   "schema_version": "1.0.0",
   "case_id": "case_d_fit",
   "generated_by": "手写（本案例只验体积门禁的通过路径）",
-  "note": "与案例 C 同板同预算，固件换成 ST 官方 GPIO_IOToggle 示例的真实构建产物。体积放得下，体积判据应判 PASS。",
+  "note": "与案例 C 同板同预算，固件换成 ST 官方 GPIO_IOToggle 示例的真实构建产物。体积放得下，体积判据应判 PASS。旧板事实来自真实 Blue Pill（KiCad）原理图；USB/CAN 四个引脚的复用也按 DS5319 Table 5 核对。",
   "provenance": {
-    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
-    "firmware": "cases/case_d_fit/PROVENANCE.md",
-    "device": "devices/stm32f103c8t6.json"
+    "kind": "kicad",
+    "design": {
+      "file": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
+      "format": "kicad_sch",
+      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+    },
+    "device": {
+      "lcsc": "C8734",
+      "title": "STM32F103C8T6",
+      "vendor": "STMicroelectronics"
+    },
+    "board_mcu": {
+      "reference": "U2",
+      "value": "STM32F103C8Tx"
+    }
   },
   "target_mcu_model": {
     "part_number": "STM32F103C8T6",
@@ -16,7 +28,28 @@
     "source": "https://easyeda.com/api/products/C8734/components",
     "verified": false
   },
-  "pins_mapping": [],
+  "pins_mapping": [
+    {
+      "signal": "USB_DM",
+      "target_pin": "PA11",
+      "board_net": "USB_D-"
+    },
+    {
+      "signal": "USB_DP",
+      "target_pin": "PA12",
+      "board_net": "USB_D+"
+    },
+    {
+      "signal": "CAN1_TX",
+      "target_pin": "PB9",
+      "board_net": "PB9"
+    },
+    {
+      "signal": "CAN1_RX",
+      "target_pin": "PB8",
+      "board_net": "PB8"
+    }
+  ],
   "clock_requirements": {
     "sysclk_hz": null,
     "hse_hz": null,
@@ -75,7 +108,9 @@
     "evaluated_at": null
   },
   "old_source": {
-    "kind": "synthetic",
-    "note": "旧硬件描述是手写夹具（Blue Pill 板级事实见 hardware/easyduino）。"
+    "kind": "kicad",
+    "design_sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c",
+    "project": "Easyduino STM32F103 Blue Pill（KiCad 导入）",
+    "note": "真实开源 Blue Pill 原理图；不是立创 EDA 导出。"
   }
 }

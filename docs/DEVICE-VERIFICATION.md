@@ -6,8 +6,17 @@ PASS 需要证据。这份文档说清楚：**每个器件常数是从哪一页�
 
 | 器件 | 时钟上限 | 引脚复用能力 | AF 编号 | 容量 |
 | --- | --- | --- | --- | --- |
-| STM32F407VGT6 | **已核实**（16 条，带页码） | 已核实（ST 开放引脚数据） | 已核实（Table 9，4 个引脚） | 公开器件库记录 |
-| STM32F103C8T6 | **已核实**（26 条，带页码） | 未涉及 | 未涉及 | 公开器件库记录（数据手册旁证） |
+| STM32F407VGT6 | **已核实**（16 条，带页码） | 已核实（ST 开放引脚数据） | 已核实（DS8626 Table 9，PA–PE 80 脚） | 公开器件库记录 |
+| STM32F103C8T6 | **已核实**（26 条，带页码） | 已核实（DS5319 Table 5，48 脚） | 未单独抽取 | 公开器件库记录（数据手册旁证） |
+
+| 器件 | 中断向量 | DMA 请求映射 |
+| --- | --- | --- |
+| STM32F407VGT6 | RM0090 Rev 15 Table 61（p.372–375），82 条 | RM0090 Rev 15 Table 42/43（p.307–308），76 个请求 |
+| STM32F103C8T6 | RM0008 Rev 21 Table 63（p.204–206），只收 medium-density 0–42，43 条 | RM0008 Rev 21 Table 78（p.282），35 个请求（DMA1） |
+
+向量表/DMA 证据在 `devices/evidence/*.irq-dma.json`，每条带文档、表号、页码和引文，
+由 `tools/extract_irq_dma.py` 生成；F103 引脚能力在 `devices/evidence/STM32F103C8Tx.pin-data.xml`，
+由 `tools/extract_f103_pin_data.py` 生成。
 
 F407 的核对记录在 `devices/stm32f407vgt6.json` 的 `source.verification` 数组里，
 F103 的在 `devices/stm32f103c8t6.json` 里，每条含 `field / value / doc / table / page / quote`。
@@ -77,11 +86,14 @@ F103 的在 `devices/stm32f103c8t6.json` 里，每条含 `field / value / doc / 
 
 ## 3. 引脚复用与 AF 编号
 
-- **能不能用**：`tools/pin_check.py` 拿 ST 官方开放引脚数据（BSD-3-Clause，commit `45c04599`）
+- **F407 能不能用**：`tools/pin_check.py` 拿 ST 官方开放引脚数据（BSD-3-Clause，commit `45c04599`）
   核对。案例 B 的四条映射全部通过，而 `CAN1_TX=PA11` 会被直接拒绝。
-- **AF 几**：`devices/evidence/STM32F407VGTx.af-map.json` 收录了 DS8626 Table 9（p.62-63）里
-  PA11/PA12/PB8/PB9 四行的原文，`tools/build_constraints.py --af-map` 会把编号填进 `alt_function`，
-  并带上页码。案例 B 的结果：CAN1_TX=PB9 AF9、CAN1_RX=PB8 AF9、USB_DM=PA11 AF10、USB_DP=PA12 AF10。
+- **F103 能不能用**：`devices/evidence/STM32F103C8Tx.pin-data.xml` 从 DS5319 Rev 20 Table 5
+  （p.28–33）的 LQFP48 列生成，48 个引脚、155 条 pin-signal 记录；PA11=USB_DM/CAN1_RX、
+  PA12=USB_DP/CAN1_TX、PB8=CAN1_RX、PB9=CAN1_TX。案例 D 用这四条核对真实 Blue Pill。
+- **AF 几**：`devices/evidence/STM32F407VGTx.af-map.json` 现在覆盖 DS8626 Table 9（p.62–66）的
+  PA–PE 80 个脚；`tools/build_constraints.py --af-map` 会把编号填进 `alt_function` 并带上页码。
+  案例 B 的结果：CAN1_TX=PB9 AF9、CAN1_RX=PB8 AF9、USB_DM=PA11 AF10、USB_DP=PA12 AF10。
 
 ## 4. 这些 PDF 怎么来的（可复现）
 
@@ -111,6 +123,7 @@ https://www.st.com/resource/en/reference_manual/cd00171190-stm32f101xx-stm32f102
 
 - **案例 C/D 的时钟判据仍是 PENDING**，但原因不是缺器件常数：这两个案例只验体积，约束里把时钟段留空了。
   要给它们出时钟判决，需要补一份 F103 的时钟约束（PLL 源、m/n/p、三个分频），并按上面的映射约定写。
-- **F103 的引脚复用能力与 AF 编号没有录入**（案例 C/D 不做引脚判定，所以不影响现有结论）。
-- **AF 表只覆盖四个引脚**。其他引脚要用，按第 3 节同样的方式抽取并记录页码，别手打。
+- **F103 没有单独的 AF 编号表**。引脚能力表只有功能名（CAN1_RX、USB_DM 等），如果分析需要 AF0–15 编号，还要另查手册。
+- **F407 AF 表只到 Port A–E**（100-pin 器件）；Port F–I 属于更大封装，没有抽取。
+- **中断/DMA 判据只覆盖能抽到的声明**：`.ioc` 的 DMA 行、TIM/ADC 外设实例重映射、重映射后的 AF 编号不在内。
 - **没有上板验证**。所有结论都停留在"手册 + 编译产物"层面，不是硬件实测。

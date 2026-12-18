@@ -1,0 +1,46 @@
+{
+  "_comment": "旧板事实：取自 Blue Pill 原理图导入件 design.json（STM32F103C8T6，8MHz 晶振，4 个判定引脚的网络）。这不是立创 EDA 导出，只作为合成夹具。",
+  "mcu": {
+    "part_number": "STM32F103C8T6",
+    "vendor": "STMicroelectronics",
+    "package": "48-pin LQFP",
+    "lcsc": "C8734",
+    "source": "https://easyeda.com/api/products/C8734/components",
+    "device_ref": "devices/stm32f103c8t6.json",
+    "design_ref": "U2",
+    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch"
+  },
+  "crystals": [
+    {
+      "designator": "Y1",
+      "value": "8MHz",
+      "source": "cases/case_b_clock/design.json（Blue Pill 原理图的 Y1）"
+    }
+  ],
+  "board_pins": [
+    {
+      "name": "PA11",
+      "net": "USB_D-",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA12",
+      "net": "USB_D+",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB8",
+      "net": "PB8",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB9",
+      "net": "PB9",
+      "source": "cases/case_b_clock/design.json"
+    }
+  ],
+  "_provenance": {
+    "kind": "synthetic",
+    "note": "从 Blue Pill 原理图导入件 design.json 抽取的旧板事实；不是立创 EDA 导出，显式标注为合成夹具。"
+  }
+}

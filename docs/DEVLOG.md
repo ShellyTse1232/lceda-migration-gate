@@ -4,6 +4,59 @@
 
 ---
 
+## 2026-12-18 · 第二轮审查：构建绑定、N4、来源/板级证据与题面去泄漏
+
+### 做了什么
+
+- **固件构建绑定（`tools/gate.py`）**：`check_firmware` 在给 ELF 时要求 `constraints.build.manifest`；
+  清单由 `examples/f407_minimal/build.py --manifest` / `hardware/epoch20/firmware/build-src/build_epoch.py --manifest`
+  生成，记录 ELF、固件文件、源码、链接脚本的 SHA-256 与构建命令。缺清单/摘要 → PENDING，摘要不一致 → FAIL。
+  案例 B/S/P/X/AB、Q/M/Y、G/K 等接入清单；Q/M 的变体 ELF 与 H 的修复 ELF 已重建。
+- **N4 中断/DMA（原先缺数据源）**：用 `tools/extract_irq_dma.py` 从项目已有的 RM0090 Rev 15 与
+  RM0008 Rev 21 抽出向量表与 DMA 请求映射：F407 82 IRQ / 76 个请求，F103C8（medium-density）
+  43 IRQ / 35 个请求，逐条带表号、页码、引文，落在 `devices/evidence/*.irq-dma.json`。
+  固件侧抽 `.ioc` 的 `NVIC.*_IRQn` 与 C 的 `NVIC_EnableIRQ`/`HAL_NVIC_EnableIRQ`、`hdma_*.Instance`/`Init.Channel`；
+  目标向量表/请求映射不符 → FAIL，证据缺失 → PENDING。新增案例 AE（F103 中断名/DMA 映射留在 F407 上）→ FAIL。
+- **第二块真实板**：案例 C/D 的旧板事实换成真实开源 Blue Pill 的 KiCad 导入件（48 脚、8MHz、`_provenance.kind=kicad`，
+  `design_sha256` 与 `hardware/easyduino/PROVENANCE.md` 一致）；D 增加 USB/CAN 四脚映射并用 DS5319 Table 5 的
+  F103 引脚数据核对。F103C8 引脚能力装进 `devices/evidence/STM32F103C8Tx.pin-data.xml`（48 脚/155 条）。
+  F407 的 AF 编号表扩展到 PA–PE 80 脚（DS8626 Table 9 p.62–66）。
+- **旧板来源/题面证据清理**：15 个同 sha 真实工程案例的 `old_device.board_pins` 补全 100 脚；gate 在无 `--new`
+  时优先读 `old_device.board_pins`。N/Z/AD 真改过旧板，改为 `project_modified` + `base_enet_sha256` + `modifications`
+  并补 `_synthetic_note`；C/D 用 `kicad`；project 案例的旧 Easyduino/KiCad provenance 已清掉。
+- **修复/复验**：`recheck.py` 增加约束叶子路径字段级差异；`repair.py` 计划从 6 扩到 13（覆盖 20 个 FAIL 案例中的
+  13 个；另 7 个 human_eco），改固件的 L/H/M 计划会切换重建 ELF + 清单；`cases/RECHECK.md` 与 `cases/REPAIR.md` 重生成。
+- **题面去泄漏与无泄漏复核**：`predict_ledger.visible_input` / prompt 加 `--redact-input`（去 title/description、
+  constraints 的 note/provenance/gate 与注释字段），新增 `rules-v3`（追加当前新板语义、new_source、构建绑定、
+  IRQ/DMA、来源类型）；清理了一批会泄漏预期判决的 note/description。独立 run
+  `runs/20261218T073744Z-eval-noleak/`：40 案 × 4 家 × 两模式 × 1 次 = 320 条，无消融；当前门禁、当前 eval_cases。
+  首次 40 条模型侧空响应（MiniMax 22、Kimi 18）用 `--retry-errors --max-tokens 6000` 重试后，最终还有 19 条
+  （MiniMax 2、Kimi 17），已作答 300/320；字段/逐环节结果见 `EVAL.md` §10。
+- **自证**：新增 2 条变异（构建清单 ELF 摘要、KiCad 来源摘要）和 N4/F103 引脚测试；`mutate.py` 26/26 击杀，
+  `verify --skip-models`、`run_cases --check`、`eval_cases --check` 全绿。
+
+### 拿什么证明
+
+- `python -m pytest tests -q`：**311 passed**；`verify --skip-models`：311 passed + 31/31 案例。
+- `python tools/mutate.py`：**26/26 击杀**（基线隔离，0 未隔离 / 0 漏判 / 0 语义偏差 / 0 变异失败）。
+- `python tools/eval_cases.py --check`：40/40；`python tools/recheck.py --all`、`repair.py --all`：5 对 / 13 份全绿，
+  FAIL 覆盖 20/20。
+- 无泄漏 run 的逐条结果与报告见 `EVAL.md` §10（生成自 `--noleak-run`）；字段模式四家
+  DeepSeek 27/40、GLM 25/40、Kimi 29/40、MiniMax 28/40；阶段模式四家 26/40、22/40、23/40、27/40。
+
+### 还差什么 / 边界
+
+- **无泄漏只跑 1 次重复、无消融**，不能替代主表的重复/消融；主表 1,280 条仍是旧题面/旧门禁。
+- **N4 只到 IRQ 名与 DMA 请求映射**：`.ioc` 的 DMA 行、TIM/ADC 外设实例重映射、重映射后的 AF 编号未覆盖；
+  F103 只有引脚能力表，没有 AF 编号表。
+- **来源新鲜度仍非独立签名**：未改过的 project 案例的 `old_source` 摘要仍与旧板事实同处一个文件；
+  `project_modified`/`kicad` 只是把改动和基线说清楚，不能防同时改文件与摘要。
+- **构建绑定是清单一致性检查**，不是密码学证明；清单可以由构建脚本生成，但也能被手工改写。
+- **第二块真实板是 KiCad Blue Pill**，不是第二个立创 EDA 工程；真实立创工程仍只有 EPOCH-20 rev1/rev2。
+- **C/D 的时钟仍是 PENDING**；没有上板验证。
+
+---
+
 ## 2026-12-18 · 回应审查：新板语义与自证口径修正
 
 ### 做了什么

@@ -5,26 +5,23 @@
   "generated_by": "在 cases/case_g_real_hold/constraints.json 基础上只改 case_id / note（合成缺陷在 old_device.crystals）",
   "note": "与案例 G 同一块真板、同一份真固件与同一份约束，唯一区别：old_device.crystals 只保留 32.768kHz RTC 晶振（去掉 25MHz HSE），且 mcu.hse_hz 也没有退路 → 板载晶振无法判定（没有 MHz 级晶振），PENDING；其余六项按 G 全过。N 是「多颗晶振说不准」，本案例补「只有 32.768kHz RTC 晶振」分支。",
   "provenance": {
+    "kind": "project",
     "design": {
-      "file": "hardware\\easyduino\\STM32F103_Bluepill.kicad_sch",
-      "format": "kicad_sch",
-      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+      "file": "runs/eprj3/EPOCH-20/EPOCH-20.eprj3",
+      "format": "eprj3",
+      "note": "真实立创 EDA 专业版工程 EPOCH-20；工程本体不入库，网表摘要见 old_device/_provenance"
     },
     "device": {
-      "lcsc": "C12345",
-      "title": "STM32F407VGT6",
-      "description": "ARM Cortex-M4 32-bit MCU+FPU, 210 DMIPS, 1024 kB Flash, 192 kB Internal RAM, 82 IOs, 100-pin LQFP, -40 to 85 degC, Tray",
-      "package": "100-pin LQFP",
-      "vendor": "STMicroelectronics",
-      "source": "https://easyeda.com/api/products/C12345/components",
-      "source_page": "https://www.lcsc.com/product-detail/C12345.html",
-      "fetched_at": "2026-12-06T00:09:59+08:00"
+      "lcsc": "C5269943",
+      "title": "STM32F407VET6TR",
+      "vendor": "ST(意法半导体)",
+      "source": "old_device._provenance（真实工程网表 U5 的 Supplier Part）"
     },
     "board_mcu": {
-      "reference": "U2",
-      "value": "STM32F103C8Tx",
-      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
-    }
+      "reference": "U5",
+      "value": "STM32F407VET6TR"
+    },
+    "note": "old_device 含合成改动：合成改动：在真实工程 old_device 基础上去掉 25MHz HSE（X1），crystals 只保留 32.768kHz RTC 晶振；mcu.hse_hz 不提供。；案例标注：立创EDA导出（含合成改动）"
   },
   "target_mcu_model": {
     "lcsc": "C5269943",
@@ -134,10 +131,11 @@
     "evaluated_at": null
   },
   "old_source": {
-    "kind": "project",
+    "kind": "project_modified",
+    "base_enet_sha256": "1445cab71c64be00714b993d5c7c52f1b27ab6d3a3f0807077c16374c86cb2aa",
     "project": "EPOCH-20 主控板（STM32F407VET6，立创 EDA 专业版工程）",
-    "enet_sha256": "1445cab71c64be00714b993d5c7c52f1b27ab6d3a3f0807077c16374c86cb2aa",
-    "note": "引用真实工程网表的 sha256；与 old_device._provenance 对齐。"
+    "modifications": "在真实 EPOCH-20 old_device 上去掉 25MHz HSE（X1），只保留 32.768kHz RTC 晶振；mcu.hse_hz 不提供",
+    "note": "基线是真实工程快照；此案例的 old_device 另有合成改动，不能当作原始快照。"
   },
   "board_pins": [
     {
@@ -175,5 +173,8 @@
     "pins": "../../hardware/epoch20/firmware/1.ioc",
     "mcu": "STM32F407VET6",
     "note": "上游 EPOCH-20 固件的 CubeMX 配置；由 tools/fw_pins.py 解析。"
+  },
+  "build": {
+    "manifest": "hardware/epoch20/firmware/build.json"
   }
 }

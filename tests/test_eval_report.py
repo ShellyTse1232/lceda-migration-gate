@@ -1716,3 +1716,34 @@ def test_rules2_entries_jsonl_fallback_without_ledger_meta(tmp_path):
     assert "由全部条目的 rules_profile 推导" in text
     assert "rules_profile=rules-v2" in text
     assert "| var_g_sample_target_57_5 | PASS | 0/12 | 8/12 | +8 |" in text
+
+
+def test_noleak_section_requires_redacted_rules_v3():
+    """无泄漏复核小节只接受 rules-v3 + redact_input=true，且不改主报告前缀。"""
+    main_entries, main_meta, r2_entries, r2_meta, case_meta = build_rules2_pair()
+    main_ctx = er.analyze_entries(main_entries, meta=main_meta, case_meta=case_meta)
+    entries = []
+    for entry in r2_entries:
+        row = dict(entry)
+        row["rules_profile"] = "rules-v3"
+        row["redact_input"] = True
+        entries.append(row)
+    meta = dict(r2_meta)
+    meta["rules_profile"] = "rules-v3"
+    meta["rules_profiles"] = ["rules-v3"]
+    nl_ctx = er.analyze_entries(entries, meta=meta, case_meta=case_meta)
+    base = er.build_report(main_ctx)
+    text = er.build_report(main_ctx, noleak=nl_ctx)
+    assert text.split("## 10.")[0].rstrip() == base.rstrip()
+    assert "## 10. 无泄漏复核" in text
+    assert "redact_input=true" in text
+    assert "主表 1,280 条仍是旧 rules-v1" in text
+
+    bad = []
+    for entry in entries:
+        row = dict(entry)
+        row["redact_input"] = False
+        bad.append(row)
+    bad_ctx = er.analyze_entries(bad, meta=meta, case_meta=case_meta)
+    with pytest.raises(ValueError):
+        er.render_noleak(main_ctx, bad_ctx)

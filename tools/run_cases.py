@@ -95,7 +95,7 @@ def run_one(case_dir: Path) -> dict:
 
 
 SOURCE_ORDER = ["立创EDA导出", "立创EDA导出 + rev2 实导", "立创EDA导出 + 派生新板",
-                "立创EDA导出（含合成改动）", "无旧板", "合成夹具"]
+                "立创EDA导出（含合成改动）", "KiCad 导入真实板", "无旧板", "合成夹具"]
 
 
 def case_source(case_dir: Path, spec: dict) -> str:
@@ -121,6 +121,8 @@ def case_source(case_dir: Path, spec: dict) -> str:
         return "立创EDA导出"
     if old_kind == "synthetic":
         return "合成夹具"
+    if old_kind == "kicad":
+        return "KiCad 导入真实板"
     if old_kind is None:
         return "无旧板"
     return f"其他（{old_kind}）"

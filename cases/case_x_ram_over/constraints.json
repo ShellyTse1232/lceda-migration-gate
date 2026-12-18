@@ -3,27 +3,22 @@
   "case_id": "case_x_ram_over",
   "generated_at": "2026-12-06T11:40:41+00:00",
   "generated_by": "在 cases/case_b_clock/constraints.json 基础上只改 memory_budget.ram_bytes.capacity（合成夹具）",
-  "note": "与案例 B 同一块合成板、同一份固件与 ELF，唯一区别：memory_budget.ram_bytes.capacity 设为 2048 B，而真实 ELF 的 RAM 实占 3072 B → 「固件体积」FAIL（RAM 超限）；其余六项按 B 全过。C/S/AB 只测 Flash，本案例补 RAM 分支。",
+  "note": "在目标板平台（F407VGT6/8MHz，合成夹具）上把 RAM 预算设为 2048 B，真实 ELF 实占 3072 B → 体积 FAIL（RAM 超限）。",
   "provenance": {
+    "kind": "synthetic",
     "design": {
-      "file": "hardware\\easyduino\\STM32F103_Bluepill.kicad_sch",
-      "format": "kicad_sch",
-      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+      "file": "cases/case_x_ram_over/old_device.json",
+      "format": "json",
+      "note": "合成夹具（F407VGT6 平台），不是 EDA 导出"
     },
     "device": {
-      "lcsc": "C12345",
       "title": "STM32F407VGT6",
-      "description": "ARM Cortex-M4 32-bit MCU+FPU, 210 DMIPS, 1024 kB Flash, 192 kB Internal RAM, 82 IOs, 100-pin LQFP, -40 to 85 degC, Tray",
-      "package": "100-pin LQFP",
       "vendor": "STMicroelectronics",
-      "source": "https://easyeda.com/api/products/C12345/components",
-      "source_page": "https://www.lcsc.com/product-detail/C12345.html",
-      "fetched_at": "2026-12-06T00:09:59+08:00"
+      "package": "LQFP100"
     },
     "board_mcu": {
       "reference": "U2",
-      "value": "STM32F103C8Tx",
-      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
+      "value": "STM32F407VGT6"
     }
   },
   "target_mcu_model": {
@@ -230,5 +225,8 @@
     "pins": "../../examples/f407_minimal/main.c",
     "mcu": "STM32F407VGT6",
     "note": "示例固件的引脚表；由 tools/fw_pins.py 解析。"
+  },
+  "build": {
+    "manifest": "cases/case_b_clock/build.json"
   }
 }

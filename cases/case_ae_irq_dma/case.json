@@ -1,0 +1,14 @@
+{
+  "title": "案例 AE：固件仍用 F103 的中断名/DMA 映射",
+  "description": "旧板 F103（Blue Pill），新板是合成的 F407VGT6 目标板；固件仍声明 F103 的 USB_LP_CAN1_RX0_IRQn 与 DMA1_Channel5（USART1_RX）。目标 F407 的向量表没有 USB_LP_CAN1_RX0，DMA 请求映射要求 DMA2 Stream2/Stream5 Channel4 → 固件适配性 FAIL。合成夹具，无 ELF（旧中断名在 F407 上不可编译）。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "new": "new_board.json",
+  "device": "../../devices/stm32f407vgt6.json",
+  "expect": {
+    "verdict": "FAIL",
+    "stages": {
+      "固件适配性": "FAIL"
+    }
+  }
+}

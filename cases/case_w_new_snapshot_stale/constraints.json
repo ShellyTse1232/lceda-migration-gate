@@ -5,6 +5,7 @@
   "generated_by": "在 cases/case_k_real_rev2_declared/constraints.json 基础上只改 new_source.enet_sha256（合成缺陷）",
   "note": "与案例 K 同一份 rev2 事实与同一组声明，唯一区别：new_source.enet_sha256 写回旧板摘要（1445cab…），与 new_board._provenance 的 rev2 摘要（819f79…）不一致 → 「旧板→新板变化」FAIL（新板事实可能过期或来自另一版工程）；其余七项按 K 全过。填上 new_source 校验分支。",
   "provenance": {
+    "kind": "project",
     "design": {
       "file": "runs/eprj3/EPOCH-20-rev2/EPOCH-20-rev2.eprj3",
       "format": "eprj3",
@@ -13,13 +14,14 @@
     "device": {
       "lcsc": "C5269943",
       "title": "STM32F407VET6TR",
-      "vendor": "STMicroelectronics",
-      "source": "cases/case_j_real_rev2/old_device.json（真实工程网表 U5 的 Supplier Part）"
+      "vendor": "ST(意法半导体)",
+      "source": "old_device._provenance（真实工程网表 U5 的 Supplier Part）"
     },
     "board_mcu": {
       "reference": "U5",
       "value": "STM32F407VET6TR"
-    }
+    },
+    "note": "案例标注：立创EDA导出（含合成改动）"
   },
   "target_mcu_model": {
     "lcsc": "C5269943",
@@ -192,5 +194,8 @@
     "project": "EPOCH-20 rev2（工程名 EPOCH-20-rev2；由 cases/case_j_real_rev2/rev2.patch 从 rev1 重建）",
     "enet_sha256": "1445cab71c64be00714b993d5c7c52f1b27ab6d3a3f0807077c16374c86cb2aa",
     "note": "合成缺陷：约束引用的新板摘要是旧板（rev1）的 1445cab…，与 new_board._provenance 的 rev2 摘要 819f79… 不一致。"
+  },
+  "build": {
+    "manifest": "hardware/epoch20/firmware/build.json"
   }
 }

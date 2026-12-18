@@ -380,7 +380,7 @@ def test_variant_metadata_controlled_change_and_minimal_dirs():
             assert target.is_relative_to(REPO), f"{vid}: {key} 指向仓库外"
 
     # 只有确实改了旧板/新板事实的两个变体带本地文件。
-    assert local_old == ["var_g_no_crystal_record"]
+    assert local_old == ["var_g_no_crystal_record", "var_g_new_board_old_pins_missing"]
     assert local_new == ["var_g_new_board_old_pins_missing"]
 
 

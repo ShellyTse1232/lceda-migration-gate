@@ -1,0 +1,698 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "tools/extract_irq_dma.py",
+  "generated_at": "2026-12-18T07:31:59+00:00",
+  "device_family": "STM32F103C8",
+  "source": {
+    "document": "RM0008 Rev 21 (February 2021)",
+    "title": "STM32F101xx, STM32F102xx, STM32F103xx, STM32F105xx and STM32F107xx advanced Arm-based 32-bit MCUs - Reference manual",
+    "url": "https://www.st.com/resource/en/reference_manual/cd00171190-stm32f101xx-stm32f102xx-stm32f103xx-stm32f105xx-and-stm32f107xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
+    "pdf_sha256": "4c1b8ac2729cc1f45a4685eea9e91e6139e24e58804fba21e27201dfcc2ad149",
+    "tables": [
+      {
+        "name": "Table 63",
+        "title": "Vector table for other STM32F10xxx devices",
+        "pages": [
+          204,
+          205,
+          206
+        ]
+      },
+      {
+        "name": "Table 78",
+        "title": "Summary of DMA1 requests for each channel",
+        "pages": [
+          282
+        ]
+      }
+    ],
+    "note": "STM32F103C8 是 medium-density：只收 IRQ 0–42 与 DMA1；DMA2/高密度外设不在本表。"
+  },
+  "system_interrupts": [
+    "NonMaskableInt",
+    "MemoryManagement",
+    "DebugMonitor",
+    "DebugMon",
+    "HardFault",
+    "BusFault",
+    "UsageFault",
+    "SVCall",
+    "PendSV",
+    "SysTick"
+  ],
+  "interrupts": {
+    "WWDG": {
+      "irq": 0,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "0 7 settable WWDG Window watchdog interrupt 0x0000_0040"
+    },
+    "PVD": {
+      "irq": 1,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "1 8 settable PVD PVD through EXTI Line detection interrupt 0x0000_0044"
+    },
+    "TAMPER": {
+      "irq": 2,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "2 9 settable TAMPER Tamper interrupt 0x0000_0048"
+    },
+    "RTC": {
+      "irq": 3,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "3 10 settable RTC RTC global interrupt 0x0000_004C"
+    },
+    "FLASH": {
+      "irq": 4,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "4 11 settable FLASH Flash global interrupt 0x0000_0050"
+    },
+    "RCC": {
+      "irq": 5,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "5 12 settable RCC RCC global interrupt 0x0000_0054"
+    },
+    "EXTI0": {
+      "irq": 6,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "6 13 settable EXTI0 EXTI Line0 interrupt 0x0000_0058"
+    },
+    "EXTI1": {
+      "irq": 7,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "7 14 settable EXTI1 EXTI Line1 interrupt 0x0000_005C"
+    },
+    "EXTI2": {
+      "irq": 8,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "8 15 settable EXTI2 EXTI Line2 interrupt 0x0000_0060"
+    },
+    "EXTI3": {
+      "irq": 9,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "9 16 settable EXTI3 EXTI Line3 interrupt 0x0000_0064"
+    },
+    "EXTI4": {
+      "irq": 10,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "10 17 settable EXTI4 EXTI Line4interrupt 0x0000_0068"
+    },
+    "DMA1_Channel1": {
+      "irq": 11,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "11 18 settable DMA1_Channel1 DMA1 Channel1 global interrupt 0x0000_006C"
+    },
+    "DMA1_Channel2": {
+      "irq": 12,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "12 19 settable DMA1_Channel2 DMA1 Channel2 global interrupt 0x0000_0070"
+    },
+    "DMA1_Channel3": {
+      "irq": 13,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 204,
+      "quote": "13 20 settable DMA1_Channel3 DMA1 Channel3 global interrupt 0x0000_0074"
+    },
+    "DMA1_Channel4": {
+      "irq": 14,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "14 21 settable DMA1_Channel4 DMA1 Channel4 global interrupt 0x0000_0078"
+    },
+    "DMA1_Channel5": {
+      "irq": 15,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "15 22 settable DMA1_Channel5 DMA1 Channel5 global interrupt 0x0000_007C"
+    },
+    "DMA1_Channel6": {
+      "irq": 16,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "16 23 settable DMA1_Channel6 DMA1 Channel6 global interrupt 0x0000_0080"
+    },
+    "DMA1_Channel7": {
+      "irq": 17,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "17 24 settable DMA1_Channel7 DMA1 Channel7 global interrupt 0x0000_0084"
+    },
+    "ADC1_2": {
+      "irq": 18,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "18 25 settable ADC1_2 ADC1 and ADC2 global interrupt 0x0000_0088"
+    },
+    "USB_HP_CAN1_TX": {
+      "irq": 19,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "19 26 settable USB_HP_CAN_ TX USB High Priority or CAN TX interrupts 0x0000_008C"
+    },
+    "USB_LP_CAN1_RX0": {
+      "irq": 20,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "20 27 settable USB_LP_CAN_ RX0 USB Low Priority or CAN RX0 interrupts 0x0000_0090"
+    },
+    "CAN1_RX1": {
+      "irq": 21,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "21 28 settable CAN_RX1 CAN RX1 interrupt 0x0000_0094"
+    },
+    "CAN1_SCE": {
+      "irq": 22,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "22 29 settable CAN_SCE CAN SCE interrupt 0x0000_0098"
+    },
+    "EXTI9_5": {
+      "irq": 23,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "23 30 settable EXTI9_5 EXTI Line[9:5] interrupts 0x0000_009C"
+    },
+    "TIM1_BRK": {
+      "irq": 24,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "24 31 settable TIM1_BRK TIM1 Break interrupt 0x0000_00A0"
+    },
+    "TIM1_UP": {
+      "irq": 25,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "25 32 settable TIM1_UP TIM1 Update interrupt 0x0000_00A4"
+    },
+    "TIM1_TRG_COM": {
+      "irq": 26,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "26 33 settable TIM1_TRG_COM TIM1 Trigger and Commutation interrupts 0x0000_00A8"
+    },
+    "TIM1_CC": {
+      "irq": 27,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "27 34 settable TIM1_CC TIM1 Capture Compare interrupt 0x0000_00AC"
+    },
+    "TIM2": {
+      "irq": 28,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "28 35 settable TIM2 TIM2 global interrupt 0x0000_00B0"
+    },
+    "TIM3": {
+      "irq": 29,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "29 36 settable TIM3 TIM3 global interrupt 0x0000_00B4"
+    },
+    "TIM4": {
+      "irq": 30,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "30 37 settable TIM4 TIM4 global interrupt 0x0000_00B8"
+    },
+    "I2C1_EV": {
+      "irq": 31,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "31 38 settable I2C1_EV I2C1 event interrupt 0x0000_00BC"
+    },
+    "I2C1_ER": {
+      "irq": 32,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "32 39 settable I2C1_ER I2C1 error interrupt 0x0000_00C0"
+    },
+    "I2C2_EV": {
+      "irq": 33,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "33 40 settable I2C2_EV I2C2 event interrupt 0x0000_00C4"
+    },
+    "I2C2_ER": {
+      "irq": 34,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "34 41 settable I2C2_ER I2C2 error interrupt 0x0000_00C8"
+    },
+    "SPI1": {
+      "irq": 35,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "35 42 settable SPI1 SPI1 global interrupt 0x0000_00CC"
+    },
+    "SPI2": {
+      "irq": 36,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "36 43 settable SPI2 SPI2 global interrupt 0x0000_00D0"
+    },
+    "USART1": {
+      "irq": 37,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "37 44 settable USART1 USART1 global interrupt 0x0000_00D4"
+    },
+    "USART2": {
+      "irq": 38,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "38 45 settable USART2 USART2 global interrupt 0x0000_00D8"
+    },
+    "USART3": {
+      "irq": 39,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "39 46 settable USART3 USART3 global interrupt 0x0000_00DC"
+    },
+    "EXTI15_10": {
+      "irq": 40,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "40 47 settable EXTI15_10 EXTI Line[15:10] interrupts 0x0000_00E0"
+    },
+    "RTCAlarm": {
+      "irq": 41,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 205,
+      "quote": "41 48 settable RTCAlarm RTC alarm through EXTI line interrupt 0x0000_00E4"
+    },
+    "USBWakeUp": {
+      "irq": 42,
+      "doc": "RM0008 Rev 21",
+      "table": "Table 63",
+      "page": 206,
+      "quote": "42 49 settable USBWakeup USB wakeup from suspend through EXTI line interrupt 0x0000_00E8"
+    }
+  },
+  "dma": {
+    "ADC1": [
+      {
+        "controller": "DMA1",
+        "channel": 1,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "ADC1, Channel 1: ADC1"
+      }
+    ],
+    "SPI1_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 2,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "SPI/I2S, Channel 2: SPI1_RX"
+      }
+    ],
+    "SPI1_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 3,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "SPI/I2S, Channel 3: SPI1_TX"
+      }
+    ],
+    "SPI2/I2S2_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "SPI/I2S, Channel 4: SPI2/I2S2_RX"
+      }
+    ],
+    "SPI2/I2S2_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "SPI/I2S, Channel 5: SPI2/I2S2_TX"
+      }
+    ],
+    "USART3_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 2,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 2: USART3_TX"
+      }
+    ],
+    "USART3_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 3,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 3: USART3_RX"
+      }
+    ],
+    "USART1_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 4: USART1_TX"
+      }
+    ],
+    "USART1_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 5: USART1_RX"
+      }
+    ],
+    "USART2_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 6,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 6: USART2_RX"
+      }
+    ],
+    "USART2_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 7,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "USART, Channel 7: USART2_TX"
+      }
+    ],
+    "I2C2_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "I2C, Channel 4: I2C2_TX"
+      }
+    ],
+    "I2C2_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "I2C, Channel 5: I2C2_RX"
+      }
+    ],
+    "I2C1_TX": [
+      {
+        "controller": "DMA1",
+        "channel": 6,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "I2C, Channel 6: I2C1_TX"
+      }
+    ],
+    "I2C1_RX": [
+      {
+        "controller": "DMA1",
+        "channel": 7,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "I2C, Channel 7: I2C1_RX"
+      }
+    ],
+    "TIM1_CH1": [
+      {
+        "controller": "DMA1",
+        "channel": 2,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 2: TIM1_CH1"
+      }
+    ],
+    "TIM1_CH4": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_TRIG": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_COM": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_UP": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 5: TIM1_UP"
+      }
+    ],
+    "TIM1_CH3": [
+      {
+        "controller": "DMA1",
+        "channel": 6,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM1, Channel 6: TIM1_CH3"
+      }
+    ],
+    "TIM2_CH3": [
+      {
+        "controller": "DMA1",
+        "channel": 1,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM2, Channel 1: TIM2_CH3"
+      }
+    ],
+    "TIM2_UP": [
+      {
+        "controller": "DMA1",
+        "channel": 2,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM2, Channel 2: TIM2_UP"
+      }
+    ],
+    "TIM2_CH1": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM2, Channel 5: TIM2_CH1"
+      }
+    ],
+    "TIM2_CH2": [
+      {
+        "controller": "DMA1",
+        "channel": 7,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM2, Channel 7: TIM2_CH2 TIM2_CH4"
+      }
+    ],
+    "TIM2_CH4": [
+      {
+        "controller": "DMA1",
+        "channel": 7,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM2, Channel 7: TIM2_CH2 TIM2_CH4"
+      }
+    ],
+    "TIM3_CH3": [
+      {
+        "controller": "DMA1",
+        "channel": 2,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM3, Channel 2: TIM3_CH3"
+      }
+    ],
+    "TIM3_CH4": [
+      {
+        "controller": "DMA1",
+        "channel": 3,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM3, Channel 3: TIM3_CH4 TIM3_UP"
+      }
+    ],
+    "TIM3_UP": [
+      {
+        "controller": "DMA1",
+        "channel": 3,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM3, Channel 3: TIM3_CH4 TIM3_UP"
+      }
+    ],
+    "TIM3_CH1": [
+      {
+        "controller": "DMA1",
+        "channel": 6,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM3, Channel 6: TIM3_CH1 TIM3_TRIG"
+      }
+    ],
+    "TIM3_TRIG": [
+      {
+        "controller": "DMA1",
+        "channel": 6,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM3, Channel 6: TIM3_CH1 TIM3_TRIG"
+      }
+    ],
+    "TIM4_CH1": [
+      {
+        "controller": "DMA1",
+        "channel": 1,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM4, Channel 1: TIM4_CH1"
+      }
+    ],
+    "TIM4_CH2": [
+      {
+        "controller": "DMA1",
+        "channel": 4,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM4, Channel 4: TIM4_CH2"
+      }
+    ],
+    "TIM4_CH3": [
+      {
+        "controller": "DMA1",
+        "channel": 5,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM4, Channel 5: TIM4_CH3"
+      }
+    ],
+    "TIM4_UP": [
+      {
+        "controller": "DMA1",
+        "channel": 7,
+        "doc": "RM0008 Rev 21",
+        "table": "Table 78",
+        "page": 282,
+        "quote": "TIM4, Channel 7: TIM4_UP"
+      }
+    ]
+  }
+}

@@ -99,6 +99,48 @@ def diff_fingerprints(before: dict, after: dict) -> list[dict]:
     return rows
 
 
+def _flatten_leaves(obj, prefix: str = ""):
+    """把 JSON 展开成 {路径: 叶子值}；数组按下标展开，空数组也保留为叶子。"""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            child = f"{prefix}.{key}" if prefix else str(key)
+            yield from _flatten_leaves(value, child)
+    elif isinstance(obj, list):
+        if not obj:
+            yield prefix, []
+        for index, value in enumerate(obj):
+            yield from _flatten_leaves(value, f"{prefix}[{index}]")
+    else:
+        yield prefix, obj
+
+
+def _leaf_text(value) -> str:
+    text = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return text if len(text) <= 90 else text[:87] + "…"
+
+
+def constraints_diff(before: dict, after: dict) -> list[dict]:
+    """constraints.json 的字段级差异：不止看「哪份文件变了」，也看「哪些字段变了」。"""
+    bp, ap = before.get("constraints"), after.get("constraints")
+    if not bp or not ap or not Path(bp).is_file() or not Path(ap).is_file():
+        return []
+    try:
+        b = dict(_flatten_leaves(json.loads(Path(bp).read_text(encoding="utf-8"))))
+        a = dict(_flatten_leaves(json.loads(Path(ap).read_text(encoding="utf-8"))))
+    except (OSError, json.JSONDecodeError):
+        return []
+    rows = []
+    for field in sorted(set(b) | set(a)):
+        if b.get(field) == a.get(field) and field in b and field in a:
+            continue
+        rows.append({
+            "field": field,
+            "before": _leaf_text(b[field]) if field in b else "（无）",
+            "after": _leaf_text(a[field]) if field in a else "（无）",
+        })
+    return rows
+
+
 def run_gate(case: dict) -> dict:
     return gate_mod.run(case["constraints"], case["old"], case["elf"], case["device"], case["new"])
 
@@ -124,8 +166,10 @@ def render_pair(before: dict, after: dict, label: str) -> str:
     rep_b, rep_a = run_gate(before), run_gate(after)
     stage_rows = compare_reports(rep_b, rep_a)
     only_constraints = changed == ["constraints"]
+    field_rows = constraints_diff(before, after)
 
-    L = [f"## {before['id']} → {after['id']}", "", f"改动：{label}", ""]
+    L = [f"## {before['id']} → {after['id']}", "",
+         f"改动说明（人工写，供阅读；证据是下面的字段级差异）：{label}", ""]
     L.append("| 输入角色 | 是否变化 | 说明 |")
     L.append("| --- | --- | --- |")
     for r in fp_rows:
@@ -138,6 +182,17 @@ def render_pair(before: dict, after: dict, label: str) -> str:
         L.append(f"**注意：不止声明变了**（变了：{', '.join(changed)}），"
                  "结论不能当成「只改了说明」。")
     L.append("")
+    if field_rows:
+        L.append(f"### 约束字段级差异（自动计算，共 {len(field_rows)} 处）")
+        L.append("")
+        L.append("| 字段 | 改前 | 改后 |")
+        L.append("| --- | --- | --- |")
+        for row in field_rows:
+            L.append(f"| `{row['field']}` | {row['before']} | {row['after']} |")
+        L.append("")
+    else:
+        L.append("约束文件没有可比较的字段级差异。")
+        L.append("")
     L.append(f"总判决：`{rep_b['verdict']}` → `{rep_a['verdict']}`")
     L.append("")
     if stage_rows:
@@ -168,6 +223,7 @@ def render_all(pairs: list[tuple[str, str, str]]) -> str:
     L += ["## 边界", "",
           "- 对账只比较本仓库里的案例输入；真实工程改版还要先重新导出网表（`tools/enet_facts.py`）。",
           "- 指纹相同不代表导出时间相同：时间与来源写在 `_provenance` / `old_source` 里，这里只比内容。",
+          "- 字段级差异是按 JSON 路径自动展开的；它说明声明改了什么，不判断「该改固件还是改约束」。",
           "- 本工具不改任何文件；修复动作由人执行，或由 `tools/migrate.py` 出方案。", ""]
     return "\n".join(L)
 

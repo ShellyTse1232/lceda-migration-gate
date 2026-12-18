@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "examples/f407_minimal/build.py",
+  "generated_at": "2026-12-18T07:19:55+00:00",
+  "command": [
+    "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "-mcpu=cortex-m4",
+    "-mthumb",
+    "-mfloat-abi=soft",
+    "-Os",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wall",
+    "-Wextra",
+    "-nostdlib",
+    "-T",
+    "D:\\EDA\\lceda-migration-gate\\examples\\f407_minimal\\link.ld",
+    "D:\\EDA\\lceda-migration-gate\\examples\\f407_minimal\\startup.c",
+    "D:\\EDA\\lceda-migration-gate\\examples\\f407_minimal\\main.c",
+    "-o",
+    "cases\\case_b_clock\\fw.elf",
+    "-Wl,-Map=cases\\case_b_clock\\fw.map",
+    "-Wl,--gc-sections",
+    "-Wl,--print-memory-usage"
+  ],
+  "toolchain": {
+    "gcc": "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "version": "arm-none-eabi-gcc.exe (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+  },
+  "firmware": {
+    "path": "examples/f407_minimal/main.c",
+    "sha256": "29f9f67588e15f9f06bc26b4078b7dc0af03fb19074a0b9c38dc36b9f59bace2"
+  },
+  "sources": [
+    {
+      "path": "examples/f407_minimal/main.c",
+      "sha256": "29f9f67588e15f9f06bc26b4078b7dc0af03fb19074a0b9c38dc36b9f59bace2"
+    },
+    {
+      "path": "examples/f407_minimal/startup.c",
+      "sha256": "8cd8377614092fd978c3d0f310b8e5d1aab3f78ddba52148301c783463a4f433"
+    }
+  ],
+  "linker": {
+    "path": "examples/f407_minimal/link.ld",
+    "sha256": "64ab5182ba697b4c25aae2a4e432388080edde703d808630860d1887b599647d"
+  },
+  "elf": {
+    "path": "cases/case_b_clock/fw.elf",
+    "sha256": "845a2731e4d079961a4ebf61f83ddb2cda4dee32e21f39d4985ceef190ca5a6b",
+    "size_bytes": 5716
+  }
+}

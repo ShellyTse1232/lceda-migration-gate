@@ -113,12 +113,13 @@ EXPECTED_CASE_IDS = {
     "case_x_ram_over", "case_y_sample_edge", "case_z_rtc_only",
     "case_aa_new_source_kind", "case_ab_flash_over_by_one",
     "case_ac_partial_declare", "case_ad_hse_fallback",
+    "case_ae_irq_dma",
 }
 
 
-def test_cases_directory_has_thirty_cases_with_full_ids_and_sources():
+def test_cases_directory_has_thirty_one_cases_with_full_ids_and_sources():
     dirs = sorted(p for p in (REPO / "cases").iterdir() if (p / "case.json").is_file())
-    assert len(dirs) == 30
+    assert len(dirs) == 31
     assert {p.name for p in dirs} == EXPECTED_CASE_IDS
 
     for p in dirs:
@@ -130,5 +131,5 @@ def test_cases_directory_has_thirty_cases_with_full_ids_and_sources():
     assert all(s in rc.SOURCE_ORDER for s in sources), sorted(set(sources) - set(rc.SOURCE_ORDER))
     assert rc.source_summary([{"source": s} for s in sources]) == (
         "立创EDA导出 9；立创EDA导出 + rev2 实导 2；立创EDA导出 + 派生新板 2；"
-        "立创EDA导出（含合成改动） 9；无旧板 1；合成夹具 7"
+        "立创EDA导出（含合成改动） 9；KiCad 导入真实板 2；无旧板 1；合成夹具 6"
     )

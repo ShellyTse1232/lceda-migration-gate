@@ -223,6 +223,10 @@ def _add_g_new_board(b):
     """
     pins = [{"name": p["name"], "net": p.get("net") or ""}
             for p in (b["constraints"].get("board_pins") or [])]
+    # 案例 G 的旧板事实现在带完整 board_pins；这个变体要验证的正是
+    # 「旧板缺完整引脚表 → 变化判据 PENDING」，所以本地复制一份并删掉引脚表。
+    b["old"].pop("board_pins", None)
+    b["local_old"] = True
     b["new"] = {
         "_comment": "合成新板事实：引脚表取自案例 G 约束的 board_pins，网络未改；不是真实改版工程。",
         "_provenance": {

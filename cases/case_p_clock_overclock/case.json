@@ -1,6 +1,6 @@
 {
   "title": "案例 P：时钟配置超出器件上限",
-  "description": "在案例 B 的 F407 + 8MHz 平台上把 PLL_N 从 336 改成 360：SYSCLK 180MHz（上限 168MHz）、PCLK1/PCLK2 也越界；固件仍是 168MHz。固件适配性与时钟与 CAN 位时序双 FAIL。填上「时钟」判据此前没有 FAIL 案例的空缺。",
+  "description": "在目标板平台（F407VGT6 + 8MHz，合成夹具）上把 PLL_N 从 336 改成 360：SYSCLK 180MHz（上限 168MHz）、PCLK1/PCLK2 也越界；固件仍是 168MHz。固件适配性与时钟与 CAN 位时序双 FAIL。填上「时钟」判据此前没有 FAIL 案例的空缺。",
   "constraints": "constraints.json",
   "old": "old_device.json",
   "elf": "../case_b_clock/fw.elf",

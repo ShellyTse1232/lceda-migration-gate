@@ -4,9 +4,21 @@
   "generated_by": "手写（本案例只验体积门禁）",
   "note": "板子是 Easyduino Blue Pill（STM32F103C8T6，64KB Flash）。固件是 Black Magic Probe 官方发布的 native 固件——一份针对同款芯片的真实产品固件。它塞不进 64KB，是真实超限，不是构造出来的。",
   "provenance": {
-    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
-    "firmware": "cases/case_c_size/PROVENANCE.md",
-    "device": "devices/stm32f103c8t6.json"
+    "kind": "kicad",
+    "design": {
+      "file": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
+      "format": "kicad_sch",
+      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+    },
+    "device": {
+      "lcsc": "C8734",
+      "title": "STM32F103C8T6",
+      "vendor": "STMicroelectronics"
+    },
+    "board_mcu": {
+      "reference": "U2",
+      "value": "STM32F103C8Tx"
+    }
   },
   "target_mcu_model": {
     "part_number": "STM32F103C8T6",
@@ -77,7 +89,9 @@
     "evaluated_at": null
   },
   "old_source": {
-    "kind": "synthetic",
-    "note": "旧硬件描述是手写夹具（Blue Pill 板级事实见 hardware/easyduino）。"
+    "kind": "kicad",
+    "design_sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c",
+    "project": "Easyduino STM32F103 Blue Pill（KiCad 导入）",
+    "note": "真实开源 Blue Pill 原理图；不是立创 EDA 导出。"
   }
 }

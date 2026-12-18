@@ -5,25 +5,21 @@
   "generated_by": "tools/build_constraints.py",
   "note": "把主控从 STM32F103C8T6 换成 STM32F407VGT6；USB 继续占用 PA11/PA12，CAN 因此改走 PB8/PB9。",
   "provenance": {
+    "kind": "synthetic",
     "design": {
-      "file": "hardware\\easyduino\\STM32F103_Bluepill.kicad_sch",
+      "file": "hardware/easyduino/STM32F103_Bluepill.kicad_sch",
       "format": "kicad_sch",
-      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c"
+      "sha256": "3a79648a8263cb2281be9e05e97d8ec4854de0473aafa39401070abbab7a613c",
+      "note": "旧板事实取自 Blue Pill 原理图导入件 design.json；新板是合成的 F407VGT6 目标板，见 new_board.json"
     },
     "device": {
-      "lcsc": "C12345",
-      "title": "STM32F407VGT6",
-      "description": "ARM Cortex-M4 32-bit MCU+FPU, 210 DMIPS, 1024 kB Flash, 192 kB Internal RAM, 82 IOs, 100-pin LQFP, -40 to 85 degC, Tray",
-      "package": "100-pin LQFP",
+      "title": "STM32F103C8T6",
       "vendor": "STMicroelectronics",
-      "source": "https://easyeda.com/api/products/C12345/components",
-      "source_page": "https://www.lcsc.com/product-detail/C12345.html",
-      "fetched_at": "2026-12-06T00:09:59+08:00"
+      "lcsc": "C8734"
     },
     "board_mcu": {
       "reference": "U2",
-      "value": "STM32F103C8Tx",
-      "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm"
+      "value": "STM32F103C8Tx"
     }
   },
   "target_mcu_model": {
@@ -234,5 +230,8 @@
     "pins": "../../examples/f407_minimal/main.c",
     "mcu": "STM32F407VGT6",
     "note": "示例固件的引脚表；由 tools/fw_pins.py 解析。"
+  },
+  "build": {
+    "manifest": "cases/case_b_clock/build.json"
   }
 }

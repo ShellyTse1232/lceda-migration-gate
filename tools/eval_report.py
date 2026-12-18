@@ -335,6 +335,7 @@ def normalize_entry(raw: dict, idx: int = 0) -> dict:
         "raw_ablation": raw_ablation,
         "error": error,
         "error_kind": error_kind,
+        "redact_input": bool(raw.get("redact_input")),
         "comparison": comparison,
         "predicted": predicted,
         "predicted_stage": predicted_stage,
@@ -3090,7 +3091,111 @@ def render_rules2(main_ctx: dict, rules2_ctx: dict) -> list[str]:
 
 # ====================================================================== 组装与入口
 
-def build_report(ctx: dict, now: str | None = None, rules2: dict | None = None) -> str:
+def render_raw_log(ctx: dict) -> list[str]:
+    """原始追加日志 vs 最终 ledger：把重试、重复与选择性加预算摆到明面上。"""
+    raw = ctx.get("raw_log") or {}
+    j = raw.get("entries_jsonl") or {}
+    l = raw.get("ledger") or {}
+    if not j and not l:
+        return []
+    rows = [
+        ["entries.jsonl（追加日志）", f"{j.get('rows', 0):,}", f"{j.get('unique', 0):,}",
+         f"{j.get('attempts', 0):,}", f"{j.get('errors', 0):,}", f"{j.get('r429', 0):,}"],
+        ["ledger.json（最终）", f"{l.get('rows', 0):,}", f"{l.get('unique', 0):,}",
+         f"{l.get('attempts', 0):,}", f"{l.get('errors', 0):,}", f"{l.get('r429', 0):,}"],
+    ]
+    lines = ["## 9. 原始追加日志与最终台账", ""]
+    lines += md_table(["文件", "行/条", "唯一键", "attempts", "error", "HTTP 429"], rows)
+    lines += ["",
+              "`entries.jsonl` 是追加日志：重试与后续成功会留下重复行，旧失败仍留在文件里；"
+              "主表、共同点与消融都以 `ledger.json` 去重后的条目为准。"
+              "两列都保留，避免「最终台账无 429」被读成「从未发生过 429」。", ""]
+    if j.get("max6000"):
+        vendors = "/".join(j.get("max6000_vendors") or []) or "未知厂商"
+        lines += [f"- max_tokens=6000 的条目 **{j['max6000']}**（{vendors}），成功 **{j.get('max6000_ok', 0)}** / "
+                  f"失败 **{j['max6000'] - j.get('max6000_ok', 0)}**；这是 4000 token 截断后的重试，"
+                  "属于选择性加预算，attempts 已计入上表。", ""]
+    redacted = any(bool(r.get("redact_input")) for r in ctx.get("records") or [])
+    lines += [f"- 本次题面：`redact_input={redacted}`"
+              + ("（已剥离 title/description、note、provenance 与 gate 字段）" if redacted
+                 else "（原 rules-v1 题面，含 case 叙事与 note）") + "。",
+              "- 变异自证先跑原案例基线；目标环节基线已同判的变异计入「未隔离」，不算击杀，"
+              "见 `cases/MUTATION.md`。", ""]
+    return lines
+
+
+NOLEAK_HEADING = "## 10. 无泄漏复核：rules-v3 + `--redact-input`（独立 run，不并入主 1,280）"
+
+
+def render_noleak(main_ctx: dict, nl_ctx: dict) -> list[str]:
+    """把一版剥离答案线索的独立 run 追加到报告末尾，不改主表口径。"""
+    if not isinstance(nl_ctx, dict) or not nl_ctx.get("records"):
+        raise ValueError("--noleak-run 里没有可用条目（entries 为空）")
+    meta = nl_ctx.get("meta") or {}
+    profile = _rules_profile_of_meta(meta)
+    entry_profiles = _entry_rule_profiles(nl_ctx)
+    if profile is None and entry_profiles == {"rules-v3"}:
+        profile = "rules-v3"
+    if profile != "rules-v3":
+        raise ValueError(f"--noleak-run 的 meta.rules_profile 应为 rules-v3，实际为 {profile!r}")
+    bad = sorted(p for p in entry_profiles if p != "rules-v3")
+    if bad:
+        raise ValueError("--noleak-run 的条目 rules_profile 必须全是 rules-v3，实际出现：" + "、".join(bad))
+    records = nl_ctx["records"]
+    if not all(r.get("redact_input") for r in records):
+        raise ValueError("--noleak-run 的条目必须全部 redact_input=true")
+    ablations = sorted({r["ablation"] for r in records})
+    if ablations != ["none"]:
+        raise ValueError(f"--noleak-run 应为 ablation=none，实际为 {ablations}")
+    vendors = list(nl_ctx.get("vendors") or nl_ctx.get("observed_vendors") or [])
+    vendors = [v for v in vendors if any(r["vendor"] == v for r in records)]
+    modes = sorted({r["mode"] for r in records})
+    cases = nl_ctx.get("case_order") or sorted({r["case"] for r in records})
+    repeats = sorted({r.get("repeat", 1) for r in records})
+    total = len(records)
+    answered = sum(1 for r in records if r.get("answered"))
+    errors = sum(1 for r in records if r.get("error"))
+    raw_run = nl_ctx.get("run_dir") or meta.get("run_dir") or "—"
+    try:
+        run_disp = Path(raw_run).resolve().relative_to(REPO).as_posix()
+    except (OSError, ValueError):
+        run_disp = str(raw_run)
+    lines = [NOLEAK_HEADING, "",
+             f"- run：`{run_disp}`；"
+             f"案 {len(cases)} 个 × 厂商 {len(vendors)} 家 × 模式 {len(modes)} 个 × 重复 {repeats}；共 {total} 条；"
+             f"已作答 {answered}，未作答 {total - answered}（其中 error {errors}）。",
+             "- 题面：`redact_input=true`（去掉 case title/description、constraints 的 note/provenance/gate 与注释字段）；"
+             "规则：`rules-v3`（在 rules-v1/v2 上追加当前新板语义、new_source、构建绑定、IRQ/DMA 与来源类型）。",
+             "- 该 run 使用**当前门禁**与当前 40 个 eval 案例；主表 1,280 条仍是旧 rules-v1、旧题面与旧门禁。"
+             "两者不合并、不逐案比较；本条只回答「不开答案线索时还能不能复现当前门禁」。"]
+    retried6000 = sum(1 for r in records if r.get("max_tokens") == 6000)
+    if retried6000:
+        lines += [f"- 其中 {retried6000} 条使用过 6000 token 预算（对空响应重试）；最终 error {errors} 条。"]
+    if len(repeats) == 1 or max(repeats) == 1:
+        lines += ["- 本版是 1 次重复、无消融的复核样本；样本小，只作方向性证据，不替代主表的重复/消融结论。"]
+    lines += [""]
+    rows = []
+    for vendor in vendors:
+        for mode in ("fields", "stages"):
+            stats = compute_mode_stats(records, [vendor], mode, "none", max(repeats) if repeats else 1)[vendor]
+            n = stats["n"]
+            if not n:
+                continue
+            unanswered = (stats["unanswered"] or 0) + (stats["quota"] or 0)
+            rows.append([
+                vlabel(vendor), mode, str(n), fmt_rate(stats["matched"], n),
+                fmt_rate(stats["stage_ok"], stats["stage_n"]),
+                str(unanswered) if unanswered else "0",
+                str(sum(1 for r in records if r["vendor"] == vendor and r["mode"] == mode and r.get("error"))),
+            ])
+    lines += md_table(["厂商", "模式", "n", "总判决相符", "决定环节 / 逐环节", "未作答", "error"], rows)
+    lines += ["", "逐条作答与错误明细见该 run 的 `LEDGER.md`/`ledger.json`；"
+              "主表与 rules-v2 复核见 §1–§8。", ""]
+    return lines
+
+
+def build_report(ctx: dict, now: str | None = None, rules2: dict | None = None,
+                 noleak: dict | None = None) -> str:
     now = now or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     lines: list[str] = []
     lines += render_meta(ctx, now)
@@ -3104,7 +3209,36 @@ def build_report(ctx: dict, now: str | None = None, rules2: dict | None = None) 
     lines += render_appendix(ctx)
     if rules2 is not None:
         lines += render_rules2(ctx, rules2)
+    lines += render_raw_log(ctx)
+    if noleak is not None:
+        lines += render_noleak(ctx, noleak)
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _raw_log_stats(records) -> dict:
+    rows = [r for r in (records or []) if isinstance(r, dict)]
+    keys = set()
+    for r in rows:
+        mode = r.get("mode") if r.get("mode") in ("fields", "stages") else (
+            "stages" if isinstance(r.get("comparison"), dict) and "stages" in r["comparison"]
+            and "stage" not in r["comparison"] else "fields")
+        try:
+            repeat = max(1, int(r.get("repeat") if r.get("repeat") is not None else 1))
+        except (TypeError, ValueError):
+            repeat = 1
+        keys.add((str(r.get("case")), str(r.get("vendor")), mode, repeat,
+                  r.get("ablation") or "none"))
+    max6000 = [r for r in rows if r.get("max_tokens") == 6000]
+    return {
+        "rows": len(rows),
+        "unique": len(keys),
+        "attempts": sum(int(r.get("attempts") or 0) for r in rows),
+        "errors": sum(1 for r in rows if r.get("error")),
+        "r429": sum(1 for r in rows if "429" in str(r.get("error") or "")),
+        "max6000": len(max6000),
+        "max6000_ok": sum(1 for r in max6000 if not r.get("error")),
+        "max6000_vendors": sorted({str(r.get("vendor")) for r in max6000 if r.get("vendor")}),
+    }
 
 
 def load_run(run_path, cases_dir=None) -> dict:
@@ -3145,6 +3279,10 @@ def load_run(run_path, cases_dir=None) -> dict:
                 jsonl_records.append(json.loads(line))
             except json.JSONDecodeError:
                 continue
+    raw_log = {
+        "entries_jsonl": _raw_log_stats(jsonl_records),
+        "ledger": _raw_log_stats(raw_entries or []),
+    }
     # ledger.json 在退出时写；若 run 中途被 kill / 续跑尚未收尾，entries.jsonl 可能更新。
     # entries.jsonl 是追加日志：--retry-errors 会让它比合并后的 ledger.json 更长（含旧重复行）。
     # 因此先按唯一键数比较，其次看 mtime；ledger 覆盖同样多的唯一键且不旧于 entries.jsonl 时，
@@ -3214,6 +3352,7 @@ def load_run(run_path, cases_dir=None) -> dict:
     ctx["ledger_path"] = source_path
     ctx["run_dir"] = run_dir
     ctx["load_notes"] = notes
+    ctx["raw_log"] = raw_log
     return ctx
 
 
@@ -3227,6 +3366,9 @@ def main(argv=None) -> int:
     ap.add_argument("--rules2-run", default=None,
                     help="P7 rules-v2 小样本 run 目录（含 ledger.json）；给定时在报告末尾追加 §8 "
                          "（独立 run，不并入主 1,280），要求 meta.rules_profile=rules-v2")
+    ap.add_argument("--noleak-run", default=None,
+                    help="无泄漏复核 run 目录（rules-v3 + redact_input）；给定之时在报告末尾追加 §10"
+                         "（独立 run，不并入主 1,280）")
     args = ap.parse_args(argv)
 
     run_path = Path(args.run)
@@ -3250,8 +3392,18 @@ def main(argv=None) -> int:
         except (FileNotFoundError, ValueError) as exc:
             print(f"eval_report: --rules2-run 读不了 {args.rules2_run}：{exc}", file=sys.stderr)
             return 2
+    noleak_ctx = None
+    if args.noleak_run:
+        nl_path = Path(args.noleak_run)
+        if not nl_path.is_absolute():
+            nl_path = Path.cwd() / nl_path
+        try:
+            noleak_ctx = load_run(nl_path)
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"eval_report: --noleak-run 读不了 {args.noleak_run}：{exc}", file=sys.stderr)
+            return 2
     try:
-        text = build_report(ctx, rules2=rules2_ctx)
+        text = build_report(ctx, rules2=rules2_ctx, noleak=noleak_ctx)
     except ValueError as exc:
         print(f"eval_report: {exc}", file=sys.stderr)
         return 2

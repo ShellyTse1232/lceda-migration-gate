@@ -29,6 +29,18 @@ def test_render_pair_reports_verdict_change():
     assert "FAIL | PASS" in text
 
 
+def test_render_pair_reports_constraint_field_diff():
+    before = recheck.load_case("case_h_fw_can_mismatch")
+    after = recheck.load_case("case_g_real_hold")
+    rows = recheck.constraints_diff(before, after)
+    fields = {r["field"] for r in rows}
+    assert "clock_requirements.can_bit_timing.baudrate_bps" in fields
+    text = recheck.render_pair(before, after, "CAN 500k→1M")
+    assert "约束字段级差异" in text
+    assert "clock_requirements.can_bit_timing.baudrate_bps" in text
+    assert "人工写" in text
+
+
 def test_all_pairs_are_single_variable():
     for before_id, after_id, _ in recheck.PAIRS:
         before = recheck.load_case(before_id)

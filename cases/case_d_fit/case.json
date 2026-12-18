@@ -1,6 +1,6 @@
 {
   "title": "案例 D：固件放得下（体积判据的通过路径）",
-  "description": "同一块板、同一份 64KB 预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物：实测 3,216 字节，余量 62,320 字节。体积判据应判 PASS——门禁不能只会说不。",
+  "description": "同一块板、同一份 64KB 预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物：实测 3,216 字节，余量 62,320 字节。体积判据应判 PASS——门禁不能只会说不。 旧板事实已换成真实 Blue Pill 原理图导入件（KiCad，48 脚/8MHz），不是合成旧板。",
   "constraints": "constraints.json",
   "old": "old_device.json",
   "elf": "fw.elf",

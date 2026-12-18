@@ -1,6 +1,6 @@
 {
   "title": "案例 S：Flash 恰好等于容量",
-  "description": "在案例 B 上把 memory_budget.flash_bytes.capacity 设为真实 ELF 的已用字节 448 B（headroom=0）→ 体积判 PASS。验证边界：恰好等于容量不拦。（不超即过）",
+  "description": "在目标板平台（F407VGT6 + 8MHz，合成夹具）上把 memory_budget.flash_bytes.capacity 设为真实 ELF 的已用字节 448 B（headroom=0）→ 体积判 PASS。验证边界：恰好等于容量不拦。（不超即过）",
   "constraints": "../../cases/case_s_size_exact/constraints.json",
   "old": "../../cases/case_s_size_exact/old_device.json",
   "new": null,

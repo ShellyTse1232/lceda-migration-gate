@@ -138,6 +138,8 @@ class Plan:
     case: str
     why: str
     apply: object
+    side: str = ""
+    why_not_loosen: str = ""
 
 
 def plan_fw_can_sample(ctx: FixCtx) -> None:
@@ -145,6 +147,10 @@ def plan_fw_can_sample(ctx: FixCtx) -> None:
     unknown_find(ctx, "CAN1.BS1=CAN_BS1_3TQ", "CAN1.BS1=CAN_BS1_5TQ")
     unknown_find(ctx, "CAN1.BS2=CAN_BS2_3TQ", "CAN1.BS2=CAN_BS2_1TQ")
     save_firmware(ctx)
+    # 改后的 fw.ioc 与案例 Q 逐字节相同；门禁要求 ELF 与该固件有构建绑定。
+    ctx.elf = (REPO / "cases" / "case_q_sample_point_ok" / "fw.elf").resolve()
+    ctx.constraints["build"] = {"manifest": "cases/case_q_sample_point_ok/build.json"}
+    save_constraints(ctx)
 
 
 def plan_fw_can_baud(ctx: FixCtx) -> None:
@@ -153,16 +159,27 @@ def plan_fw_can_baud(ctx: FixCtx) -> None:
     # .ioc 里还写着按旧参数算出来的波特率；不改它，门禁会判「.ioc 自相矛盾」。
     unknown_find(ctx, "CAN1.CalculateBaudRate=1000000", "CAN1.CalculateBaudRate=500000")
     save_firmware(ctx)
+    ctx.elf = (REPO / "cases" / "case_h_fw_can_mismatch" / "repair"
+               / "fw-prescaler12.elf").resolve()
+    ctx.constraints["build"] = {
+        "manifest": "cases/case_h_fw_can_mismatch/repair/build-prescaler12.json"}
+    save_constraints(ctx)
 
 
 def plan_fw_hse(ctx: FixCtx) -> None:
     """案例 M：固件按 8 MHz 写，板载 25 MHz——固件改 HSE/PLLM，声明同步改成 25 MHz。"""
+    ctx.firmware = "\n".join(
+        line for line in ctx.firmware.splitlines()
+        if not (line.startswith("# 派生自") or line.startswith("# 这是合成缺陷件"))
+    ) + "\n"
     unknown_find(ctx, "RCC.HSE_VALUE=8000000", "RCC.HSE_VALUE=25000000")
     unknown_find(ctx, "RCC.PLLM=8", "RCC.PLLM=25")
     save_firmware(ctx)
     ctx.constraints["clock_requirements"]["hse_hz"] = 25000000
     ctx.constraints["clock_requirements"]["pll"]["m"] = 25
     ctx.constraints["note"] = (ctx.constraints.get("note") or "") + "（修复：HSE/PLLM 与板载 25MHz 对齐）"
+    ctx.elf = (REPO / "hardware" / "epoch20" / "firmware" / "epoch_main.elf").resolve()
+    ctx.constraints["build"] = {"manifest": "hardware/epoch20/firmware/build.json"}
     save_constraints(ctx)
 
 
@@ -213,29 +230,164 @@ def plan_board_net(ctx: FixCtx) -> None:
     save_constraints(ctx)
 
 
+def plan_old_source_kind(ctx: FixCtx) -> None:
+    """案例 V：约束把 project 旧板错标成 synthetic；按 old_device 的实际来源类型改正。"""
+    if ctx.old is None or not Path(ctx.old).is_file():
+        raise ValueError(f"{ctx.case_id}：没有 old_device.json")
+    old = json.loads(Path(ctx.old).read_text(encoding="utf-8"))
+    kind = (old.get("_provenance") or {}).get("kind")
+    if not kind:
+        raise ValueError(f"{ctx.case_id}：old_device 没有 _provenance.kind")
+    ctx.constraints.setdefault("old_source", {})["kind"] = kind
+    save_constraints(ctx)
+
+
+def plan_old_source_sha(ctx: FixCtx) -> None:
+    """案例 T：约束引用的是上一版快照；对齐到 old_device._provenance.enet_sha256。"""
+    if ctx.old is None or not Path(ctx.old).is_file():
+        raise ValueError(f"{ctx.case_id}：没有 old_device.json")
+    old = json.loads(Path(ctx.old).read_text(encoding="utf-8"))
+    sha = (old.get("_provenance") or {}).get("enet_sha256")
+    if not sha:
+        raise ValueError(f"{ctx.case_id}：old_device 没有 enet_sha256")
+    ctx.constraints.setdefault("old_source", {})["enet_sha256"] = sha
+    save_constraints(ctx)
+
+
+def plan_new_source_sha(ctx: FixCtx) -> None:
+    """案例 W：new_source 摘要写回旧板；对齐到 new_board._provenance.enet_sha256。"""
+    if ctx.new is None or not Path(ctx.new).is_file():
+        raise ValueError(f"{ctx.case_id}：没有 new_board.json")
+    board = json.loads(Path(ctx.new).read_text(encoding="utf-8"))
+    sha = (board.get("_provenance") or {}).get("enet_sha256")
+    if not sha:
+        raise ValueError(f"{ctx.case_id}：new_board 没有 enet_sha256")
+    ctx.constraints.setdefault("new_source", {})["enet_sha256"] = sha
+    save_constraints(ctx)
+
+
+def plan_declare_i(ctx: FixCtx) -> None:
+    """案例 I：新板把 PA2/PA3 的 R232 网络对调；补两条声明（不改板级事实）。"""
+    mapping = ctx.constraints.setdefault("pins_mapping", [])
+    wanted = [
+        {"signal": "USART2_TX", "peripheral": "USART2", "target_pin": "PA2",
+         "board_net": "U2_R232_RX", "change_kind": "net_swap",
+         "note": "rev2：PA2 改接 U2_R232_RX（与旧板 U2_R232_TX 对调）"},
+        {"signal": "USART2_RX", "peripheral": "USART2", "target_pin": "PA3",
+         "board_net": "U2_R232_TX", "change_kind": "net_swap",
+         "note": "rev2：PA3 改接 U2_R232_TX（与旧板 U2_R232_RX 对调）"},
+    ]
+    present = {x.get("target_pin") for x in mapping}
+    for item in wanted:
+        if item["target_pin"] not in present:
+            mapping.append(item)
+    ctx.constraints["pins_mapping"] = mapping
+    save_constraints(ctx)
+
+
+def plan_add_missing_declarations(ctx: FixCtx) -> None:
+    """案例 AC：rev2 已经把 PD0/PD1 对调到 CAN_2_*，补齐两条缺失的声明。"""
+    mapping = ctx.constraints.setdefault("pins_mapping", [])
+    wanted = [
+        {"signal": "CAN1_TX", "peripheral": "CAN1", "target_pin": "PD1",
+         "board_net": "CAN_2_TX", "change_kind": "net_swap",
+         "note": "rev2：PD1 改接 CAN_2_TX，引脚不变"},
+        {"signal": "CAN1_RX", "peripheral": "CAN1", "target_pin": "PD0",
+         "board_net": "CAN_2_RX", "change_kind": "net_swap",
+         "note": "rev2：PD0 改接 CAN_2_RX，引脚不变"},
+    ]
+    present = {x.get("target_pin") for x in mapping}
+    for item in wanted:
+        if item["target_pin"] not in present:
+            mapping.append(item)
+    ctx.constraints["pins_mapping"] = mapping
+    save_constraints(ctx)
+
+
+def plan_revert_clock_n(ctx: FixCtx) -> None:
+    """案例 P：把 PLL_N 从合成超频值 360 改回 336（168MHz，器件上限内）。"""
+    pll = ((ctx.constraints.get("clock_requirements") or {}).get("pll") or {})
+    current = pll.get("n")
+    if current != 360:
+        raise ValueError(f"{ctx.case_id}：PLL_N 是 {current!r}，不是预期的 360")
+    pll["n"] = 336
+    save_constraints(ctx)
+
+
+def plan_drop_unsupported_pin(ctx: FixCtx) -> None:
+    """案例 R：PB9 不支持 CAN2_RX；撤销这条强行复用声明，保留原设计。"""
+    mapping = ctx.constraints.get("pins_mapping") or []
+    kept = [x for x in mapping
+            if not (x.get("signal") == "CAN2_RX" and x.get("target_pin") == "PB9")]
+    if len(kept) == len(mapping):
+        raise ValueError(f"{ctx.case_id}：没有找到 CAN2_RX→PB9 的声明")
+    ctx.constraints["pins_mapping"] = kept
+    save_constraints(ctx)
+
+
 PLANS: list[Plan] = [
     Plan("fw-can-sample", "case_l_sample_point",
          "真固件采样点 57.14% 低于项目目标 87.5%：把 CAN1 的 BS1/BS2 从 3/3 改成 5/1，"
-         "同一预分频下采样点变 85.71%", plan_fw_can_sample),
+         "同一预分频下采样点变 85.71%", plan_fw_can_sample,
+         side="固件 + ELF 重建", why_not_loosen="目标是约束里的 87.5%；改固件到 85.71% 落进 ±2.5 容差，并用重建 ELF 绑定，没有改目标或容差"),
     Plan("fw-can-baud", "case_h_fw_can_mismatch",
-         "约束要 500 kbps、固件是 1 Mbps：把 CAN1 预分频 6 改成 12", plan_fw_can_baud),
+         "约束要 500 kbps、固件是 1 Mbps：把 CAN1 预分频 6 改成 12", plan_fw_can_baud,
+         side="固件 + ELF 重建", why_not_loosen="约束 500k 是本案例目标；改固件预分频并同步 .ioc 派生波特率，并用重建 ELF 绑定，不改约束"),
     Plan("fw-hse-25m", "case_m_crystal_mismatch",
-         "约束与固件都按 8 MHz 写、板载是 25 MHz：固件 HSE/PLLM 改成 25，声明同步", plan_fw_hse),
+         "约束与固件都按 8 MHz 写、板载是 25 MHz：固件 HSE/PLLM 改成 25，声明同步", plan_fw_hse,
+         side="固件 + 约束声明 + ELF",
+         why_not_loosen="板载 25MHz 是物理事实；把固件与时钟声明同步到事实，并使用上游 25MHz 构建产物，不是改晶振或改门禁"),
     Plan("declare-rev2", "case_j_real_rev2",
          "真实 rev2 的两路 CAN 收发器对调：补 CAN2 的两条，改 CAN1 的两条 board_net",
-         plan_declare_rev2),
+         plan_declare_rev2, side="约束声明",
+         why_not_loosen="rev2 网表是真实导出；只让 pins_mapping 覆盖已经存在的 4 处网络变化，不改板级事实"),
     Plan("sample-target", "case_y_sample_edge",
          "约束把采样点目标写成 88.5%，固件 85.71% 差 2.79 个百分点；改回 87.5% 后落入 ±2.5 容差",
-         plan_sample_target),
+         plan_sample_target, side="约束声明",
+         why_not_loosen="88.5% 是合成缺陷，87.5% 是项目原目标；改回原目标不是放宽容差"),
     Plan("board-net", "case_u_declared_net_wrong",
          "rev2 的 PD1 实际接 CAN_2_TX，约束却写回旧网络 CAN_1_TX：把 board_net 改正",
-         plan_board_net),
+         plan_board_net, side="约束声明",
+         why_not_loosen="新板 PD1 接 CAN_2_TX 是网表事实；把写错的 board_net 改对"),
+    Plan("old-source-kind", "case_v_old_source_kind",
+         "约束把 project 旧板错标成 synthetic：按 old_device._provenance.kind 改正",
+         plan_old_source_kind, side="约束声明",
+         why_not_loosen="old_device 的来源类型是文件事实；改声明引用类型，不是修改来源校验"),
+    Plan("old-source-sha", "case_t_stale_source",
+         "old_source.enet_sha256 指向上一版快照：对齐到 old_device._provenance 摘要",
+         plan_old_source_sha, side="约束声明",
+         why_not_loosen="old_device 是当前导出的旧板事实；把摘要对齐，不是放宽摘要校验"),
+    Plan("new-source-sha", "case_w_new_snapshot_stale",
+         "new_source.enet_sha256 写回旧板：对齐到 new_board._provenance 摘要",
+         plan_new_source_sha, side="约束声明",
+         why_not_loosen="new_board 是 rev2 的导出事实；修正声明摘要，不是停用 new_source 校验"),
+    Plan("declare-i-rev2", "case_i_board_change",
+         "新板 PA2/PA3 的 R232 网络对调，约束没有声明：补两条 pins_mapping",
+         plan_declare_i, side="约束声明",
+         why_not_loosen="PA2/PA3 对调是合成新板事实；补声明让它被覆盖，不改 new_board 或门禁"),
+    Plan("add-missing-declarations", "case_ac_partial_declare",
+         "rev2 的 PD0/PD1 已对调但只声明了 PB12/PB6：补齐 PD0/PD1 两条",
+         plan_add_missing_declarations, side="约束声明",
+         why_not_loosen="PD0/PD1 对调是真实 rev2 事实；补齐缺失声明，不是删除未声明变化"),
+    Plan("revert-clock-n", "case_p_clock_overclock",
+         "PLL_N=360 使 SYSCLK 180MHz 超出 168MHz 上限：改回 336（168MHz）",
+         plan_revert_clock_n, side="约束声明",
+         why_not_loosen="360 是合成超频缺陷；336 在器件上限内，改回有效设计，不是调高上限"),
+    Plan("drop-unsupported-pin", "case_r_pin_capability",
+         "PB9 不支持 CAN2_RX：撤销这条强行复用声明，保留原设计",
+         plan_drop_unsupported_pin, side="约束声明",
+         why_not_loosen="PB9 不支持 CAN2_RX 是 ST 官方引脚数据；撤销不可能成立的声明，不是改芯片能力"),
 ]
 
 #: 明确不自动修的：要改代码或改板，属于设计决定。
 HUMAN_ECO = [
     {"case": "case_c_size", "why": "94,140 B 的固件放进 64 KB 预算——要删功能或换片，不是改声明能解决的"},
     {"case": "case_f_pin_conflict", "why": "CAN1_RX 想放 PB8，但板上 PB8 是 I2C1_SCL——要么改板、要么换脚"},
+    {"case": "case_a", "why": "目标是 VGT6、板子是 VET6TR，是错误输入示例；案例没有可用固件/ELF，改目标也到不了 PASS，应补证据而不是自动改"},
+    {"case": "case_aa_new_source_kind", "why": "AA 把「new_source 类型写错」与 I 的「PA2/PA3 未声明」叠在一起；只改来源类型仍 FAIL，不属于单项自动修复"},
+    {"case": "case_ab_flash_over_by_one", "why": "447 B 是刻意构造的超 1 字节边界；放宽到 448 B 会变成 S 的重复，预算应由设计决定"},
+    {"case": "case_x_ram_over", "why": "RAM 预算 2048 B 是刻意构造的不足；要改预算或删功能，预算不是验证工具能决定的"},
+    {"case": "case_ae_irq_dma", "why": "固件仍用 F103 的中断名/DMA 映射；要修必须把固件改到 F407 并重编 ELF，不是改声明或门禁能解决的"},
 ]
 
 
@@ -281,11 +433,13 @@ def _text_diff(before: str, after: str, limit: int = 16) -> list[str]:
 
 def run_plan(plan: Plan, tmp_root: Path) -> dict:
     ctx = load_ctx(plan.case, tmp_root)
+    elf_before = ctx.elf
     before = gate_mod.run(ctx.constraints_path, ctx.old, ctx.elf, ctx.device, ctx.new)
     row = {"id": plan.id, "case": plan.case, "why": plan.why,
            "before": before["verdict"], "after": None, "error": None,
            "stages": [], "constraints_changes": [], "firmware_diff": [],
-           "touched": []}
+           "touched": [], "elf_before": str(elf_before) if elf_before else None,
+           "elf_after": None}
     try:
         plan.apply(ctx)
     except Exception as exc:
@@ -305,17 +459,30 @@ def run_plan(plan: Plan, tmp_root: Path) -> dict:
     if ctx.firmware is not None and ctx.firmware != ctx.firmware_original:
         row["touched"].append(ctx.firmware_path.name)
         row["firmware_diff"] = _text_diff(ctx.firmware_original, ctx.firmware)
+    if ctx.elf != elf_before:
+        row["touched"].append("elf")
+        row["elf_after"] = str(ctx.elf) if ctx.elf else None
     return row
 
 
 def render(rows: list[dict]) -> str:
     bt = chr(96)
     ok = [r for r in rows if r["after"] == "PASS" and not r["error"]]
+    fail_cases = []
+    for case_json in sorted(CASES.glob("*/case.json")):
+        spec = json.loads(case_json.read_text(encoding="utf-8"))
+        if (spec.get("expect") or {}).get("verdict") == "FAIL":
+            fail_cases.append(case_json.parent.name)
+    covered = {p.case for p in PLANS} | {item["case"] for item in HUMAN_ECO}
+    uncovered = [c for c in fail_cases if c not in covered]
     L = ["# 修复复验表", "",
          "由 " + bt * 3 + "python tools/repair.py --all" + bt * 3 + " 生成，不要手改。", "",
          "每行回答三件事：**改哪里**（哪些输入）、**改完能不能过**（判决）、"
          "**只改了那里吗**（逐行 / 逐字段差异）。", "",
          f"自动修复 {len(ok)}/{len(rows)} 项到达 PASS；不能自动修的 {len(HUMAN_ECO)} 项见文末。", "",
+         f"**FAIL 案例覆盖 {len(fail_cases) - len(uncovered)}/{len(fail_cases)}**："
+         f"自动计划 {len(PLANS)} 项 + human_eco {len(HUMAN_ECO)} 项"
+         + (f"；**未覆盖：{', '.join(uncovered)}**" if uncovered else "") + "。", "",
          "| # | 修复 | 案例 | 改前 | 改后 | 改了哪个输入 |",
          "| --- | --- | --- | --- | --- | --- |"]
     for i, r in enumerate(rows, 1):
@@ -329,6 +496,12 @@ def render(rows: list[dict]) -> str:
         L.append("")
         L.append(f"为什么：{r['why']}")
         L.append("")
+        plan = next((p for p in PLANS if p.id == r["id"]), None)
+        if plan is not None:
+            L.append(f"改哪边：{plan.side or '—'}")
+            L.append("")
+            L.append(f"为什么不是调松：{plan.why_not_loosen or '—'}")
+            L.append("")
         if r["error"]:
             L.append(f"**修复失败**：{r['error']}")
             L.append("")
@@ -343,6 +516,8 @@ def render(rows: list[dict]) -> str:
             L.append("")
         if r["firmware_diff"]:
             L += ["固件差异：", "", bt * 3 + "diff", *r["firmware_diff"], bt * 3, ""]
+        if r.get("elf_after"):
+            L += [f"ELF 切换：`{r.get('elf_before')}` → `{r['elf_after']}`（构建清单随之绑定）", ""]
         if r["constraints_changes"]:
             L += ["约束差异：", ""]
             L += [f"- {x}" for x in r["constraints_changes"]]

@@ -1,0 +1,1744 @@
+{
+  "schema_version": "1.0",
+  "generated_by": "tools/extract_irq_dma.py",
+  "generated_at": "2026-12-18T07:31:59+00:00",
+  "device_family": "STM32F407",
+  "source": {
+    "document": "RM0090 Rev 15 (DocID018909, July 2017)",
+    "title": "STM32F405/415, STM32F407/417, STM32F427/437 and STM32F429/439 advanced Arm-based 32-bit MCUs - Reference manual",
+    "url": "https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf",
+    "pdf_sha256": "5e032a42a6bdbbbcbe68b21368cf13efac70b96335a871322509fb6a74413a52",
+    "tables": [
+      {
+        "name": "Table 61",
+        "title": "Vector table for STM32F405xx/07xx and STM32F415xx/17xx",
+        "pages": [
+          372,
+          373,
+          374,
+          375
+        ]
+      },
+      {
+        "name": "Table 42",
+        "title": "DMA1 request mapping",
+        "pages": [
+          307,
+          308
+        ]
+      },
+      {
+        "name": "Table 43",
+        "title": "DMA2 request mapping",
+        "pages": [
+          308
+        ]
+      }
+    ]
+  },
+  "system_interrupts": [
+    "NonMaskableInt",
+    "MemoryManagement",
+    "DebugMonitor",
+    "DebugMon",
+    "HardFault",
+    "BusFault",
+    "UsageFault",
+    "SVCall",
+    "PendSV",
+    "SysTick"
+  ],
+  "interrupts": {
+    "WWDG": {
+      "irq": 0,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "0 7 settable WWDG Window Watchdog interrupt 0x0000 0040"
+    },
+    "PVD": {
+      "irq": 1,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "1 8 settable PVD PVD through EXTI line detection interrupt 0x0000 0044"
+    },
+    "TAMP_STAMP": {
+      "irq": 2,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "2 9 settable TAMP_STAMP Tamper and TimeStamp interrupts through the EXTI line 0x0000 0048"
+    },
+    "RTC_WKUP": {
+      "irq": 3,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "3 10 settable RTC_WKUP RTC Wakeup interrupt through the EXTI line 0x0000 004C"
+    },
+    "FLASH": {
+      "irq": 4,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "4 11 settable FLASH Flash global interrupt 0x0000 0050"
+    },
+    "RCC": {
+      "irq": 5,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "5 12 settable RCC RCC global interrupt 0x0000 0054"
+    },
+    "EXTI0": {
+      "irq": 6,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "6 13 settable EXTI0 EXTI Line0 interrupt 0x0000 0058"
+    },
+    "EXTI1": {
+      "irq": 7,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "7 14 settable EXTI1 EXTI Line1 interrupt 0x0000 005C"
+    },
+    "EXTI2": {
+      "irq": 8,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "8 15 settable EXTI2 EXTI Line2 interrupt 0x0000 0060"
+    },
+    "EXTI3": {
+      "irq": 9,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "9 16 settable EXTI3 EXTI Line3 interrupt 0x0000 0064"
+    },
+    "EXTI4": {
+      "irq": 10,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "10 17 settable EXTI4 EXTI Line4interrupt 0x0000 0068"
+    },
+    "DMA1_Stream0": {
+      "irq": 11,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 372,
+      "quote": "11 18 settable DMA1_Stream0 DMA1 Stream0 global interrupt 0x0000 006C"
+    },
+    "DMA1_Stream1": {
+      "irq": 12,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "12 19 settable DMA1_Stream1 DMA1 Stream1 global interrupt 0x0000 0070"
+    },
+    "DMA1_Stream2": {
+      "irq": 13,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "13 20 settable DMA1_Stream2 DMA1 Stream2 global interrupt 0x0000 0074"
+    },
+    "DMA1_Stream3": {
+      "irq": 14,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "14 21 settable DMA1_Stream3 DMA1 Stream3 global interrupt 0x0000 0078"
+    },
+    "DMA1_Stream4": {
+      "irq": 15,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "15 22 settable DMA1_Stream4 DMA1 Stream4 global interrupt 0x0000 007C"
+    },
+    "DMA1_Stream5": {
+      "irq": 16,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "16 23 settable DMA1_Stream5 DMA1 Stream5 global interrupt 0x0000 0080"
+    },
+    "DMA1_Stream6": {
+      "irq": 17,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "17 24 settable DMA1_Stream6 DMA1 Stream6 global interrupt 0x0000 0084"
+    },
+    "ADC": {
+      "irq": 18,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "18 25 settable ADC ADC1, ADC2 and ADC3 global interrupts 0x0000 0088"
+    },
+    "CAN1_TX": {
+      "irq": 19,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "19 26 settable CAN1_TX CAN1 TX interrupts 0x0000 008C"
+    },
+    "CAN1_RX0": {
+      "irq": 20,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "20 27 settable CAN1_RX0 CAN1 RX0 interrupts 0x0000 0090"
+    },
+    "CAN1_RX1": {
+      "irq": 21,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "21 28 settable CAN1_RX1 CAN1 RX1 interrupt 0x0000 0094"
+    },
+    "CAN1_SCE": {
+      "irq": 22,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "22 29 settable CAN1_SCE CAN1 SCE interrupt 0x0000 0098"
+    },
+    "EXTI9_5": {
+      "irq": 23,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "23 30 settable EXTI9_5 EXTI Line[9:5] interrupts 0x0000 009C"
+    },
+    "TIM1_BRK_TIM9": {
+      "irq": 24,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "24 31 settable TIM1_BRK_TIM9 TIM1 Break interrupt and TIM9 global interrupt 0x0000 00A0"
+    },
+    "TIM1_UP_TIM10": {
+      "irq": 25,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "25 32 settable TIM1_UP_TIM10 TIM1 Update interrupt and TIM10 global interrupt 0x0000 00A4"
+    },
+    "TIM1_TRG_COM_TIM11": {
+      "irq": 26,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "26 33 settable TIM1_TRG_COM_TIM11 TIM1 Trigger and Commutation interrupts and TIM11 global interrupt 0x0000 00A8"
+    },
+    "TIM1_CC": {
+      "irq": 27,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "27 34 settable TIM1_CC TIM1 Capture Compare interrupt 0x0000 00AC"
+    },
+    "TIM2": {
+      "irq": 28,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "28 35 settable TIM2 TIM2 global interrupt 0x0000 00B0"
+    },
+    "TIM3": {
+      "irq": 29,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "29 36 settable TIM3 TIM3 global interrupt 0x0000 00B4"
+    },
+    "TIM4": {
+      "irq": 30,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "30 37 settable TIM4 TIM4 global interrupt 0x0000 00B8"
+    },
+    "I2C1_EV": {
+      "irq": 31,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "31 38 settable I2C1_EV I2C1 event interrupt 0x0000 00BC"
+    },
+    "I2C1_ER": {
+      "irq": 32,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "32 39 settable I2C1_ER I2C1 error interrupt 0x0000 00C0"
+    },
+    "I2C2_EV": {
+      "irq": 33,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "33 40 settable I2C2_EV I2C2 event interrupt 0x0000 00C4"
+    },
+    "I2C2_ER": {
+      "irq": 34,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "34 41 settable I2C2_ER I2C2 error interrupt 0x0000 00C8"
+    },
+    "SPI1": {
+      "irq": 35,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "35 42 settable SPI1 SPI1 global interrupt 0x0000 00CC"
+    },
+    "SPI2": {
+      "irq": 36,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "36 43 settable SPI2 SPI2 global interrupt 0x0000 00D0"
+    },
+    "USART1": {
+      "irq": 37,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "37 44 settable USART1 USART1 global interrupt 0x0000 00D4"
+    },
+    "USART2": {
+      "irq": 38,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "38 45 settable USART2 USART2 global interrupt 0x0000 00D8"
+    },
+    "USART3": {
+      "irq": 39,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 373,
+      "quote": "39 46 settable USART3 USART3 global interrupt 0x0000 00DC"
+    },
+    "EXTI15_10": {
+      "irq": 40,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "40 47 settable EXTI15_10 EXTI Line[15:10] interrupts 0x0000 00E0"
+    },
+    "RTC_Alarm": {
+      "irq": 41,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "41 48 settable RTC_Alarm RTC Alarms (A and B) through EXTI line interrupt 0x0000 00E4"
+    },
+    "OTG_FSWKUP": {
+      "irq": 42,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "42 49 settable OTG_FS WKUP USB On-The-Go FS Wakeup through EXTI line interrupt 0x0000 00E8"
+    },
+    "TIM8_BRK_TIM12": {
+      "irq": 43,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "43 50 settable TIM8_BRK_TIM12 TIM8 Break interrupt and TIM12 global interrupt 0x0000 00EC"
+    },
+    "TIM8_UP_TIM13": {
+      "irq": 44,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "44 51 settable TIM8_UP_TIM13 TIM8 Update interrupt and TIM13 global interrupt 0x0000 00F0"
+    },
+    "TIM8_TRG_COM_TIM14": {
+      "irq": 45,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "45 52 settable TIM8_TRG_COM_TIM14 TIM8 Trigger and Commutation interrupts and TIM14 global interrupt 0x0000 00F4"
+    },
+    "TIM8_CC": {
+      "irq": 46,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "46 53 settable TIM8_CC TIM8 Capture Compare interrupt 0x0000 00F8"
+    },
+    "DMA1_Stream7": {
+      "irq": 47,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "47 54 settable DMA1_Stream7 DMA1 Stream7 global interrupt 0x0000 00FC"
+    },
+    "FSMC": {
+      "irq": 48,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "48 55 settable FSMC FSMC global interrupt 0x0000 0100"
+    },
+    "SDIO": {
+      "irq": 49,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "49 56 settable SDIO SDIO global interrupt 0x0000 0104"
+    },
+    "TIM5": {
+      "irq": 50,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "50 57 settable TIM5 TIM5 global interrupt 0x0000 0108"
+    },
+    "SPI3": {
+      "irq": 51,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "51 58 settable SPI3 SPI3 global interrupt 0x0000 010C"
+    },
+    "UART4": {
+      "irq": 52,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "52 59 settable UART4 UART4 global interrupt 0x0000 0110"
+    },
+    "UART5": {
+      "irq": 53,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "53 60 settable UART5 UART5 global interrupt 0x0000 0114"
+    },
+    "TIM6_DAC": {
+      "irq": 54,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "54 61 settable TIM6_DAC TIM6 global interrupt, DAC1 and DAC2 underrun error interrupts 0x0000 0118"
+    },
+    "TIM7": {
+      "irq": 55,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "55 62 settable TIM7 TIM7 global interrupt 0x0000 011C"
+    },
+    "DMA2_Stream0": {
+      "irq": 56,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "56 63 settable DMA2_Stream0 DMA2 Stream0 global interrupt 0x0000 0120"
+    },
+    "DMA2_Stream1": {
+      "irq": 57,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "57 64 settable DMA2_Stream1 DMA2 Stream1 global interrupt 0x0000 0124"
+    },
+    "DMA2_Stream2": {
+      "irq": 58,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "58 65 settable DMA2_Stream2 DMA2 Stream2 global interrupt 0x0000 0128"
+    },
+    "DMA2_Stream3": {
+      "irq": 59,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "59 66 settable DMA2_Stream3 DMA2 Stream3 global interrupt 0x0000 012C"
+    },
+    "DMA2_Stream4": {
+      "irq": 60,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "60 67 settable DMA2_Stream4 DMA2 Stream4 global interrupt 0x0000 0130"
+    },
+    "ETH": {
+      "irq": 61,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "61 68 settable ETH Ethernet global interrupt 0x0000 0134"
+    },
+    "ETH_WKUP": {
+      "irq": 62,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "62 69 settable ETH_WKUP Ethernet Wakeup through EXTI line interrupt 0x0000 0138"
+    },
+    "CAN2_TX": {
+      "irq": 63,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "63 70 settable CAN2_TX CAN2 TX interrupts 0x0000 013C"
+    },
+    "CAN2_RX0": {
+      "irq": 64,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 374,
+      "quote": "64 71 settable CAN2_RX0 CAN2 RX0 interrupts 0x0000 0140"
+    },
+    "CAN2_RX1": {
+      "irq": 65,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "65 72 settable CAN2_RX1 CAN2 RX1 interrupt 0x0000 0144"
+    },
+    "CAN2_SCE": {
+      "irq": 66,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "66 73 settable CAN2_SCE CAN2 SCE interrupt 0x0000 0148"
+    },
+    "OTG_FS": {
+      "irq": 67,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "67 74 settable OTG_FS USB On The Go FS global interrupt 0x0000 014C"
+    },
+    "DMA2_Stream5": {
+      "irq": 68,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "68 75 settable DMA2_Stream5 DMA2 Stream5 global interrupt 0x0000 0150"
+    },
+    "DMA2_Stream6": {
+      "irq": 69,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "69 76 settable DMA2_Stream6 DMA2 Stream6 global interrupt 0x0000 0154"
+    },
+    "DMA2_Stream7": {
+      "irq": 70,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "70 77 settable DMA2_Stream7 DMA2 Stream7 global interrupt 0x0000 0158"
+    },
+    "USART6": {
+      "irq": 71,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "71 78 settable USART6 USART6 global interrupt 0x0000 015C"
+    },
+    "I2C3_EV": {
+      "irq": 72,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "72 79 settable I2C3_EV I2C3 event interrupt 0x0000 0160"
+    },
+    "I2C3_ER": {
+      "irq": 73,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "73 80 settable I2C3_ER I2C3 error interrupt 0x0000 0164"
+    },
+    "OTG_HS_EP1_OUT": {
+      "irq": 74,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "74 81 settable OTG_HS_EP1_OUT USB On The Go HS End Point 1 Out global interrupt 0x0000 0168"
+    },
+    "OTG_HS_EP1_IN": {
+      "irq": 75,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "75 82 settable OTG_HS_EP1_IN USB On The Go HS End Point 1 In global interrupt 0x0000 016C"
+    },
+    "OTG_HS_WKUP": {
+      "irq": 76,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "76 83 settable OTG_HS_WKUP USB On The Go HS Wakeup through EXTI interrupt 0x0000 0170"
+    },
+    "OTG_HS": {
+      "irq": 77,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "77 84 settable OTG_HS USB On The Go HS global interrupt 0x0000 0174"
+    },
+    "DCMI": {
+      "irq": 78,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "78 85 settable DCMI DCMI global interrupt 0x0000 0178"
+    },
+    "CRYP": {
+      "irq": 79,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "79 86 settable CRYP CRYP crypto global interrupt 0x0000 017C"
+    },
+    "HASH_RNG": {
+      "irq": 80,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "80 87 settable HASH_RNG Hash and Rng global interrupt 0x0000 0180"
+    },
+    "FPU": {
+      "irq": 81,
+      "doc": "RM0090 Rev 15",
+      "table": "Table 61",
+      "page": 375,
+      "quote": "81 88 settable FPU FPU global interrupt 0x0000 0184"
+    }
+  },
+  "dma": {
+    "SPI3_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 0: SPI3_RX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 2: SPI3_RX"
+      }
+    ],
+    "SPI2_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 3: SPI2_RX"
+      }
+    ],
+    "SPI2_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 4: SPI2_TX"
+      }
+    ],
+    "SPI3_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 5: SPI3_TX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 0, Stream 7: SPI3_TX"
+      }
+    ],
+    "I2C1_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 0: I2C1_RX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 5: I2C1_RX"
+      }
+    ],
+    "TIM7_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 2: TIM7_UP"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 4: TIM7_UP"
+      }
+    ],
+    "I2C1_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 6: I2C1_TX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 1, Stream 7: I2C1_TX"
+      }
+    ],
+    "TIM4_CH1": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 0: TIM4_CH1"
+      }
+    ],
+    "I2S3_EXT_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 2: I2S3_EXT_ RX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 0: I2S3_EXT_ RX"
+      }
+    ],
+    "TIM4_CH2": [
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 3: TIM4_CH2"
+      }
+    ],
+    "I2S2_EXT_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 4: I2S2_EXT_ TX"
+      }
+    ],
+    "I2S3_EXT_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 5: I2S3_EXT_ TX"
+      }
+    ],
+    "TIM4_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 6: TIM4_UP"
+      }
+    ],
+    "TIM4_CH3": [
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 2, Stream 7: TIM4_CH3"
+      }
+    ],
+    "TIM2_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 1: TIM2_UP TIM2_CH3"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 7: TIM2_UP TIM2_CH4"
+      }
+    ],
+    "TIM2_CH3": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 1: TIM2_UP TIM2_CH3"
+      }
+    ],
+    "I2C3_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 2: I2C3_RX"
+      }
+    ],
+    "I2S2_EXT_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 3: I2S2_EXT_ RX"
+      }
+    ],
+    "I2C3_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 4: I2C3_TX"
+      }
+    ],
+    "TIM2_CH1": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 5: TIM2_CH1"
+      }
+    ],
+    "TIM2_CH2": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 6: TIM2_CH2 TIM2_CH4"
+      }
+    ],
+    "TIM2_CH4": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 6: TIM2_CH2 TIM2_CH4"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 3, Stream 7: TIM2_UP TIM2_CH4"
+      }
+    ],
+    "UART5_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 0: UART5_RX"
+      }
+    ],
+    "USART3_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 1: USART3_RX"
+      }
+    ],
+    "UART4_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 2: UART4_RX"
+      }
+    ],
+    "USART3_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 3: USART3_TX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 4: USART3_TX"
+      }
+    ],
+    "UART4_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 4: UART4_TX"
+      }
+    ],
+    "USART2_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 5: USART2_RX"
+      }
+    ],
+    "USART2_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 6: USART2_TX"
+      }
+    ],
+    "UART5_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 4, Stream 7: UART5_TX"
+      }
+    ],
+    "UART8_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 0: (1) UART8_TX"
+      }
+    ],
+    "TIM3_CH4": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 2: TIM3_CH4 TIM3_UP"
+      }
+    ],
+    "TIM3_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 2: TIM3_CH4 TIM3_UP"
+      }
+    ],
+    "TIM3_CH1": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 4: TIM3_CH1 TIM3_TRIG"
+      }
+    ],
+    "TIM3_TRIG": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 4: TIM3_CH1 TIM3_TRIG"
+      }
+    ],
+    "TIM3_CH2": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 5: TIM3_CH2"
+      }
+    ],
+    "TIM3_CH3": [
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 307,
+        "quote": "Channel 5, Stream 7: TIM3_CH3"
+      }
+    ],
+    "TIM5_CH3": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 0: TIM5_CH3 TIM5_UP"
+      }
+    ],
+    "TIM5_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 0,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 0: TIM5_CH3 TIM5_UP"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 6: TIM5_UP"
+      }
+    ],
+    "TIM5_CH4": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 1: TIM5_CH4 TIM5_TRIG"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 3: TIM5_CH4 TIM5_TRIG"
+      }
+    ],
+    "TIM5_TRIG": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 1: TIM5_CH4 TIM5_TRIG"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 3: TIM5_CH4 TIM5_TRIG"
+      }
+    ],
+    "TIM5_CH1": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 2: TIM5_CH1"
+      }
+    ],
+    "TIM5_CH2": [
+      {
+        "controller": "DMA1",
+        "stream": 4,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 6, Stream 4: TIM5_CH2"
+      }
+    ],
+    "TIM6_UP": [
+      {
+        "controller": "DMA1",
+        "stream": 1,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 1: TIM6_UP"
+      }
+    ],
+    "I2C2_RX": [
+      {
+        "controller": "DMA1",
+        "stream": 2,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 2: I2C2_RX"
+      },
+      {
+        "controller": "DMA1",
+        "stream": 3,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 3: I2C2_RX"
+      }
+    ],
+    "DAC1": [
+      {
+        "controller": "DMA1",
+        "stream": 5,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 5: DAC1"
+      }
+    ],
+    "DAC2": [
+      {
+        "controller": "DMA1",
+        "stream": 6,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 6: DAC2"
+      }
+    ],
+    "I2C2_TX": [
+      {
+        "controller": "DMA1",
+        "stream": 7,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 42",
+        "page": 308,
+        "quote": "Channel 7, Stream 7: I2C2_TX"
+      }
+    ],
+    "ADC1": [
+      {
+        "controller": "DMA2",
+        "stream": 0,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 0: ADC1"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 4,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 4: ADC1"
+      }
+    ],
+    "TIM8_CH1": [
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 2: TIM8_CH1 TIM8_CH2 TIM8_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 2: TIM8_CH1"
+      }
+    ],
+    "TIM8_CH2": [
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 2: TIM8_CH1 TIM8_CH2 TIM8_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 3,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 3: TIM8_CH2"
+      }
+    ],
+    "TIM8_CH3": [
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 2: TIM8_CH1 TIM8_CH2 TIM8_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 4,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 4: TIM8_CH3"
+      }
+    ],
+    "TIM1_CH1": [
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 6: TIM1_CH1 TIM1_CH2 TIM1_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 1,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 1: TIM1_CH1"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 3,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 3: TIM1_CH1"
+      }
+    ],
+    "TIM1_CH2": [
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 6: TIM1_CH1 TIM1_CH2 TIM1_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 2: TIM1_CH2"
+      }
+    ],
+    "TIM1_CH3": [
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 0,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 0, Stream 6: TIM1_CH1 TIM1_CH2 TIM1_CH3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 6: TIM1_CH3"
+      }
+    ],
+    "DCMI": [
+      {
+        "controller": "DMA2",
+        "stream": 1,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 1, Stream 1: DCMI"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 1, Stream 7: DCMI"
+      }
+    ],
+    "ADC2": [
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 1, Stream 2: ADC2"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 3,
+        "channel": 1,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 1, Stream 3: ADC2"
+      }
+    ],
+    "ADC3": [
+      {
+        "controller": "DMA2",
+        "stream": 0,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 2, Stream 0: ADC3"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 1,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 2, Stream 1: ADC3"
+      }
+    ],
+    "CRYP_OUT": [
+      {
+        "controller": "DMA2",
+        "stream": 5,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 2, Stream 5: CRYP_OUT"
+      }
+    ],
+    "CRYP_IN": [
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 2, Stream 6: CRYP_IN"
+      }
+    ],
+    "HASH_IN": [
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 2,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 2, Stream 7: HASH_IN"
+      }
+    ],
+    "SPI1_RX": [
+      {
+        "controller": "DMA2",
+        "stream": 0,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 3, Stream 0: SPI1_RX"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 3, Stream 2: SPI1_RX"
+      }
+    ],
+    "SPI1_TX": [
+      {
+        "controller": "DMA2",
+        "stream": 3,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 3, Stream 3: SPI1_TX"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 5,
+        "channel": 3,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 3, Stream 5: SPI1_TX"
+      }
+    ],
+    "USART1_RX": [
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 4, Stream 2: USART1_RX"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 5,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 4, Stream 5: USART1_RX"
+      }
+    ],
+    "SDIO": [
+      {
+        "controller": "DMA2",
+        "stream": 3,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 4, Stream 3: SDIO"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 4, Stream 6: SDIO"
+      }
+    ],
+    "USART1_TX": [
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 4,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 4, Stream 7: USART1_TX"
+      }
+    ],
+    "USART6_RX": [
+      {
+        "controller": "DMA2",
+        "stream": 1,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 5, Stream 1: USART6_RX"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 2,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 5, Stream 2: USART6_RX"
+      }
+    ],
+    "USART6_TX": [
+      {
+        "controller": "DMA2",
+        "stream": 6,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 5, Stream 6: USART6_TX"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 5,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 5, Stream 7: USART6_TX"
+      }
+    ],
+    "TIM1_TRIG": [
+      {
+        "controller": "DMA2",
+        "stream": 0,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 0: TIM1_TRIG"
+      },
+      {
+        "controller": "DMA2",
+        "stream": 4,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_CH4": [
+      {
+        "controller": "DMA2",
+        "stream": 4,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_COM": [
+      {
+        "controller": "DMA2",
+        "stream": 4,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 4: TIM1_CH4 TIM1_TRIG TIM1_COM"
+      }
+    ],
+    "TIM1_UP": [
+      {
+        "controller": "DMA2",
+        "stream": 5,
+        "channel": 6,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 6, Stream 5: TIM1_UP"
+      }
+    ],
+    "TIM8_UP": [
+      {
+        "controller": "DMA2",
+        "stream": 1,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 1: TIM8_UP"
+      }
+    ],
+    "TIM8_CH4": [
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 7: TIM8_CH4 TIM8_TRIG TIM8_COM"
+      }
+    ],
+    "TIM8_TRIG": [
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 7: TIM8_CH4 TIM8_TRIG TIM8_COM"
+      }
+    ],
+    "TIM8_COM": [
+      {
+        "controller": "DMA2",
+        "stream": 7,
+        "channel": 7,
+        "doc": "RM0090 Rev 15",
+        "table": "Table 43",
+        "page": 308,
+        "quote": "Channel 7, Stream 7: TIM8_CH4 TIM8_TRIG TIM8_COM"
+      }
+    ]
+  }
+}
