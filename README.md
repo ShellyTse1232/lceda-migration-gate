@@ -17,7 +17,7 @@
 
 它不是"AI 帮你估一下"。恰恰相反——它存在的意义是拦住那些"算得出但没人担保"的结论。
 
-**一条命令复现全部判决**（不需要任何密钥，约 2 秒）：
+**一条命令复现全部判决**（不需要任何密钥，约 15–20 秒）：
 
 ```powershell
 python tools/verify.py --skip-models
@@ -48,10 +48,10 @@ python tools/verify.py --skip-models
 
 | 判据 | 工具 | 它到底在算什么 |
 | --- | --- | --- |
-| 型号一致性 | `tools/gate.py` | 目标主控与工程实际主控是否同一颗；不一致直接阻断，不再往下算 |
+| 型号一致性 | `tools/gate.py` | 目标主控与**当前交付板**的主控是否同一颗；给了 `--new` 时比**新板**，旧板只作迁移前事实；不一致直接阻断 |
 | 旧板事实来源 | `tools/gate.py` | 声明的工程快照（`enet_sha256`）与 `old_device` 里的是不是同一次；手写件必须显式声明 `synthetic` |
-| 板载晶振 | `tools/gate.py` | 板级事实里的晶振（`crystals` 或 `mcu.hse_hz`）与约束里的 HSE 是否同一颗；多颗 MHz 级晶振或没有记录 → PENDING。两份事实的比对，不需要手册页码 |
-| 旧板 → 新板变化 | `tools/gate.py`（`--new`） | 旧板与新板的网表 diff：变化的引脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`），且新板网络与 `board_net` 一致。不给新板网表时这条不执行，迁移结论恒为 `PENDING` |
+| 板载晶振 | `tools/gate.py` | 板级事实里的晶振（`crystals` 或 `mcu.hse_hz`）与约束里的 HSE 是否同一颗；**给了 `--new` 就以新板晶振为准**，新板没记录 → PENDING，不退回旧板。多颗 MHz 级晶振或没有记录 → PENDING |
+| 旧板 → 新板变化 | `tools/gate.py`（`--new`） | 约束必须声明 `new_source`（`kind`，`project` 还要 `enet_sha256`；缺失 → PENDING）。旧板与新板的网表 diff：变化的引脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`），且新板网络与 `board_net` 一致。不给新板网表时这条不执行，迁移结论恒为 `PENDING`；给了但读不出来/解析失败 → 总判决也 PENDING |
 | 引脚占用与复用 | `tools/gate.py` + `tools/pin_check.py` | 目标脚在板级事实里是否已被别的网络占用；这颗片子能不能把它复用成该信号（ST 官方引脚数据）。给了 `--new` 就以新板为准 |
 | 固件适配性 | `tools/gate.py` + `tools/fw_pins.py` | 固件里真的把信号配到了约束声明的那颗脚上吗；固件声明的时钟（HSE / PLL / 总线分频）与 CAN 位时序是否与约束一致（CubeMX `.ioc` 或固件 C 文件） |
 | 时钟树与 CAN 位时序 | `tools/clock_tree.py` | PLL 反算、总线分频、VCO/总线上下限、PLL48 精度；CAN prescaler/BS/SJW 与采样点 |
@@ -122,8 +122,8 @@ python tools/run_cases.py
 
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
-| A 型号错配拦截 | 板子实际是 STM32F407VET6TR（512KB，真实工程导出），约束的目标型号却写成 STM32F407VGT6（1MB，同系列不同订货码） | `FAIL` | 第一道判据直接阻断，其余各段标记「跳过」，不做无效计算。订货码逐位不同即错配 |
-| B 全链路通过 | 换成 STM32F407VGT6，HSE 8MHz（沿用原板晶振），USB 占 PA11/PA12，CAN 改走 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，引脚表与约束一致 | `PASS` | 执行的七道判据全 PASS（未给新板网表，「旧板→新板变化」不执行）：板载晶振 8MHz、引脚占用/复用、固件适配、168MHz 时钟、500kbps 位时序（85.71%）、体积 448 B；AF 编号与芯片上限都有页码来源 |
+| A 型号错配拦截 | 板子实际是 STM32F407VET6TR（512KB，真实工程导出），约束的目标型号却写成 STM32F407VGT6（1MB，同系列不同订货码） | `FAIL` | 第一道判据直接阻断，其余各段标记「跳过」，不做无效计算。订货码归一化掉 `TR` 包装后缀后仍不同即错配 |
+| B 换主控 F103→F407（合成夹具） | 旧板取自 Blue Pill 原理图导入件（F103C8T6，8MHz，4 个判定脚）；新板是**合成的** F407VGT6 目标板事实（8MHz，同一组脚的网络不变），用 `--new` 喂入门禁。USB 占 PA11/PA12，CAN 目标 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物 | `PASS` | **八道判据全 PASS**：型号/晶振都读新板；旧板→新板变化无（合成的 4 个判定脚网络一致）；168MHz 时钟、**约束侧** 500kbps 位时序（85.71%）、体积 448 B。**固件没有声明 CAN**，CAN 只作约束侧计算/提示，不是固件比对证据；新板只覆盖 4 个脚，不是完整网表 |
 | C 固件体积门禁 | Black Magic Probe 官方 native 固件（真实产品产物）放到 Blue Pill 的 64KB Flash 预算上 | `FAIL` | 实测 94,140 B，超出 28,604 B；体积门禁直接拦下，不允许进入烧录 |
 | D 固件放得下 | 同板同预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物 | `PENDING`（体积判据 `PASS`） | 实测 3,216 B，余量 62,320 B——同一个门禁对另一份固件说行，它不能只会说不 |
 | E 真实工程作为旧硬件 | 旧硬件不是手写文件，而是从**真实立创 EDA 工程**导出的网表推导：主控 U5 = `STM32F407VET6TR`（100 脚）、X1 = 25MHz；目标声明同型号但未按手册核实 | `PENDING`（时钟 `PASS`） | 型号一致但无核实来源 → PENDING；时钟按 F407 族常数照算并通过；无 ELF，体积 PENDING |
@@ -131,7 +131,7 @@ python tools/run_cases.py
 | G 真实工程 + 真实固件的完整通过 | 同板同固件，CAN1 保持在 PD0/PD1；目标订货码按 DS8626 逐位核实；固件是上游工程经 GCC 移植编译出的真实 ELF | `PASS` | 执行的七道判据全 PASS：型号、来源、板载晶振（X1=25MHz）、引脚、固件、时钟、体积（20,508 B / 512 KB）。这是本仓库第一次在真实工程上给出完整 PASS |
 | H 真实固件的 CAN 配置与约束不一致 | 同一块真板、同一份上游固件（`1.ioc`：**CAN 1 Mbps、BS1/BS2=3TQ、采样点 57.14%**），约束却把 CAN 目标写成 500 kbps | `FAIL` | 固件侧时钟/CAN 入判据后，门禁在真实文件上抓出「约束 500k / 固件 1M / 复算 1M」。旧版只看引脚，会放行 |
 | I 板子改了，约束与固件都没跟上 | 由真实网表派生的 rev2（PA2/PA3 网络对调，**合成件**，`_provenance.kind=synthetic`），约束没有声明这次改动 | `FAIL` | 「旧板→新板变化」：变化的脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`）。这是旧版判据看不见的一类。合成件只为隔离验证这条判据自己的牙——它抓的脚不在 `pins_mapping` 里，别的判据都看不见 |
-| J 真实 rev2 改了板子，约束没跟上 | **真实改版**：同一工程改 8 行（两路 CAN 收发器对调），客户端重新导出网表；约束的 `pins_mapping` 还是 rev1 的说法 | `FAIL` | 「旧板→新板变化」判 4 个脚的网络变了却没声明；「引脚占用与复用」同时判约束里的 `board_net` 已过期。固件引脚没动，时钟与体积照常 PASS |
+| J 真实 rev2 改了板子，约束没跟上 | **真实改版**：同一工程改 8 行（两路 CAN 收发器对调），客户端重新导出网表；约束的 `pins_mapping` 还是 rev1 的说法 | `FAIL` | 「旧板→新板变化」判 **2 个脚未声明（PB12/PB6）＋2 个脚声明了但 `board_net` 仍是旧网络（PD0/PD1）**；「引脚占用与复用」同时判约束里的 `board_net` 已过期。固件引脚没动，时钟与体积照常 PASS |
 | K 真实 rev2 的变化被声明后放行 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS` | 八道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**这是本仓库第一次在真实改版上给出完整 PASS** |
 | L 真实固件的采样点低于项目目标 | 同一块真板、同一份上游固件（`1.ioc`：1 Mbps、BS1/BS2=3TQ、采样点 **57.14%**），约束把采样点目标写成 87.5%±2.5 | `FAIL` | 「固件适配性」：固件 57.14% 偏离目标 87.5%（容差 2.5）；时钟环节同时给出同分频可实现 85.71%。这是 EPOCH-20 上唯一的野生发现第一次变成判决——判 FAIL 的依据是约束里的项目目标，不是标准硬限 |
 | M 板载晶振与设计不一致 | 约束与固件一致地按 8 MHz 晶振设计（固件是 `1.ioc` 的两行改动，合成缺陷件），而 EPOCH-20 板上 X1 是 25 MHz | `FAIL` | 「板载晶振」：约束 HSE 8 MHz ≠ 板载 25 MHz。旧版门禁在「两边一起错」时放行；这条判据不需要手册页码，是两份事实的比对。除晶振外其余七道全 PASS |
@@ -172,13 +172,15 @@ L→G（去掉采样点目标）、Y→Q（采样点目标 88.5→87.5）、AC�
 每对先按角色比对输入指纹，确认**只有 `constraints.json` 变了**；再各跑一次门禁，列出逐环节判决变化。
 五对都是 `FAIL → PASS`。
 
-### 5.2 修到 PASS，并证明只改了该改的
+### 5.2 改声明 / 配置后复验到 PASS（不重编 ELF）
 
 ```powershell
 python tools/repair.py --all
 ```
 
-六份修复计划在**临时副本**上改真实产物（固件 `.ioc` 或约束文件），再跑同一套门禁：
+六份修复计划在**临时副本**上改真实产物（固件 `.ioc` 或约束文件），再跑同一套门禁。
+**改的是配置/声明，不是 C 源码，也不重新编译 ELF**；`sample-target` 是调整约束目标（Y→Q），
+`board-net` 是把写错的网络名改对：
 
 | 修复 | 案例 | 改哪 | 判决 |
 | --- | --- | --- | --- |
@@ -190,7 +192,8 @@ python tools/repair.py --all
 | `board-net` | U | 约束里 CAN1_TX 的 `board_net` 改回新板真实网络 `CAN_2_TX` | FAIL → PASS |
 
 每项给出逐行 diff（固件）或逐字段 diff（约束）。体积超限（C）与引脚冲突（F）进 `human_eco`，
-写清为什么不是工具能修的。产物 `cases/REPAIR.md`。
+写清为什么不是工具能修的。产物 `cases/REPAIR.md`。所以「修复 6 份」应理解为
+**声明/配置修正后门禁复验 6 份**，不等于固件二进制已重新构建或上板验证。
 
 案例 B 的时钟输出（真实运行结果）：
 
@@ -218,18 +221,18 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据；AF 编号取自数据手册 Table 9 并记录页码 | 部分达成：案例 B 用到的 4 个引脚（PA11/PA12/PB8/PB9）逐条有来源；其他引脚要按同样方式补 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：278 项测试通过，30/30 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：293 项测试通过，30/30 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
-| 12 | 四家模型都真的被调用过，且重复/消融可复现 | 每次调用落盘：请求/响应全文、用量、耗时、prompt 的 SHA-256；评测 40 案 × 4 家 × 3 次 × 两模式 + 消融 320 | 达成：**四家完整** 1,280 次调用落盘 `runs/20261214T154152Z-eval/`（Kimi 2026-12-17 补跑：完整 120/120/家/模式、消融 80/80/家；无配额/429；失败只剩模型侧空响应 MiniMax 37 + Kimi 2；总 attempts 1,491）；`EVAL.md` 六张表 + §8 rules-v2 小样本复核；主表、共同盲区、错误分类与消融见 §7.3；旧 13 案例探索保留在 `runs/20261214T043345Z-predict-ledger/` | `runs/`、`EVAL.md`、`tools/predict_ledger.py`、`tools/eval_report.py` |
+| 12 | 四家模型都真的被调用过，且重复/消融可复现 | 每次调用落盘：请求/响应全文、用量、耗时、prompt 的 SHA-256；评测 40 案 × 4 家 × 3 次 × 两模式 + 消融 320 | 达成：**四家完整** 1,280 次调用落盘 `runs/20261214T154152Z-eval/`（Kimi 2026-12-17 补跑：完整 120/120/家/模式、消融 80/80/家；最终台账无配额/服务不可用条目；失败只剩模型侧空响应 MiniMax 37 + Kimi 2；总 attempts 1,491；原始追加日志见 §7.3）；`EVAL.md` 六张表 + §1.4 已作答子集 + §8 rules-v2 小样本复核；主表、共同盲区、错误分类与消融见 §7.3；旧 13 案例探索保留在 `runs/20261214T043345Z-predict-ledger/` | `runs/`、`EVAL.md`、`tools/predict_ledger.py`、`tools/eval_report.py` |
 | 13 | 真实工程完整 PASS | 真实立创工程 + 上游真实固件 + 订货码核实 + 真实 ELF，执行的七道判据全 PASS | 达成：案例 G PASS；ELF 20,508 B / 512 KB；型号按 DS8626 Table 1 / Table 99 逐位核实 | `cases/case_g_real_hold/`、`hardware/epoch20/` |
 | 14 | 改完能证明只改了声明 | 按角色比对输入指纹，再各跑一次门禁；不止声明变了要标注 | 达成：五对都只改了一份输入（H→G、J→K、L→G、Y→Q、AC→K），都是 `FAIL → PASS`，逐环节变化写进 `cases/RECHECK.md` | `tools/recheck.py`、`cases/RECHECK.md` |
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：六份计划全部 FAIL→PASS（L/H/M 改固件，J/Y/U 改声明），C 与 F 明确列为需人工改代码/改板 | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 | 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：30 个案例（U–AD 新增 10 个）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 30/30 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
-| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：278 项测试；变异 20/20；复验 5 对；修复 6 份；`verify --skip-models` 全绿 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
-| 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：1,280 条调用全部落盘，`EVAL.md` 六张表由脚本生成（含 §8 rules-v2 小样本复核）；四家完整、无配额缺口；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：293 项测试；变异 24/24（每条先跑基线，未隔离 0）；复验 5 对；修复 6 份；`verify --skip-models` 全绿 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：1,280 条调用全部落盘，`EVAL.md` 六张表由脚本生成（含 §1.4 已作答子集与 §8 rules-v2 小样本复核）；四家完整、无配额缺口；模型侧未作答进分母；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 
 ## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
 
@@ -241,7 +244,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | `runner` | MiniMax | MiniMax M4 | 走工具调用循环，逐项核实，再写结论 |
 
 `tools/migrate.py` 把它们串起来：确定性判定 → architect 出方案 → runner 调工具核实并汇总 → 四段式报告。
-判决字段永远来自 `gate.py`，模型输出进不了 verdict。
+它也接受 `--new`，把旧板→新板变化放进给模型看的输入；判决字段永远来自 `gate.py`，模型输出进不了 verdict。
 
 ### 7.1 预测台账（模型先猜，门禁裁决）
 
@@ -274,7 +277,9 @@ ST 引脚能力（与门禁同一份数据），否则「体积」「复用」�
 
 ### 7.3 40 案例 × 4 家 × 3 次评测（2026-12-15；Kimi 2026-12-17 补跑完成）
 
-评测集 40 案（A–T 20 门禁 + 20 受控变体；真实判决 10 PASS / 20 FAIL / 10 PENDING），每案每家 3 次 × 两模式 = 960 条；另在 20 个门禁上做证据消融（无证据，2 次重复 × 两模式 × 4 家 = 320 条），共 **1,280 条**，落盘 `runs/20261214T154152Z-eval/`，六张表 + §8 见 [`EVAL.md`](EVAL.md)。**四家模型与版本**：**DeepSeek-V4.1-Flash**、**GLM-4-Plus**、**Kimi K3.1 Pro**、**MiniMax M4**。**四家完整**：完整证据 120/120 条/家/模式、消融 80/80 条/家；无 HTTP 429/配额错误；失败只剩模型侧空响应（MiniMax 37 + Kimi 2），总 attempts = 1,491；Kimi 于 2026-12-17 用原 rules-v1 题面 `--retry-errors` 补跑，未换题、未改门禁。**ground truth 是 `gate.py`；只证明模型能否复现门禁判决，不证明门禁本身正确，也不排名。**
+评测集 40 案（A–T 20 门禁 + 20 受控变体；真实判决 10 PASS / 20 FAIL / 10 PENDING），每案每家 3 次 × 两模式 = 960 条；另在 20 个门禁上做证据消融（无证据，2 次重复 × 两模式 × 4 家 = 320 条），共 **1,280 条**，落盘 `runs/20261214T154152Z-eval/`，六张表 + §1.4 已作答子集 + §8 见 [`EVAL.md`](EVAL.md)。**四家模型与版本**：**DeepSeek-V4.1-Flash**、**GLM-4-Plus**、**Kimi K3.1 Pro**、**MiniMax M4**。**四家完整**：完整证据 120/120 条/家/模式、消融 80/80 条/家；最终台账无配额/服务不可用条目；失败只剩模型侧空响应（MiniMax 37 + Kimi 2），总 attempts = 1,491；Kimi 于 2026-12-17 用原 rules-v1 题面 `--retry-errors` 补跑，未换题、未改门禁。**ground truth 是 `gate.py`；只证明模型能否复现门禁判决，不证明门禁本身正确，也不排名。**
+
+**口径要说清**：`entries.jsonl` 是追加日志（1,451 行、210 条 error，其中 149 条 Kimi HTTP 429 已被后续重试覆盖；2,004 attempts），`ledger.json` 去重后 1,280 条 / 39 条 error / 1,491 attempts；另有 13 条 Kimi 在 4000 token 截断后以 6000 重试（11 条恢复）。主表把模型侧未作答计入分母；已作答子集（仅参考）：MiniMax 两字段 100/113（88.5%）、逐环节 80/82（97.6%），Kimi 逐环节 106/118（89.8%），见 `EVAL.md` §1.4。**题面也不是盲题**：`visible_input` 原样带 case 的 `title/description` 与 `constraints` 的 `note`/`provenance`，部分描述直接写了预期判决（详见 §10 第 22 条）。因此这些数字说明「给定题面下能否复现门禁」，不能当作模型在真实盲题上的能力证明。另：2026-12-18 改了案例 B（真正的 F103→F407 夹具）与 9 个 `var_b_*` 变体，并给 `var_g_new_board_old_pins_missing` 的合成新板补了主控/晶振；当前 `eval_cases` 有 **11 案**与旧 run 记录时的题面不同，未重跑模型，EVAL 结果仍对应旧题面。
 
 | 厂商 | 两字段判决相符（95% CI） | 决定环节相符 | 逐环节合成总判决 | 逐环节 stage 行 | 过度自信（字段/环节） | 模型未答/超时（字段/环节） | 重复一致率（字段） |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -343,7 +348,7 @@ python tools/verify.py --skip-models
 ### 9.2 验证整个仓库
 
 ```powershell
-# 一条命令验证整个仓库：单元测试 → 案例验收 → 双厂商连通性
+# 一条命令验证整个仓库：单元测试 → 案例验收 → 模型厂商连通性
 python tools/verify.py
 
 # 只跑确定性部分（不需要任何密钥，CI 友好）
@@ -386,8 +391,10 @@ python tools/lceda_workflow.py --from-enet old.enet --new-enet new.enet --out ru
 ```
 
 产物：`old.enet`、`old_device.json`（含 `board_pins` 全表）、`constraints.template.json`；
-给了 `--new-project` 时另有 `new.enet`、`new_board.json`。模板里 `board_pins` 与 `old_source`
-已按导出填好，填 `target_mcu_model / pins_mapping / clock_requirements / firmware` 后再跑。
+给了 `--new-project` 时另有 `new.enet`、`new_board.json`。模板里旧板的 `old_source` 已按导出填好；
+给了新板时，`target_mcu_model`、`clock_requirements.hse_hz`（板上恰好一颗 MHz 晶振时）、`board_pins`
+与 `new_source` 都取**新板**事实。仍需自己填 `pins_mapping` / 完整时钟目标 / `firmware`，
+并按手册核实 `target_mcu_model.verified` 后再跑；给了 `--new` 就必须有 `new_source`，缺了是 PENDING。
 
 实测（2026-12-14，EPOCH-20 真实工程）：K 约束 → 8 项 PASS（退出码 0）；J 约束 → 2 项 FAIL（退出码 1）；
 未填模板 → PENDING（退出码 2）。**快照哈希是网表内容哈希（剔除 `projectId`）**，同一份网表重导 id 不变；
@@ -432,11 +439,14 @@ python tools/lceda_workflow.py --from-enet old.enet --new-enet new.enet --out ru
 14. **案例 G 的 ELF 是 GCC 移植，不是作者 MDK 产物。** 编译清单取自上游 `uvprojx`，startup 与链接脚本换成 GCC 版；没有上板。型号核实的是订货码字符串（DS8626），不是芯片丝印。
 15. **固件侧时钟/CAN 只认能抽到的声明。** 抽不到时钟配置、而约束声明了时钟 → PENDING（不猜）；C 固件写了 `#define HSE_VALUE` 就比 HSE，没写就不比（提取结果里 `hse_source` 会标注来源）。`.ioc` 的派生频率必须能被 HSE/M/N/P 复算出来，否则判「.ioc 自相矛盾」——案例 G 就是这么自证一遍的。
 16. **固件没声明 CAN 时只作提示。** 没启用 CAN 不等于参数不匹配，报告写明「未比对」，不当作匹配证据。采样点只有约束显式填写 `sample_point_pct` 才判（容差 2.5 个百分点）；87.5% 是 CiA 惯例，不是硬限。
-17. **「旧板→新板变化」需要完整旧板事实。** 没有 `--new` 时迁移结论恒为 PENDING（只校验约束方案）；合成新板（`synthetic`）可用于证伪，报告会标注「结论只对这份合成事实成立」。案例 I 的 rev2 是合成件，保留它是为了隔离验证这条判据；**真实改版见案例 J / K**（同一工程改 8 行后由客户端导出网表，`cases/case_j_real_rev2/rev2.patch` 可重建）。rev2 只改了原理图，PCB 没有同步改线——门禁读的是原理图网表，这一点如实记在 [docs/FORMAT-NOTES.md](docs/FORMAT-NOTES.md) 第十一节。
-18. **中断 / DMA / 外设实例映射不在判据内。** 换主控后 IRQn 与 DMA 通道会变，这一类还没有带页码的数据源；需要按 RM 的表逐条录入，见 `PLAN.local.md` §十五 N4-1。
-19. **板载晶振判据的边界。** 只认 `crystals` 里 MHz 级的值（32.768 kHz 的 LSE 不参与）；多于一颗 MHz 级晶振时 PENDING，不猜哪颗接在 OSC_IN 上；`mcu.hse_hz` 只作手写夹具的退路。
+17. **「旧板→新板变化」需要完整旧板事实。** 没有 `--new` 时迁移结论恒为 PENDING（只校验约束方案）；给了 `--new` 时约束必须写 `new_source`（`kind`；`project` 还要 `enet_sha256`），缺了 → PENDING，类型/摘要对不上 → FAIL；新板文件读不出来或不是合法 JSON → 总判决 PENDING，不会退回「没给新板」。合成新板（`synthetic`）可用于证伪，报告会标注「结论只对这份合成事实成立」。案例 I 的 rev2 是合成件，保留它是为了隔离验证这条判据；**真实改版见案例 J / K**（同一工程改 8 行后由客户端导出网表，`cases/case_j_real_rev2/rev2.patch` 可重建）。rev2 只改了原理图，PCB 没有同步改线——门禁读的是原理图网表，这一点如实记在 [docs/FORMAT-NOTES.md](docs/FORMAT-NOTES.md) 第十一节。
+18. **中断 / DMA / 外设实例映射不在判据内。** 换主控后 IRQn 与 DMA 通道会变，这一类还没有带页码的数据源；需要按 RM 的表逐条录入，见 `PLAN.local.md` §十五 N4-1。型号与板载晶振判据在给了 `--new` 时会读新板，但跨主控的引脚复用/外设实例映射仍只按约束里的 `pins_mapping` 与 ST 引脚能力表核对。
+19. **板载晶振判据的边界。** 只认 `crystals` 里 MHz 级的值（32.768 kHz 的 LSE 不参与）；给了 `--new` 时取**新板**晶振，新板没有晶振记录 → PENDING，不退回旧板。多于一颗 MHz 级晶振时 PENDING，不猜哪颗接在 OSC_IN 上；`mcu.hse_hz` 只作手写夹具的退路。
 20. **RAM 预算与 Flash 对称。** `memory_budget.ram_bytes.capacity` 作为本案例的 RAM 总容量上限（不填则用器件表的分区合计/`ram_total`）；分区明细仍按器件表展示。案例 X（3072 > 2048）、`var_b_ram_capacity_exact`（3072 == 3072）覆盖越界与等号边界。
 21. **模型评测只证明「能否复现门禁判决」。** ground truth 是 `gate.py`；评测不证明门禁本身正确（同源偏差），门禁本身的正确性靠变异自证、复验、修复与手册页码。评测集固定为 A–T 20 个门禁案例 + 20 个受控变体（U–AD 不进评测集）；`EVAL.md` 写清样本量、Wilson 区间、共同盲区与未作答，不排名、不补 0。
+22. **模型评测题面带答案线索，不是盲题。** `tools/predict_ledger.py` 的 `visible_input` 原样带 case 的 `title/description` 与 `constraints` 的 `note`/`provenance`；部分 description/note 直接写了预期判决或与真实判决矛盾（例如案例 G 的 note 写「总判决仍是 PENDING」，实际 G=PASS）。主表把模型侧未作答计入分母，已作答子集见 `EVAL.md` §1.4。尚未做无泄漏版本的复核，因此 EVAL 数字只能说明「给定题面下能否复现门禁」。
+23. **旧板证据链还有缺口。** 9 个纯导出案例（A/E/F/G/H/L/M/Q/Y）的 `old_device.board_pins` 为空；无 `--new` 时引脚判据读的是 `constraints.board_pins` 摘录。`old_source` 只比声明摘要与 `old_device._provenance` 摘要，是自指的。23/30 个 constraints 的 `provenance`/`generated_by` 仍是旧 Easyduino/KiCad 时期的值，工具不读但模型题面会读。
+24. **复验/修复只到文件与声明层。** `recheck.py` 按角色比文件 SHA，不做字段级 diff；`repair.py` 19 个 FAIL 里只有 6 个计划 + 2 个 `human_eco`，其余没有覆盖；修复只改 `.ioc`/约束声明，不改 C 源码、不重编 ELF。门禁判「不一致」，不判「该改固件还是改约束」。
 
 ## 11. 依赖核查结论（实测，不是推断）
 

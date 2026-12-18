@@ -264,7 +264,7 @@ def evaluate(elf_path: Path | None, device: dict, constraints: dict | None = Non
     over_ram = ram_cap is not None and m["ram"]["used_bytes"] > ram_cap
     # 容量的证据和时钟上限的证据不是一回事：容量取自公开器件库（有 URL、有拉取时间），
     # 时钟上限是手册转录（要逐条核对）。两者分开标注，不用一个开关糊过去。
-    capacity_verified = bool(mem.get("capacity_verified")) or bool((device.get("source") or {}).get("verified"))
+    capacity_verified = bool(mem.get("capacity_verified"))
 
     if over_flash or over_ram:
         if not capacity_verified:

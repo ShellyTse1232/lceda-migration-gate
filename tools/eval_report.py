@@ -1521,11 +1521,15 @@ def render_main(ctx: dict) -> list[str]:
     vendors = ctx["vendors"]
     primary = ctx["mode"]
     quota_any = ctx.get("quota_total", 0) > 0
+    model_unanswered_any = any(
+        not r["answered"] for r in records if r.get("ablation") == "none")
     scope_note = (
         "含配额中断的厂商行标 `†`。**主比较以无配额中断的 DeepSeek / GLM / MiniMax 三家完整数据为主**；"
         "Kimi 行标 `†`，仅列观测口径与已作答子集（§1.4）参考，不与完整三家直接比较。"
         if quota_any else
-        "本次无配额/服务不可用条目，四家均为完整数据；主比较按四家口径。"
+        "本次无配额/服务不可用条目，四家均无配额缺口"
+        + ("（模型侧未作答仍计入分母，已作答子集见 §1.4）" if model_unanswered_any else "")
+        + "；主比较按四家口径。"
     )
     lines = ["## 1. 主表（完整证据，ablation = none）", "",
              "两字段模式看「模型自己写总判决 + 决定环节」；逐环节模式只问 8 个环节，"
@@ -1613,12 +1617,16 @@ def render_main(ctx: dict) -> list[str]:
         lines += ["", "注：每格 = 相符数/该层条目数；`—` = 该层没有条目。分层样本更小，"
                       "只看方向（如 PENDING 是否系统性更难），不要据此下强结论。", ""]
 
-    # 1.4 配额中断厂商的已作答子集（仅参考）
-    quota_vendors_all = [v for v in vendors if (ctx.get("quota_by_vendor") or {}).get(v)]
-    if quota_vendors_all:
-        lines += ["### 1.4 配额中断厂商的已作答子集（仅参考；样本不同，不可与完整三家直接比较）", ""]
+    # 1.4 有未作答厂商的已作答子集（仅参考；模型侧未答与配额都排除）
+    unanswered_vendors = []
+    for vendor in vendors:
+        full_v = [r for r in records if r["vendor"] == vendor and r.get("ablation") == "none"]
+        if any(not r["answered"] for r in full_v):
+            unanswered_vendors.append(vendor)
+    if unanswered_vendors:
+        lines += ["### 1.4 有未作答厂商的已作答子集（仅参考；样本不同，不可与完整厂家直接比较）", ""]
         sub_rows = []
-        for vendor in quota_vendors_all:
+        for vendor in unanswered_vendors:
             for mode in ("fields", "stages"):
                 if not subset_records(records, mode, "none"):
                     continue
@@ -1640,7 +1648,7 @@ def render_main(ctx: dict) -> list[str]:
                                "决定环节 / 环节行相符", "过度自信", "保守",
                                "未计入 n：模型侧未答 / 配额"], sub_rows)
             lines += ["", "注：子集只统计该厂商**实际作答**的条目（已排除 HTTP 429 配额中断与模型侧未作答）；"
-                          "两字段 n 与逐环节 n 不同，不能与完整三家直接比较，也不用于排名或消融 Δ。", ""]
+                          "两字段 n 与逐环节 n 不同，不能与完整厂商直接比较，也不用于排名或消融 Δ。", ""]
     return lines
 
 

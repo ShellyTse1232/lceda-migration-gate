@@ -13,6 +13,7 @@
 
 用法：
     python tools/migrate.py --constraints constraints.json --old cases/case_a/old_device.json --run runs --label case-a
+    python tools/migrate.py ... --new cases/case_j_real_rev2/new_board.json   # 给了新板才做旧板→新板变化
     python tools/migrate.py ... --no-llm        # 只跑确定性部分
 """
 
@@ -77,7 +78,8 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "run_gate",
-        "description": "总门禁：串起型号、时钟、体积三道校验，返回唯一的最终判决。",
+        "description": "总门禁：串起型号、旧板来源、板载晶振、旧板→新板变化、引脚、固件、"
+                       "时钟与 CAN、体积八道判据，返回唯一的最终判决。",
         "input_schema": {"type": "object", "properties": {}},
     },
     {
@@ -96,19 +98,24 @@ def _inside_repo(path: Path) -> Path:
 
 
 class Inputs:
-    def __init__(self, constraints: Path, old: Path | None, elf: Path | None, device: Path):
+    def __init__(self, constraints: Path, old: Path | None, elf: Path | None, device: Path,
+                 new: Path | None = None):
         self.constraints_path = _inside_repo(constraints)
         self.old_path = _inside_repo(old) if old else None
         self.elf_path = _inside_repo(elf) if elf else None
         self.device_path = _inside_repo(device)
+        self.new_path = _inside_repo(new) if new else None
 
         self.constraints = json.loads(self.constraints_path.read_text(encoding="utf-8"))
         self.device = json.loads(self.device_path.read_text(encoding="utf-8"))
         self.old_device = (json.loads(self.old_path.read_text(encoding="utf-8"))
                            if self.old_path and self.old_path.is_file() else None)
+        self.new_board = (json.loads(self.new_path.read_text(encoding="utf-8"))
+                          if self.new_path and self.new_path.is_file() else None)
 
         # 只读一次：模型和报告看到的是同一份，不会因为中间被改而产生两套说法。
-        self.gate_report = gate_mod.run(self.constraints_path, self.old_path, self.elf_path, self.device_path)
+        self.gate_report = gate_mod.run(self.constraints_path, self.old_path, self.elf_path,
+                                        self.device_path, self.new_path)
         self.clock_report = clock_mod.evaluate(self.constraints, self.device)
         self.size_report = size_mod.evaluate(self.elf_path, self.device, self.constraints)
 
@@ -138,9 +145,11 @@ def architect_plan(router: model_router.ModelRouter, inputs: Inputs) -> dict[str
     payload = {
         "目标器件": inputs.constraints.get("target_mcu_model"),
         "旧硬件": (inputs.old_device or {}).get("mcu"),
+        "新板": (inputs.new_board or {}).get("mcu"),
         "时钟需求": inputs.constraints.get("clock_requirements"),
         "体积预算": inputs.constraints.get("memory_budget"),
         "门禁判定": {"verdict": inputs.gate_report["verdict"], "stages": stages},
+        "旧板→新板变化": inputs.gate_report.get("board_change", []),
     }
     prompt = (
         "下面是一次硬件改版迁移的输入与确定性门禁判定。请给出迁移方案，严格按给定 JSON 结构输出。"
@@ -305,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="迁移核查：确定性判定 + DeepSeek/MiniMax 分工")
     ap.add_argument("--constraints", default=str(REPO / "constraints.json"))
     ap.add_argument("--old", default=None)
+    ap.add_argument("--new", default=None, help="改版后的板级事实 JSON（给了才做旧板→新板变化）")
     ap.add_argument("--elf", default=None)
     ap.add_argument("--device", default=str(REPO / "devices" / "stm32f407vgt6.json"))
     ap.add_argument("--run", default=str(REPO / "runs"), help="运行记录根目录")
@@ -317,6 +327,7 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.old) if args.old else None,
         Path(args.elf) if args.elf else None,
         Path(args.device),
+        Path(args.new) if args.new else None,
     )
     label = args.label or inputs.constraints_path.parent.name or "run"
 
@@ -328,7 +339,8 @@ def main(argv: list[str] | None = None) -> int:
         recorder = model_router.RunRecorder.create(
             Path(args.run), label=label,
             extra={"constraints": str(inputs.constraints_path), "old": str(inputs.old_path),
-                   "elf": str(inputs.elf_path), "device": str(inputs.device_path)},
+                   "new": str(inputs.new_path), "elf": str(inputs.elf_path),
+                   "device": str(inputs.device_path)},
         )
         router = model_router.ModelRouter(recorder=recorder)
         plan = architect_plan(router, inputs)

@@ -103,6 +103,22 @@ def load_ctx(case_name: str, root: Path) -> MutCtx:
                   elf=resolve("elf"), device=device)
 
 
+def baseline_verdicts(case_name: str) -> dict:
+    """原案例（未变异）的逐环节判决：用来判断这条变异是不是隔离的。"""
+    case_dir = CASES / case_name
+    spec = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+
+    def resolve(key):
+        rel = spec.get(key)
+        return (case_dir / rel).resolve() if rel else None
+
+    report = gate_mod.run(resolve("constraints"), resolve("old"), resolve("elf"),
+                          resolve("device") or (REPO / "devices" / "stm32f407vgt6.json"),
+                          resolve("new"))
+    return {s["stage"]: ("跳过" if s.get("skipped") else s["verdict"])
+            for s in report["stages"]}
+
+
 # ---------------------------------------------------------------- 变异目录
 #
 # 每条：id / 案例 / 目标环节 / 预期判决 / 为什么这是缺陷 / 怎么改。
@@ -251,6 +267,37 @@ def m_new_source_sha(ctx: MutCtx) -> None:
     new_source["enet_sha256"] = old_sha
 
 
+def m_new_source_missing(ctx: MutCtx) -> None:
+    """约束把 new_source 整段删掉：给了 --new 却没声明它引用的是哪次快照。"""
+    if "new_source" not in ctx.constraints:
+        raise ValueError("约束里没有 new_source")
+    ctx.constraints.pop("new_source")
+
+
+def m_new_unreadable(ctx: MutCtx) -> None:
+    """新板事实文件不是合法 JSON：--new 读不出来时不能退回「没给新板」。"""
+    bad = ctx.tmp / "new-bad.json"
+    bad.write_text("{ this is not json", encoding="utf-8")
+    ctx.new = bad
+
+
+def m_new_board_crystal_8m(ctx: MutCtx) -> None:
+    """新板晶振改成 8 MHz，约束与固件仍按 25 MHz 设计（换晶振没读新板）。"""
+    board = json.loads(ctx.new.read_text(encoding="utf-8"))
+    crystals = board.get("crystals") or []
+    if not crystals:
+        raise ValueError("新板事实里没有晶振记录")
+    crystals[0]["value"] = "8MHz ±10ppm 12pF"
+    ctx.new = ctx.write_json("new-crystal8.json", board)
+
+
+def m_new_board_wrong_mcu(ctx: MutCtx) -> None:
+    """新板主控改成另一颗，约束目标没变（换主控没读新板）。"""
+    board = json.loads(ctx.new.read_text(encoding="utf-8"))
+    board.setdefault("mcu", {})["part_number"] = "STM32F407VGT6"
+    ctx.new = ctx.write_json("new-mcu-wrong.json", board)
+
+
 def _crystal_hz(value) -> int:
     """从晶振描述里取频率；与 gate.board_hse 的 MHz 判定同口径。"""
     m = re.search(r"(\d+(?:\.\d+)?)\s*(M|k)Hz", str(value or ""), re.I)
@@ -295,17 +342,17 @@ def m_sample_edge(ctx: MutCtx) -> None:
 
 
 MUTATIONS: list[Mutation] = [
-    Mutation("fw-pin-move", "case_h_fw_can_mismatch", "固件适配性", ("FAIL",),
+    Mutation("fw-pin-move", "case_g_real_hold", "固件适配性", ("FAIL",),
              "固件把 CAN1_RX 从 PD0 挪到 PB8，约束仍声明 PD0", m_fw_pin_to_pb8),
-    Mutation("fw-hse-8m", "case_h_fw_can_mismatch", "固件适配性", ("FAIL",),
+    Mutation("fw-hse-8m", "case_g_real_hold", "固件适配性", ("FAIL",),
              "固件按 8 MHz 晶振配 PLL，约束与板载是 25 MHz", m_fw_hse_8m),
     Mutation("both-hse-8m", "case_g_real_hold", "板载晶振", ("FAIL",),
              "约束与固件一致地按 8 MHz 设计，板载晶振是 25 MHz（两边一起错）", m_both_hse_8m),
     Mutation("board-crystal-8m", "case_g_real_hold", "板载晶振", ("FAIL",),
              "板载晶振改成 8 MHz，约束与固件仍按 25 MHz 设计", m_board_crystal_8m),
-    Mutation("fw-can-psc", "case_h_fw_can_mismatch", "固件适配性", ("FAIL",),
+    Mutation("fw-can-psc", "case_g_real_hold", "固件适配性", ("FAIL",),
              "固件 CAN1 预分频 6→12：实际波特率是约束的一半", m_fw_can_psc),
-    Mutation("ioc-sysclk", "case_h_fw_can_mismatch", "固件适配性", ("FAIL",),
+    Mutation("ioc-sysclk", "case_g_real_hold", "固件适配性", ("FAIL",),
              "`.ioc` 的 SYSCLK 声明与它自己的 PLL 参数复算结果矛盾", m_ioc_sysclk),
     Mutation("device-apb1", "case_g_real_hold", "时钟与 CAN 位时序", ("FAIL",),
              "器件上限 APB1 降到 30 MHz，设计值 42 MHz 越界", m_device_apb1),
@@ -335,16 +382,30 @@ MUTATIONS: list[Mutation] = [
              "约束按 synthetic 引用旧板，old_device 的来源实际是 project（类型不一致）", m_old_kind),
     Mutation("sample-edge", "case_q_sample_point_ok", "固件适配性", ("FAIL",),
              "采样点目标挪到 88.5%：固件 85.71% 差 2.79 个百分点，超出 ±2.5 容差", m_sample_edge),
+    Mutation("new-source-missing", "case_k_real_rev2_declared", "旧板→新板变化", ("PENDING",),
+             "约束删掉 new_source：给了新板却没声明它引用的是哪次快照 / 哪种事实",
+             m_new_source_missing),
+    Mutation("new-unreadable", "case_k_real_rev2_declared", "旧板→新板变化", ("PENDING",),
+             "新板事实文件不是合法 JSON：读不出新板时不能当成「没给新板」放行",
+             m_new_unreadable),
+    Mutation("new-board-crystal-8m", "case_k_real_rev2_declared", "板载晶振", ("FAIL",),
+             "新板晶振写成 8 MHz，约束与固件仍是 25 MHz：换晶振必须读新板",
+             m_new_board_crystal_8m),
+    Mutation("new-board-mcu-wrong", "case_k_real_rev2_declared", "型号一致性", ("FAIL",),
+             "新板主控改成 VGT6，约束目标是 VET6TR：换主控必须读新板",
+             m_new_board_wrong_mcu),
 ]
 
 
 # ---------------------------------------------------------------- 执行
 
 def run_one(mut: Mutation, tmp_root: Path) -> dict:
+    base = baseline_verdicts(mut.case)
     ctx = load_ctx(mut.case, tmp_root)
     row = {"id": mut.id, "case": mut.case, "stage": mut.stage,
            "expect": list(mut.expect), "why": mut.why, "actual": None,
-           "overall": None, "verdicts": {}, "reasons": [], "result": None, "error": None}
+           "baseline_stage": base.get(mut.stage), "overall": None, "verdicts": {},
+           "reasons": [], "result": None, "error": None}
     try:
         mut.apply(ctx)
         ctx.save_constraints()
@@ -367,7 +428,8 @@ def run_one(mut: Mutation, tmp_root: Path) -> dict:
     row["actual"] = "跳过" if stage.get("skipped") else stage["verdict"]
     row["reasons"] = [r for r in stage.get("reasons") or []][:3]
     if row["actual"] in mut.expect:
-        row["result"] = "击杀"
+        # 基线同判说明这条变异没有改变目标环节的判决，不能算「有牙」。
+        row["result"] = "未隔离" if row["baseline_stage"] == row["actual"] else "击杀"
     elif row["actual"] in ("FAIL", "PENDING"):
         row["result"] = "语义偏差"
     else:
@@ -379,6 +441,7 @@ def summarize(rows: list[dict]) -> dict:
     killed = [r for r in rows if r["result"] == "击杀"]
     survived = [r for r in rows if r["result"] == "漏判"]
     semantic = [r for r in rows if r["result"] == "语义偏差"]
+    unisolated = [r for r in rows if r["result"] == "未隔离"]
     broken = [r for r in rows if r["result"] == "变异失败"]
     total = len([r for r in rows if r["result"] != "变异失败"])
     return {
@@ -386,6 +449,7 @@ def summarize(rows: list[dict]) -> dict:
         "killed": len(killed),
         "survived": len(survived),
         "semantic": len(semantic),
+        "unisolated": len(unisolated),
         "broken": len(broken),
         "kill_rate": round(len(killed) / total, 4) if total else 0.0,
     }
@@ -397,11 +461,13 @@ def render(rows: list[dict]) -> str:
     L = ["# 变异击杀表", "",
          "由 " + bt * 3 + "python tools/mutate.py" + bt * 3 + " 生成，不要手改。", "",
          f"击杀 {s['killed']}/{s['total']}（{s['kill_rate'] * 100:.1f}%）；"
-         f"漏判 {s['survived']}；语义偏差 {s['semantic']}；变异失败 {s['broken']}。", "",
-         "| # | 变异 | 案例 | 目标环节 | 预期 | 实际 | 结论 |",
-         "| --- | --- | --- | --- | --- | --- | --- |"]
+         f"漏判 {s['survived']}；语义偏差 {s['semantic']}；"
+         f"未隔离 {s['unisolated']}；变异失败 {s['broken']}。", "",
+         "| # | 变异 | 案例 | 目标环节 | 基线 | 预期 | 实际 | 结论 |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for i, r in enumerate(rows, 1):
         L.append(f"| {i} | {r['id']} | {r['case']} | {r['stage']} | "
+                 f"{r.get('baseline_stage') or '-'} | "
                  f"{'/'.join(r['expect'])} | {r['actual'] or '-'} | {r['result']} |")
     L.append("")
 
@@ -424,6 +490,14 @@ def render(rows: list[dict]) -> str:
                 why = "；".join(r["reasons"][:1]) or "无理由"
                 L.append(f"- **{r['id']}**：预期 {'/'.join(r['expect'])}，实际 {r['actual']}（{why}）")
         L.append("")
+    if s["unisolated"]:
+        L += ["## 未隔离（基线目标环节已同判）", ""]
+        for r in rows:
+            if r["result"] == "未隔离":
+                L.append(f"- **{r['id']}**（{r['case']}，目标环节 {r['stage']}）："
+                         f"基线已是 {r.get('baseline_stage')}，变异后仍是 {r['actual']}；"
+                         "不能作为这条判据独立的证据。")
+        L.append("")
     if s["broken"]:
         L += ["## 变异失败（脚本或夹具问题，不是门禁的结论）", ""]
         for r in rows:
@@ -434,6 +508,7 @@ def render(rows: list[dict]) -> str:
     L += ["## 边界", "",
           "- 变异只改案例输入，不改 `tools/` 的代码；门禁的判定函数保持原样。",
           f"- 击杀率不是覆盖率：目录里只有 {len(rows)} 条，新增判据时应同步加变异。",
+          "- 每条变异先跑原案例做基线；目标环节基线已同判的变异计入「未隔离」，不算击杀。",
           "- 等价变异会虚高击杀率；每条变异都写清「为什么这是缺陷」，可逐条复核。", ""]
     return "\n".join(L)
 
@@ -474,7 +549,7 @@ def main(argv=None) -> int:
             (CASES / "MUTATION.md").write_text(render(rows), encoding="utf-8", newline="\n")
             print(f"已写入 {CASES / 'MUTATION.md'}")
 
-    return 1 if s["survived"] or s["broken"] else 0
+    return 1 if s["survived"] or s["unisolated"] or s["broken"] else 0
 
 
 if __name__ == "__main__":

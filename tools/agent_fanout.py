@@ -113,9 +113,10 @@ def _tool_list_files(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_run_gate(args: dict[str, Any]) -> dict[str, Any]:
     constraints = _repo_path(str(args.get("constraints", "")))
     old = _repo_path(str(args["old"])) if args.get("old") else None
+    new = _repo_path(str(args["new"])) if args.get("new") else None
     elf = _repo_path(str(args["elf"])) if args.get("elf") else None
     device = _repo_path(str(args.get("device") or "devices/stm32f407vgt6.json"))
-    return gate_mod.run(constraints, old, elf, device)
+    return gate_mod.run(constraints, old, elf, device, new)
 
 
 def _tool_run_clock_tree(args: dict[str, Any]) -> dict[str, Any]:
@@ -144,10 +145,11 @@ TOOLS: dict[str, dict[str, Any]] = {
         "handler": _tool_list_files,
     },
     "run_gate": {
-        "description": "运行约束迁移门禁：型号、来源新鲜度、引脚占用与复用、固件适配、时钟与 CAN 位时序、固件体积六道判据，返回总判决与逐环节结果。",
+            "description": "运行约束迁移门禁：型号、旧板来源、板载晶振、旧板→新板变化、引脚占用与复用、固件适配、时钟与 CAN 位时序、固件体积八道判据，返回总判决与逐环节结果。",
         "schema": {"type": "object", "properties": {
             "constraints": {"type": "string"}, "old": {"type": "string"},
-            "elf": {"type": "string"}, "device": {"type": "string"}}, "required": ["constraints"]},
+            "new": {"type": "string"}, "elf": {"type": "string"},
+            "device": {"type": "string"}}, "required": ["constraints"]},
         "handler": _tool_run_gate,
     },
     "run_clock_tree": {

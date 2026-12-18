@@ -87,7 +87,7 @@ def test_render_mentions_known_holes():
 
 def test_every_criterion_has_a_mutation():
     """八道判据一条都不能空着；变异也不许瞄到不存在的环节。"""
-    assert len(mutate.MUTATIONS) == 20
+    assert len(mutate.MUTATIONS) == 24
     staged = {m.stage for m in mutate.MUTATIONS}
     missing = set(CRITERIA) - staged
     unknown = staged - set(CRITERIA)
@@ -126,3 +126,14 @@ def test_new_mutations_only_hit_their_target_stage(tmp_path):
             if name == stage:
                 continue
             assert verdict == "PASS", (mid, name, verdict)
+
+
+def test_mutations_are_isolated_against_baseline(tmp_path):
+    """目标环节的基线必须是 PASS；变异后判决变化才算击杀。"""
+    for mid in ("new-source-sha", "new-source-missing", "new-unreadable",
+                "new-board-crystal-8m", "new-board-mcu-wrong"):
+        mut = next(m for m in mutate.MUTATIONS if m.id == mid)
+        row = mutate.run_one(mut, tmp_path)
+        assert row["result"] == "击杀", (mid, row)
+        assert row["baseline_stage"] == "PASS", (mid, row["baseline_stage"])
+        assert row["actual"] != row["baseline_stage"], (mid, row)

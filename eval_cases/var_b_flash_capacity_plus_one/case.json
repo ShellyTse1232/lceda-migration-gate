@@ -3,7 +3,7 @@
   "description": "在案例 B 的迁移方案上，只把 memory_budget.flash_bytes.capacity 设为 449 字节（该 ELF 的 Flash 已用为 448 字节，余量 1 字节）；其余输入与 B 相同。请按门禁规则判断总判决与各环节。",
   "constraints": "constraints.json",
   "old": "../../cases/case_b_clock/old_device.json",
-  "new": null,
+  "new": "../../cases/case_b_clock/new_board.json",
   "elf": "../../cases/case_b_clock/fw.elf",
   "device": "../../devices/stm32f407vgt6.json",
   "expect": {
@@ -12,6 +12,7 @@
       "型号一致性": "PASS",
       "旧板事实来源": "PASS",
       "板载晶振": "PASS",
+      "旧板→新板变化": "PASS",
       "引脚占用与复用": "PASS",
       "固件适配性": "PASS",
       "时钟与 CAN 位时序": "PASS",

@@ -437,6 +437,7 @@ def board_constraints(tmp_path, mapping=None):
     return constraints(tmp_path, extra={
         "pins_mapping": mapping or [],
         "board_pins": [{"name": "PA2", "net": "USART2_TX"}, {"name": "PA3", "net": ""}],
+        "new_source": {"kind": "synthetic"},
     })
 
 
@@ -581,6 +582,7 @@ def test_previous_pin_declares_only_its_old_pin(tmp_path):
     c = constraints(tmp_path, extra={
         "pins_mapping": [{"signal": "USART2_TX", "target_pin": "PA3",
                           "previous_pin": "PA2", "board_net": "USART2_TX"}],
+        "new_source": {"kind": "synthetic"},
     })
     old_dict, new_dict = (json.loads(p.read_text(encoding="utf-8")) for p in (old, new))
     stage = gate.check_board_change(
@@ -721,3 +723,142 @@ def test_case_z_rtc_only_crystal_stage_pending():
     # LSE 不参与 HSE 判定，也不会把时钟/固件/体积拖成 PENDING
     for name in ("时钟与 CAN 位时序", "固件适配性", "固件体积"):
         assert stages[name]["verdict"] == gate.PASS, name
+
+
+# ------------------------------------------------------------ 新板语义（--new）
+
+def new_board_file(tmp_path, name, part="STM32F407VGT6", crystals=None,
+                   pins=None, kind="synthetic"):
+    data = {
+        "_provenance": {"kind": kind},
+        "board_pins": [{"name": p, "net": n}
+                       for p, n in (pins or {"PA2": "USART2_TX", "PA3": ""}).items()],
+    }
+    if part:
+        data["mcu"] = {"part_number": part}
+    if crystals is not None:
+        data["crystals"] = crystals
+    return write(tmp_path, name, data)
+
+
+def test_unreadable_new_board_cannot_yield_pass():
+    """给了 --new 却读不出来：总判决必须 PENDING，不能当作「没给新板」放行。"""
+    case = REPO / "cases" / "case_g_real_hold"
+    rep = gate.run(case / "constraints.json", case / "old_device.json",
+                   REPO / "hardware" / "epoch20" / "firmware" / "epoch_main.elf",
+                   REPO / "devices" / "stm32f407vet6.json", REPO / "README.md")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.PENDING, rep["verdict"]
+    assert stages["旧板→新板变化"]["verdict"] == gate.PENDING
+    assert "无法读取" in stages["旧板→新板变化"]["summary"]
+    assert rep["migration"]["verdict"] == gate.PENDING
+
+
+def test_model_check_uses_new_board_mcu(tmp_path):
+    """跨主控迁移：旧板是 F103，新板与目标都是 F407 → 型号判据按新板 PASS。"""
+    old = old_device(tmp_path, "STM32F103C8T6")
+    new = new_board_file(tmp_path, "new.json", part="STM32F407VGT6")
+    c = constraints(tmp_path, part="STM32F407VGT6", verified=True,
+                    extra={"new_source": {"kind": "synthetic"}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["型号一致性"]
+    assert stage["verdict"] == gate.PASS, stage
+    assert any("旧板实际 = STM32F103C8T6" in d for d in stage["detail"]), stage
+
+
+def test_model_check_rejects_wrong_new_board_mcu(tmp_path):
+    """新板主控与目标不一致仍要 FAIL；旧板对得上也不能替新板背书。"""
+    old = old_device(tmp_path, "STM32F407VGT6")
+    new = new_board_file(tmp_path, "new.json", part="STM32F103C8T6")
+    c = constraints(tmp_path, part="STM32F407VGT6", verified=True,
+                    extra={"new_source": {"kind": "synthetic"}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    assert stages_of(rep)["型号一致性"]["verdict"] == gate.FAIL
+    assert rep["verdict"] == gate.FAIL
+
+
+def test_crystal_check_uses_new_board(tmp_path):
+    """换晶振：旧板 25MHz、新板 8MHz、约束按新板写 8MHz → 晶振 PASS。"""
+    old = old_device(tmp_path, "STM32F407VGT6",
+                     crystals=[{"designator": "X1", "value": "25MHz ±10ppm 12pF"}])
+    new = new_board_file(tmp_path, "new.json", part="STM32F407VGT6",
+                         crystals=[{"designator": "X1", "value": "8MHz"}])
+    c = constraints(tmp_path, part="STM32F407VGT6", verified=True,
+                    extra={"new_source": {"kind": "synthetic"}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["板载晶振"]
+    assert stage["verdict"] == gate.PASS, stage
+    assert "新板晶振" in stage["summary"]
+
+
+def test_crystal_check_rejects_new_board_mismatch(tmp_path):
+    """约束跟着旧板写 8MHz，但新板已经换成 25MHz → 晶振 FAIL。"""
+    old = old_device(tmp_path, "STM32F407VGT6",
+                     crystals=[{"designator": "X1", "value": "8MHz"}])
+    new = new_board_file(tmp_path, "new.json", part="STM32F407VGT6",
+                         crystals=[{"designator": "X1", "value": "25MHz"}])
+    c = constraints(tmp_path, part="STM32F407VGT6", verified=True,
+                    extra={"new_source": {"kind": "synthetic"}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["板载晶振"]
+    assert stage["verdict"] == gate.FAIL, stage
+    assert any("25000000" in r and "8000000" in r for r in stage["reasons"]), stage
+
+
+def test_new_board_missing_mcu_and_crystal_is_pending_not_old_fallback(tmp_path):
+    """新板没写主控/晶振：PENDING，不许退回旧板事实补位。"""
+    old = old_device(tmp_path, "STM32F407VGT6")
+    new = new_board_file(tmp_path, "new.json", part=None, crystals=None)
+    c = constraints(tmp_path, part="STM32F407VGT6", verified=True,
+                    extra={"new_source": {"kind": "synthetic"}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stages = stages_of(rep)
+    assert stages["型号一致性"]["verdict"] == gate.PENDING
+    assert "新板" in stages["型号一致性"]["summary"]
+    assert stages["板载晶振"]["verdict"] == gate.PENDING
+    assert "新板" in stages["板载晶振"]["summary"]
+
+
+def test_missing_new_source_is_pending(tmp_path):
+    """给了 --new 但约束没声明 new_source：迁移结论 PENDING，不能当 PASS。"""
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": ""})
+    new = new_board(tmp_path, {"PA2": "", "PA3": "USART2_TX"})
+    c = constraints(tmp_path, extra={"pins_mapping": []})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["旧板→新板变化"]
+    assert stage["verdict"] == gate.PENDING, stage
+    assert "未声明新板事实来源" in stage["summary"]
+    assert any("new_source" in r for r in stage["reasons"]), stage
+    assert rep["verdict"] != gate.PASS
+
+
+def test_new_source_without_kind_is_pending(tmp_path):
+    old = board_device(tmp_path, {"PA2": "USART2_TX", "PA3": ""})
+    new = new_board(tmp_path, {"PA2": "", "PA3": "USART2_TX"})
+    c = constraints(tmp_path, extra={"pins_mapping": [], "new_source": {}})
+    rep = gate.run(c, old, None, DEVICE_PATH, new)
+    stage = stages_of(rep)["旧板→新板变化"]
+    assert stage["verdict"] == gate.PENDING, stage
+    assert "new_source.kind" in " ".join(stage["reasons"])
+
+
+def test_firmware_without_can_is_not_reported_as_can_consistent(tmp_path):
+    """约束声明了 CAN、固件没声明：只能写「CAN 未比对」，不能写「CAN 一致」。"""
+    firmware_c(tmp_path)
+    rep = gate.run(fw_constraints(tmp_path), old_device(tmp_path, "STM32F407VGT6"),
+                   None, DEVICE_PATH)
+    stage = stages_of(rep)["固件适配性"]
+    assert stage["verdict"] == gate.PASS, stage
+    assert "CAN 未比对" in stage["summary"], stage
+
+
+def test_case_b_is_a_real_cross_mcu_fixture():
+    """案例 B：旧板 F103、新板 F407 与目标 F407；型号/晶振读新板，变化判据执行。"""
+    rep = run_case("case_b_clock")
+    stages = stages_of(rep)
+    assert rep["verdict"] == gate.PASS, rep["verdict"]
+    model = stages["型号一致性"]
+    assert model["verdict"] == gate.PASS
+    assert any("旧板实际 = STM32F103C8T6" in d for d in model["detail"]), model
+    assert stages["板载晶振"]["verdict"] == gate.PASS
+    assert stages["旧板→新板变化"]["verdict"] == gate.PASS

@@ -119,7 +119,11 @@
   ],
   "old_source": {
     "kind": "synthetic",
-    "note": "本案例的旧硬件描述是手工声明的迁移意图（不是 EDA 导出），显式标注为合成件。"
+    "note": "旧板事实取自 Blue Pill 原理图导入件 design.json 的 4 个判定脚与 8MHz 晶振（不是 EDA 导出），显式标注为合成件。"
+  },
+  "new_source": {
+    "kind": "synthetic",
+    "note": "本案例的新板是合成的目标板事实（F407VGT6，不是 EDA 导出），用于验证换主控后读新板。"
   },
   "firmware": {
     "pins": "../../examples/f407_minimal/main.c",

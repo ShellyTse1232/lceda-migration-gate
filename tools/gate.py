@@ -41,25 +41,38 @@ REPO = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------- 第一道：型号
 
-def check_model(constraints: dict, old_device: dict) -> dict:
-    """型号一致性。不一致=证伪，直接 FAIL；一致但没来源=PENDING。"""
+def check_model(constraints: dict, old_device: dict | None,
+                new_board: dict | None = None) -> dict:
+    """型号一致性。不一致=证伪，直接 FAIL；一致但没来源=PENDING。
+
+    「工程实际」以当前要交付的板子为准：给了新板事实（--new）就比新板，
+    否则比旧板。跨主控迁移时旧板与目标本来就可以不是同一颗，不能拿旧板
+    去否定新板；但新板读不到 / 没写主控时仍是 PENDING，不退回旧板猜。
+    """
     target = (constraints.get("target_mcu_model") or {})
     target_pn = (target.get("part_number") or "").strip()
+    board = new_board if new_board is not None else old_device
+    label = "新板" if new_board is not None else "工程"
+    board_pn = (((board or {}).get("mcu") or {}).get("part_number") or "").strip()
     old_pn = (((old_device or {}).get("mcu") or {}).get("part_number") or "").strip()
 
-    if not target_pn or not old_pn:
-        missing = "目标型号" if not target_pn else "旧硬件型号"
+    if not target_pn or not board_pn:
+        missing = "目标型号" if not target_pn else f"{label}型号"
         return {"verdict": PENDING,
                 "summary": f"{missing}缺失，无法比对",
-                "detail": [f"目标={target_pn or '<空>'}  实际={old_pn or '<空>'}"],
+                "detail": [f"目标={target_pn or '<空>'}  {label}={board_pn or '<空>'}"],
                 "reasons": [f"{missing}未填写"]}
 
-    detail = [f"目标型号 = {target_pn}", f"工程实际 = {old_pn}"]
-    if target_pn.upper() != old_pn.upper():
+    detail = [f"目标型号 = {target_pn}", f"{label}实际 = {board_pn}"]
+    if new_board is not None and old_pn and old_pn.upper() != board_pn.upper():
+        detail.append(f"旧板实际 = {old_pn}（迁移前，不参与目标比对）")
+    # 订货码末尾的 TR（tape and reel）只是包装，和固件侧 normalize_mcu 同一口径。
+    if fw_pins_mod.normalize_mcu(target_pn) != fw_pins_mod.normalize_mcu(board_pn):
         return {"verdict": FAIL,
                 "summary": "型号错配，阻断",
                 "detail": detail,
-                "reasons": [f"{old_pn} ≠ {target_pn}：数据源还停在旧芯片，后续计算无意义"]}
+                "reasons": [f"{board_pn} ≠ {target_pn}：{label}的 MCU 与目标不一致，"
+                            "后续计算无意义"]}
 
     if not target.get("verified"):
         return {"verdict": PENDING,
@@ -161,25 +174,33 @@ def board_hse(old_device: dict | None) -> dict:
     return {"hz": found[0]["hz"], "candidates": found, "reason": ""}
 
 
-def check_crystal(constraints: dict, old_device: dict | None) -> dict:
+def check_crystal(constraints: dict, old_device: dict | None,
+                  new_board: dict | None = None) -> dict:
     """板载晶振 vs 约束里的 HSE。
 
     晶振是网表/BOM 里的物理事实，HSE 是「设计以为板子上的晶振是多少」。
     两者不符时整套时钟树与所有波特率都建立在错的晶振上，且与手册常数无关：
     这是两份事实的比对，不需要任何页码证据。
 
+    给了新板事实（--new）就以新板上的晶振为准——换晶振之后要核对的是新板。
+    新板没有晶振记录时是 PENDING，不退回旧板猜。
+
     固件里的 HSE 不在这里比——它与约束的比对在「固件适配性」里；
     板载与约束一致时，三者一致是传递成立的；约束没写 HSE 时本判据 PENDING，
     而时钟判据同样 PENDING，不会出现「没人比过却签 PASS」。
     """
-    board = board_hse(old_device)
+    source = new_board if new_board is not None else old_device
+    prefix = "新板" if new_board is not None else "板载"
+    board = board_hse(source)
     if board.get("hz") is None:
-        return {"verdict": PENDING, "summary": "板载晶振无法判定", "detail": [],
+        return {"verdict": PENDING, "summary": f"{prefix}晶振无法判定", "detail": [],
                 "reasons": [board.get("reason") or "板级事实里没有晶振"]}
 
     first = board["candidates"][0]
     label = first.get("designator") or "板载"
-    detail = [f"板载晶振 {label} = {first['value']}（{board['hz']} Hz）"]
+    detail = [f"{prefix}晶振 {label} = {first['value']}（{board['hz']} Hz）"]
+    if new_board is not None:
+        detail.append("晶振比对的依据是 --new 给的新板事实（迁移前旧板不参与）")
 
     want = (constraints.get("clock_requirements") or {}).get("hse_hz")
     if want is None:
@@ -188,12 +209,12 @@ def check_crystal(constraints: dict, old_device: dict | None) -> dict:
                 "reasons": ["clock_requirements.hse_hz 为空：无法核对板载晶振与设计目标"]}
 
     if int(want) != board["hz"]:
-        return {"verdict": FAIL, "summary": "约束的 HSE 与板载晶振不符",
+        return {"verdict": FAIL, "summary": f"约束的 HSE 与{prefix}晶振不符",
                 "detail": detail + [f"约束 HSE = {int(want)} Hz"],
-                "reasons": [f"HSE 约束 {int(want)} Hz ≠ 板载晶振 {board['hz']} Hz："
+                "reasons": [f"HSE 约束 {int(want)} Hz ≠ {prefix}晶振 {board['hz']} Hz："
                             "整套时钟树与所有波特率都建立在错的晶振上"]}
 
-    return {"verdict": PASS, "summary": "约束的 HSE 与板载晶振一致",
+    return {"verdict": PASS, "summary": f"约束的 HSE 与{prefix}晶振一致",
             "detail": detail + [f"约束 HSE = {int(want)} Hz"], "reasons": []}
 
 
@@ -353,28 +374,28 @@ def _compare_clock(fw_clock: dict | None, c: dict,
 
 
 def _compare_can(fw_clock: dict | None, fw_can: dict | None, c: dict,
-                 problems: list[str], detail: list[str], pending: list[str]) -> None:
-    """固件里声明的 CAN 位时序 vs 约束里的 CAN 目标。"""
+                 problems: list[str], detail: list[str], pending: list[str]) -> bool:
+    """固件里声明的 CAN 位时序 vs 约束里的 CAN 目标。返回是否真的比对过。"""
     req = c.get("can_bit_timing") or {}
     baud = req.get("baudrate_bps")
     if not baud:
         if fw_can:
             detail.append("提示：固件声明了 CAN 配置，但约束未声明 CAN 波特率")
-        return
+        return False
     if not fw_can:
         detail.append("提示：固件未声明 CAN 配置，波特率未比对（不作为匹配证据）")
-        return
+        return False
 
     inst = "CAN1" if "CAN1" in fw_can else next(iter(fw_can))
     got = fw_can[inst]
     psc, bs1, bs2 = got.get("prescaler"), got.get("bs1_tq"), got.get("bs2_tq")
     if None in (psc, bs1, bs2):
         pending.append(f"固件 {inst} 配置不完整（prescaler/BS1/BS2 有缺），无法复算波特率")
-        return
+        return True
     f_can = (fw_clock or {}).get("pclk1_hz")
     if not f_can:
         pending.append("固件声明了 CAN 配置，但抽不到 APB1 时钟，无法复算波特率")
-        return
+        return True
 
     total_tq = 1 + int(bs1) + int(bs2)
     actual = int(f_can) / (int(psc) * total_tq)
@@ -399,6 +420,7 @@ def _compare_can(fw_clock: dict | None, fw_can: dict | None, c: dict,
                         "（容差 2.5 个百分点）")
     else:
         detail.append(f"CAN 采样点：固件 {sample:.2f}% 在约束目标 {target}% 的容差内")
+    return True
 
 
 def check_firmware(constraints: dict, constraints_path: Path, device: dict) -> dict:
@@ -460,7 +482,8 @@ def check_firmware(constraints: dict, constraints_path: Path, device: dict) -> d
 
     clock_req = constraints.get("clock_requirements") or {}
     _compare_clock(info.get("clock"), clock_req, problems, detail, pending)
-    _compare_can(info.get("clock"), info.get("can"), clock_req, problems, detail, pending)
+    can_checked = _compare_can(info.get("clock"), info.get("can"), clock_req,
+                               problems, detail, pending)
 
     if problems:
         return {"verdict": FAIL, "summary": "固件与约束不一致",
@@ -471,7 +494,9 @@ def check_firmware(constraints: dict, constraints_path: Path, device: dict) -> d
     if not mapping:
         return {"verdict": PENDING, "summary": "约束没有引脚映射，固件无从对照",
                 "detail": detail, "reasons": []}
-    return {"verdict": PASS, "summary": "固件引脚、时钟与 CAN 配置均与约束一致",
+    summary = ("固件引脚、时钟与 CAN 配置均与约束一致" if can_checked
+               else "固件引脚与时钟配置均与约束一致（CAN 未比对）")
+    return {"verdict": PASS, "summary": summary,
             "detail": detail, "reasons": []}
 
 
@@ -510,28 +535,42 @@ def check_board_change(constraints: dict, old_device: dict | None, new_board: di
                 "detail": [],
                 "reasons": ["new_board._provenance.kind 缺失（project / synthetic）"]}
 
-    decl = constraints.get("new_source") or {}
-    detail: list[str] = []
-    if decl.get("kind") and decl["kind"] != kind:
+    if kind not in ("project", "synthetic"):
+        return {"verdict": PENDING, "summary": f"未知的新板来源类型：{kind}",
+                "detail": [], "reasons": ["只认识 project / synthetic"]}
+
+    decl = constraints.get("new_source")
+    if decl is None:
+        return {"verdict": PENDING, "summary": "未声明新板事实来源",
+                "detail": [f"文件实际：{kind}"],
+                "reasons": ["constraints.new_source 缺失：给了 --new 就必须声明"
+                            "它引用的是哪次快照 / 哪种事实"]}
+    if not isinstance(decl, dict):
+        return {"verdict": PENDING, "summary": "新板事实来源声明格式不对",
+                "detail": [f"文件实际：{kind}"],
+                "reasons": ["constraints.new_source 必须是对象"]}
+    decl_kind = decl.get("kind")
+    detail: list[str] = [f"约束声明：{decl_kind or '<空>'}", f"文件实际：{kind}"]
+    if not decl_kind:
+        return {"verdict": PENDING, "summary": "新板事实来源声明不完整",
+                "detail": detail, "reasons": ["new_source.kind 缺失"]}
+    if decl_kind != kind:
         return {"verdict": FAIL, "summary": "新板事实来源类型与声明不一致",
-                "detail": [f"约束声明：{decl['kind']}", f"文件实际：{kind}"],
-                "reasons": [f"约束按 {decl['kind']} 引用，文件却是 {kind}"]}
+                "detail": detail,
+                "reasons": [f"约束按 {decl_kind} 引用，文件却是 {kind}"]}
     if kind == "project":
         want = (decl.get("enet_sha256") or "").strip()
         got = (prov.get("enet_sha256") or "").strip()
         detail += [f"声明摘要：{want[:12] or '<空>'}…", f"文件摘要：{got[:12] or '<空>'}…"]
-        if decl and (not want or not got):
+        if not want or not got:
             return {"verdict": PENDING, "summary": "缺少工程快照摘要，无法确认新板事实",
                     "detail": detail, "reasons": ["new_source.enet_sha256 缺失"]}
-        if decl and want != got:
+        if want != got:
             return {"verdict": FAIL, "summary": "新板事实与声明的工程快照不一致",
                     "detail": detail,
                     "reasons": ["sha256 不同：新板事实可能过期，或导出的是另一版工程"]}
     elif kind == "synthetic":
         detail.append("新板事实声明为 synthetic：结论只对这份合成事实成立")
-    else:
-        return {"verdict": PENDING, "summary": f"未知的新板来源类型：{kind}",
-                "detail": detail, "reasons": ["只认识 project / synthetic"]}
 
     old = _board_map((old_device or {}).get("board_pins"))
     new = _board_map(new_board.get("board_pins"))
@@ -599,24 +638,53 @@ def run(constraints_path: Path, old_path: Path | None,
     device = json.loads(device_path.read_text(encoding="utf-8"))
 
     new_board = None
-    if new_path is not None and Path(new_path).is_file():
-        try:
-            new_board = json.loads(Path(new_path).read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            new_board = None
+    new_error = None
+    if new_path is not None:
+        new_file = Path(new_path)
+        if not new_file.is_file():
+            new_error = f"文件不存在：{new_path}"
+        else:
+            try:
+                loaded = json.loads(new_file.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                new_error = f"无法解析：{new_path}（{exc}）"
+            else:
+                if isinstance(loaded, dict):
+                    new_board = loaded
+                else:
+                    new_error = f"顶层不是 JSON 对象：{new_path}"
 
     stages = []
 
     # 1. 型号
     old_device = None
-    if old_path and old_path.is_file():
-        old_device = json.loads(old_path.read_text(encoding="utf-8"))
-        m = check_model(constraints, old_device)
+    old_error = None
+    if old_path is not None:
+        old_file = Path(old_path)
+        if not old_file.is_file():
+            old_error = f"文件不存在：{old_path}"
+        else:
+            try:
+                loaded = json.loads(old_file.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                old_error = f"无法解析：{old_path}（{exc}）"
+            else:
+                if isinstance(loaded, dict):
+                    old_device = loaded
+                else:
+                    old_error = f"顶层不是 JSON 对象：{old_path}"
+
+    model_board = new_board if new_board is not None else old_device
+    if model_board is not None:
+        m = check_model(constraints, old_device, new_board)
         stages.append({"stage": "型号一致性", **m})
     else:
+        reason = f"未提供或不存在：{old_path or '（未提供）'}"
+        if old_error:
+            reason += f"（{old_error}）"
         stages.append({"stage": "型号一致性", "verdict": PENDING,
                        "summary": "没有旧硬件描述文件",
-                       "detail": [], "reasons": [f"未提供或不存在：{old_path or '（未提供）'}"]})
+                       "detail": [], "reasons": [reason]})
 
     # 前置阻断：型号错配说明数据源还停在旧芯片，后面的计算全是无效分析，直接跳过。
     if stages[-1]["verdict"] == FAIL:
@@ -645,14 +713,20 @@ def run(constraints_path: Path, old_path: Path | None,
     stages.append({"stage": "旧板事实来源", **check_old_source(constraints, old_device)})
 
     # 3. 板载晶振：板级事实里的晶振 vs 约束里的 HSE
-    stages.append({"stage": "板载晶振", **check_crystal(constraints, old_device)})
+    stages.append({"stage": "板载晶振",
+                   **check_crystal(constraints, old_device, new_board)})
 
     # 4. 旧板 → 新板变化（只有给了新板事实才执行）
     board_change: list[dict] = []
-    if new_board is not None:
-        change = check_board_change(constraints, old_device, new_board)
-        board_change = change.pop("changes", [])
-        stages.append({"stage": "旧板→新板变化", **change})
+    if new_path is not None:
+        if new_board is None:
+            stages.append({"stage": "旧板→新板变化", "verdict": PENDING,
+                           "summary": "新板网表无法读取", "detail": [],
+                           "reasons": [new_error or f"新板网表无法读取：{new_path}"]})
+        else:
+            change = check_board_change(constraints, old_device, new_board)
+            board_change = change.pop("changes", [])
+            stages.append({"stage": "旧板→新板变化", **change})
 
     # 5. 引脚占用与复用：以最新已知的板级事实为准（给了新板就用新板）
     board_facts = (new_board.get("board_pins") or None) if new_board else None
@@ -699,6 +773,9 @@ def run(constraints_path: Path, old_path: Path | None,
     if new_path is None:
         migration = {"requested": False, "verdict": PENDING,
                      "reason": "未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论"}
+    elif new_board is None:
+        migration = {"requested": True, "verdict": PENDING,
+                     "reason": f"新板网表无法读取：{new_error or new_path}"}
     else:
         stage = next((s for s in stages if s["stage"] == "旧板→新板变化"), None)
         if stage is None:

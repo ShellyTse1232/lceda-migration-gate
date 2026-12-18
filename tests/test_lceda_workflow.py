@@ -47,6 +47,24 @@ def test_template_from_real_facts():
     assert tpl["pins_mapping"] == []
 
 
+def test_template_with_new_board_targets_new_facts():
+    old = {"mcu": {"part_number": "STM32F103C8T6"},
+           "crystals": [{"designator": "X1", "value": "8MHz"}],
+           "_provenance": {"kind": "project", "enet_sha256": "a" * 64},
+           "board_pins": [{"name": "PA1", "net": "OLD_NET"}]}
+    new = {"mcu": {"part_number": "STM32F407VGT6"},
+           "crystals": [{"designator": "X1", "value": "25MHz"}],
+           "_provenance": {"kind": "project", "enet_sha256": "b" * 64},
+           "board_pins": [{"name": "PA2", "net": "NEW_NET"}]}
+    tpl = wf.build_constraints_template(old, "demo", new)
+    assert tpl["target_mcu_model"]["part_number"] == "STM32F407VGT6"
+    assert tpl["clock_requirements"]["hse_hz"] == 25_000_000
+    assert tpl["board_pins"] == new["board_pins"]
+    assert tpl["old_source"]["enet_sha256"] == "a" * 64
+    assert tpl["new_source"]["kind"] == "project"
+    assert tpl["new_source"]["enet_sha256"] == "b" * 64
+
+
 def test_parse_cli_env():
     assert wf.parse_cli_env('{"ok": true, "value": {"sessionId": "s1"}}') == {"sessionId": "s1"}
     try:

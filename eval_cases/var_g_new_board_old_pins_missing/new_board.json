@@ -5,6 +5,23 @@
     "generated_by": "tools/eval_cases.py",
     "note": "由 G 约束的 board_pins 合成；旧板事实（G old_device）没有 board_pins，无法做网表 diff，用于验证「旧板缺少完整引脚表 → 变化 PENDING」。"
   },
+  "mcu": {
+    "part_number": "STM32F407VET6TR",
+    "designator": "U5",
+    "vendor": "ST(意法半导体)",
+    "package": null,
+    "package_note": "网表只存封装的 uuid，不含封装名；需另查器件库才能填",
+    "lcsc": "C5269943",
+    "pin_count": 100,
+    "source": null,
+    "device_ref": null
+  },
+  "crystals": [
+    {
+      "designator": "X1",
+      "value": "25MHz ±10ppm 12pF"
+    }
+  ],
   "board_pins": [
     {
       "name": "PB8",

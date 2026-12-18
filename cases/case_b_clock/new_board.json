@@ -1,0 +1,44 @@
+{
+  "_comment": "合成的改版后目标板事实：主控 F407VGT6、8MHz 晶振；只保留 4 个判定脚，网络与旧板一致（用于隔离换主控链路，不是完整网表）。",
+  "mcu": {
+    "part_number": "STM32F407VGT6",
+    "vendor": "STMicroelectronics",
+    "package": "LQFP100",
+    "lcsc": "C12345",
+    "source": "https://easyeda.com/api/products/C12345/components",
+    "device_ref": "devices/stm32f407vgt6.json"
+  },
+  "crystals": [
+    {
+      "designator": "Y1",
+      "value": "8MHz",
+      "source": "沿用旧板 8MHz 晶振（合成目标板事实）"
+    }
+  ],
+  "board_pins": [
+    {
+      "name": "PA11",
+      "net": "USB_D-",
+      "source": "cases/case_b_clock/new_board.json（合成目标板）"
+    },
+    {
+      "name": "PA12",
+      "net": "USB_D+",
+      "source": "cases/case_b_clock/new_board.json（合成目标板）"
+    },
+    {
+      "name": "PB8",
+      "net": "PB8",
+      "source": "cases/case_b_clock/new_board.json（合成目标板）"
+    },
+    {
+      "name": "PB9",
+      "net": "PB9",
+      "source": "cases/case_b_clock/new_board.json（合成目标板）"
+    }
+  ],
+  "_provenance": {
+    "kind": "synthetic",
+    "note": "合成的目标板事实（不是 EDA 导出）；只覆盖 4 个判定脚，用于验证换主控时读新板。"
+  }
+}

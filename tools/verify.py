@@ -6,9 +6,9 @@ README 里的说法需要能被验证，跑这个：
     python tools/verify.py
 
 它依次做三件事：
-  1. 单元测试（确定性工具、双厂商路由、案例框架）
+  1. 单元测试（确定性工具、模型厂商路由、案例框架）
   2. 案例验收（逐案核对预期判决，生成 cases/ACCEPTANCE.md）
-  3. 双厂商连通性（缺密钥就跳过并说明，不算失败）
+  3. 模型厂商连通性（缺密钥就跳过并说明，不算失败）
 
 退出码：0 = 全部通过；1 = 有失败项。
 """
@@ -38,8 +38,8 @@ def run(args: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="验证整个仓库：测试 → 案例 → 双厂商连通性")
-    ap.add_argument("--skip-models", action="store_true", help="跳过双厂商连通性检查")
+    ap = argparse.ArgumentParser(description="验证整个仓库：测试 → 案例 → 模型厂商连通性")
+    ap.add_argument("--skip-models", action="store_true", help="跳过模型厂商连通性检查")
     args = ap.parse_args(argv)
 
     py = sys.executable
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(f"验收表：{acceptance}")
 
-    section("3/3 双厂商连通性")
+    section("3/3 模型厂商连通性")
     if args.skip_models:
         print("已跳过（--skip-models）")
     elif run([py, str(REPO / "tools" / "model_router.py"), "--check"]) != 0:

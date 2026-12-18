@@ -231,6 +231,10 @@ def _add_g_new_board(b):
             "note": "由 G 约束的 board_pins 合成；旧板事实（G old_device）没有 board_pins，"
                     "无法做网表 diff，用于验证「旧板缺少完整引脚表 → 变化 PENDING」。",
         },
+        # 新板语义下主控与晶振也以新板为准；这个变体只改「旧板缺引脚表」，
+        # 所以把 G 的主控/晶振原样带过来，避免额外引入「新板缺主控/晶振」的 PENDING。
+        "mcu": copy.deepcopy(b["old"].get("mcu") or {}),
+        "crystals": copy.deepcopy(b["old"].get("crystals") or []),
         "board_pins": pins,
     }
     b["local_new"] = True

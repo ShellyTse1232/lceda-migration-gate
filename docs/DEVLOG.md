@@ -4,6 +4,42 @@
 
 ---
 
+## 2026-12-18 · 回应审查：新板语义与自证口径修正
+
+### 做了什么
+
+- **修四个假 PASS 洞**（`tools/gate.py`）：
+  1. `--new` 指向不存在/非 JSON/非 UTF-8 文件 → 新增「旧板→新板变化」PENDING 环节，总判决随之 PENDING；不再静默退回「没给新板」。
+  2. 型号判据在给了 `--new` 时比**新板**主控（旧板只作迁移前事实）；订货码 `TR` 后缀与 `fw_pins.normalize_mcu` 同口径归一。新板缺主控 → PENDING，不退回旧板。
+  3. 板载晶振在给了 `--new` 时取**新板**晶振；新板缺晶振记录 → PENDING。换晶振/换主控不再只看旧板。
+  4. `new_source` 在 `--new` 时必填：缺整段 → PENDING，缺 `kind` → PENDING，类型/摘要不符 → FAIL；来源校验不再被 `if decl` 跳过。
+- **固件适配性 PASS 摘要**不再在固件未声明 CAN 时写「CAN 配置均与约束一致」，改为「CAN 未比对」。
+- **体积证据开关按 README 口径拆开**：`fw_size.py` 只用 `memory.capacity_verified`，不再用 `source.verified` 兜底——时钟手册常数核实了不代表容量可签 PASS；补一条反向测试。
+- **`migrate.py` 接回新板**：新增 `--new`，把新板计入 `gate.run` 与给模型的输入；`run_gate` 描述从「三道校验」改成八道；补两个测试（`--new` 传参 + `--no-llm` CLI）。
+- **`lceda_workflow` 模板**：给了新板时 `target_mcu_model` / `clock_requirements.hse_hz` / `board_pins` / `new_source` 取新板事实；`--constraints` 的器件匹配优先用 target 主控。
+- **案例 B 改成真正的换主控夹具**：旧板取 Blue Pill 原理图导入件（F103C8T6 / 8MHz / 4 个判定脚），新板是合成的 F407VGT6 目标板事实，用 `--new` 跑；八道判据全 PASS。B 相关的 9 个评测变体也随之带新板，分发仍保持 10/20/10。
+- **变异自证加基线隔离**：每条变异先跑原案例；目标环节基线已同判的计入「未隔离」、不算击杀，并把 4 条原本挂在 FAIL 基线案例 H 的变异移到 PASS 基线案例 G；新增 `new-source-missing`、`new-unreadable`、`new-board-crystal-8m`、`new-board-mcu-wrong` 四条。结果 24/24 击杀、0 未隔离。
+- **`eval_report.py`**：§1.4 从「配额中断厂商」扩为「有未作答厂商」，模型侧未作答也给出已作答子集；无配额但有未作答时主表说明同步改写。`EVAL.md` 重生成。
+- **测试/文档**：新增 15 个回归测试（293 项）；README/SKILL 收窄口径（B 改为 F103→F407 合成夹具并给 `--new`、J 是 2 未声明 + 2 个 board_net 过期、修复只改声明/配置不重编 ELF、评测题面带答案线索、原始追加日志 1,451 行/2,004 attempts 与最终 ledger 的差异）；SKILL 修正 `epru2eprj3` 链路与 half-offline 表述；`verify.py` / `agent_fanout.py` 的「双厂商 / 六道判据」旧文案同步；`agent_fanout` 的 `run_gate` 也支持 `new` 参数。
+
+### 拿什么证明
+
+- `python -m pytest tests -q`：**293 passed**；`python tools/verify.py --skip-models`：293 passed + 30/30 案例。
+- `python tools/mutate.py`：**24/24 击杀**（基线全部 PASS，0 未隔离 / 0 漏判 / 0 语义偏差 / 0 变异失败）。
+- `python tools/eval_cases.py --check`：40/40；`var_g_new_board_old_pins_missing` 的合成新板补带 G 的主控/晶振，避免额外引入两个 PENDING。
+- `python tools/eval_report.py --run runs/20261214T154152Z-eval --rules2-run runs/20261217T084845Z-eval-rules2 --copy-to-run`：EVAL 重生成，新增 §1.4 已作答子集（MiniMax 两字段 100/113、逐环节 80/82；Kimi 逐环节 106/118）。
+- 复验 `python tools/recheck.py --all`、修复 `python tools/repair.py --all` 仍为 5 对 / 6 份全绿。
+
+### 还差什么 / 边界
+
+- **评测题面泄漏未修**：`predict_ledger.visible_input` 仍原样带 `title/description` 与 constraints 的 `note`/`provenance`；本轮只在 README §10 第 22 条与 EVAL 口径里声明，未做无泄漏复核。
+- **题面与旧 run 有 11 案差异**：案例 B 改成真正的 F103→F407 夹具（B 与 9 个 `var_b_*` 变体），另为保住 `var_g_new_board_old_pins_missing`「只验旧板缺引脚表」的意图给它的合成新板补了主控/晶振；这 11 案的当前题面与 2026-12-14/17 run 记录时不再逐字相同，其余 29 案未动。未重跑模型，EVAL 结论仍是旧题面的结果。
+- **复验仍是文件级指纹**：`recheck.py` 只按角色比 SHA，未做字段级 diff；修复计划仍未标明「该改固件还是改约束」的判据。
+- **旧板事实缺口仍在**：9 个纯导出案例的 `old_device.board_pins` 为空；23/30 个 constraints 的 provenance 仍指向旧 Easyduino/KiCad 数据；`old_source` 仍只比声明摘要与 `_provenance` 摘要。
+- **范围未扩**：N4 中断/DMA/外设实例映射、第二块真实板、ELF 与 `.ioc`/源码的构建绑定、跨主控的完整端到端真实案例仍未做。
+
+---
+
 ## 2026-12-17 · Kimi 补跑完成：四家完整 1,280 条评测 + rules-v2 小样本复核
 
 ### 做了什么

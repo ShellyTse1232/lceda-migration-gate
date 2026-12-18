@@ -44,9 +44,11 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
     [--constraints <case>/constraints.json --elf <fw.elf>] --out runs/work/x
 ```
 
-内部就是 `epru2eprj3.py → 客户端 open → netlist_check.py export → enet_facts.py → gate.py`；
+内部就是 `客户端 open → netlist_check.py export → enet_facts.py → gate.py`（`.epru` 要先经
+`tools/epru2eprj3.py` 变成 `.eprj3`）；
 只导出事实时去掉 `--constraints`，会多给一份 `constraints.template.json`（`board_pins` 与
-`old_source` 已填）。已导出过 `.enet` 时可用 `--from-enet/--new-enet` 离线跑。
+`old_source` 已填；给了新板时 `target_mcu_model` / `clock_requirements.hse_hz` / `board_pins` /
+`new_source` 取新板事实）。已导出过 `.enet` 时可用 `--from-enet/--new-enet` 离线跑。
 注意：工程路径由工具解析成绝对路径（相对路径客户端会按自己的 cwd 解析、拿不到页面）；
 导出要等工程异步加载（约 17–20 s），工具带重试。
 
@@ -60,13 +62,13 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
 - 30 个案例里：22 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q/Y 纯导出；J/K 含 rev2 实导；I/AA 新板派生；N/R/T/U/V/W/Z/AC/AD 加合成改动）+ 1 个无旧板（O）+ 7 个纯合成夹具（B/C/D/P/S/X/AB，`_provenance.kind=synthetic`，只用来隔离判据逻辑）。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
-- 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
+- 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；给了 `--new` 时以**新板**晶振为准，新板没有记录 → PENDING，不退回旧板；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复只改临时副本，不改仓库里的案例与真实工程；体积超限、引脚冲突这类进 `human_eco`，不要硬凑「修好了」。
-- 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
-- 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；四家完整（Kimi 2026-12-17 补跑后，1,280 条里失败只剩 MiniMax 37 + Kimi 2 条模型侧空响应）；模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。另有 `--rules-profile rules-v2` 小样本复核（独立 run，不并入主 1,280，见 `EVAL.md` §8）。
-- 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）。
-- 立创 EDA 读取端**不识别 `up`**（online 模式实测），重建 `.eprj3` 必须用 `--flip-mode off`；
-  offline / half-offline 未验证，换模式前要重跑实验。
+- 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；给了 `--new` 就必须写 `new_source`（缺 → PENDING），`--new` 读不出来 / 不是合法 JSON → 总判决 PENDING；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
+- 型号与板载晶振在给了 `--new` 时都读新板；型号错配仍会前置阻断。`new_source` 缺失/类型不符/摘要不符分别是 PENDING / FAIL / FAIL。
+- 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；四家完整（Kimi 2026-12-17 补跑后，1,280 条里失败只剩 MiniMax 37 + Kimi 2 条模型侧空响应）；模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。另有 `--rules-profile rules-v2` 小样本复核（独立 run，不并入主 1,280，见 `EVAL.md` §8）。**题面带答案线索，不是盲题**：`visible_input` 原样带 title/description 与 constraints 的 note/provenance；主表把未作答计入分母，已作答子集见 `EVAL.md` §1.4。
+- 中断 / DMA / 外设实例映射**不在判据内**（缺带页码的数据源，见 PLAN §十五 N4-1）；跨主控时型号/晶振读新板，但引脚复用/外设实例映射仍只按 `pins_mapping` 与 ST 引脚能力表核对。
+- 立创 EDA 读取端**不识别 `up`**（实测：打开本地工程会把客户端切到 half-offline），重建 `.eprj3` 必须用 `--flip-mode off`；online 不能作为 `mode switch` 目标，回到 online 需要重新登录。
 - KiCad 导入链路保留作样例，不是主路径。
 
 ## 动手前先读

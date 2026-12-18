@@ -150,6 +150,16 @@ def test_library_capacity_is_enough_for_size_verdict(elf):
     assert rep["verdict"] == fw.PASS
 
 
+def test_clock_verified_does_not_cover_unverified_capacity(elf):
+    # 反向也要成立：手册常数核实了，但容量没核实 → 体积仍只能 PENDING。
+    dev = copy.deepcopy(DEVICE)
+    dev["source"]["verified"] = True
+    dev["memory"]["capacity_verified"] = False
+    rep = fw.evaluate(elf, dev, {})
+    assert rep["verdict"] == fw.PENDING
+    assert any("capacity_verified" in r for r in rep["reasons"]), rep["reasons"]
+
+
 def test_over_budget_fails_when_verified(elf):
     constraints = {"memory_budget": {"flash_bytes": {"capacity": 100}}}
     rep = fw.evaluate(elf, verified_device(), constraints)

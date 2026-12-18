@@ -37,6 +37,7 @@ def test_run_gate_tool_returns_verdict():
     out = fan.execute_tool("run_gate", {
         "constraints": "cases/case_b_clock/constraints.json",
         "old": "cases/case_b_clock/old_device.json",
+        "new": "cases/case_b_clock/new_board.json",
         "elf": "cases/case_b_clock/fw.elf",
         "device": "devices/stm32f407vgt6.json",
     })

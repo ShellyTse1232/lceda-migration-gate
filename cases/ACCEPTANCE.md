@@ -11,7 +11,7 @@
 | 案例 AB：Flash 超 1 字节 | 合成夹具 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=FAIL | 一致 |
 | 案例 AC：只补了 2/4 声明 | 立创EDA导出（含合成改动） | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；旧板→新板变化=FAIL；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 AD：mcu.hse_hz 退路 | 立创EDA导出（含合成改动） | PASS | PASS | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
-| 案例 B：换主控后的时钟、CAN 位时序与体积全链路 | 合成夹具 | PASS | PASS | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
+| 案例 B：换主控 F103→F407 后的时钟、CAN 位时序与体积全链路 | 合成夹具 | PASS | PASS | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；旧板→新板变化=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 C：固件体积超限拦截 | 合成夹具 | FAIL | FAIL | 型号一致性=PENDING；旧板事实来源=PASS；板载晶振=PENDING；引脚占用与复用=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PENDING；固件体积=FAIL | 一致 |
 | 案例 D：固件放得下（体积判据的通过路径） | 合成夹具 | PENDING | PENDING | 型号一致性=PENDING；旧板事实来源=PASS；板载晶振=PENDING；引脚占用与复用=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PENDING；固件体积=PASS | 一致 |
 | 案例 E：真实工程作为旧硬件（立创 EDA 网表） | 立创EDA导出 | PENDING | PENDING | 型号一致性=PENDING；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PENDING；固件适配性=PENDING；时钟与 CAN 位时序=PASS；固件体积=PENDING | 一致 |

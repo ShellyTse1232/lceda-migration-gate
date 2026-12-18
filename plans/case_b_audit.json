@@ -12,7 +12,7 @@
     },
     {
       "role": "runner",
-      "task": "对案例 B 依次调用工具：run_gate(constraints=cases/case_b_clock/constraints.json, old=cases/case_b_clock/old_device.json, elf=cases/case_b_clock/fw.elf, device=devices/stm32f407vgt6.json)、run_clock_tree(同上 constraints/device)、run_fw_size(elf 与 device 同上, constraints 同上)。先把三个工具都调用完，再写简短结论：总判决、时钟关键数字、体积占用。数字只能来自工具输出，不要自己计算。",
+      "task": "对案例 B 依次调用工具：run_gate(constraints=cases/case_b_clock/constraints.json, old=cases/case_b_clock/old_device.json, new=cases/case_b_clock/new_board.json, elf=cases/case_b_clock/fw.elf, device=devices/stm32f407vgt6.json)、run_clock_tree(同上 constraints/device)、run_fw_size(elf 与 device 同上, constraints 同上)。先把三个工具都调用完，再写简短结论：总判决、时钟关键数字、体积占用。数字只能来自工具输出，不要自己计算。",
       "tools": [
         "run_gate",
         "run_clock_tree",

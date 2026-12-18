@@ -147,26 +147,38 @@ def infer_device(part_number: str | None) -> Path | None:
     return best[1] if best else None
 
 
-def build_constraints_template(old: dict, project_name: str) -> dict:
-    """把导出的旧板事实变成一份可填的约束模板：board_pins / old_source 已填，其余留空。"""
-    mcu = old.get("mcu") or {}
-    crystals = old.get("crystals") or []
+def build_constraints_template(old: dict, project_name: str,
+                               new: dict | None = None) -> dict:
+    """把导出的板级事实变成一份可填的约束模板。
+
+    board_pins / old_source 从旧板填；给了新板（has --new）时，
+    目标主控、目标晶振、引脚表与 new_source 都取新板——迁移的目标是新板，
+    不能拿旧板的型号/晶振当默认值。
+    """
+    board = new if new is not None else old
+    mcu = board.get("mcu") or {}
+    crystals = board.get("crystals") or []
     mhz = [gate_mod._hz_of(c.get("value")) for c in crystals]
     mhz = [x for x in mhz if x and x >= 1_000_000]
     hse = mhz[0] if len(mhz) == 1 else None
     prov = old.get("_provenance") or {}
-    return {
+    note = ("由 .eprj3 导出的板级事实生成：board_pins 与 old_source 已填；"
+            "target_mcu_model / pins_mapping / clock_requirements / firmware 要自己填。")
+    if new is not None:
+        note += ("已给新板：target_mcu_model / clock_requirements.hse_hz / board_pins / "
+                 "new_source 取新板事实；pins_mapping 仍要按改动自己填。")
+    tpl = {
         "schema_version": "1.0.0",
         "case_id": project_name,
         "generated_by": "tools/lceda_workflow.py",
-        "note": "由 .eprj3 导出的板级事实生成：board_pins 与 old_source 已填；"
-                "target_mcu_model / pins_mapping / clock_requirements / firmware 要自己填。",
+        "note": note,
         "target_mcu_model": {
             "part_number": mcu.get("part_number"),
             "vendor": mcu.get("vendor"),
             "package": mcu.get("package"),
             "verified": False,
-            "note": "默认取旧板主控；目标型号改动后按手册核实再改 verified=true",
+            "note": ("默认取新板主控" if new is not None else "默认取旧板主控")
+                    + "；目标型号改动后按手册核实再改 verified=true",
         },
         "pins_mapping": [],
         "clock_requirements": {
@@ -195,13 +207,22 @@ def build_constraints_template(old: dict, project_name: str) -> dict:
             "enet_sha256": prov.get("enet_sha256"),
             "note": "由导出网表的 sha256 写入；重导/换工程后要同步。",
         },
-        "board_pins": old.get("board_pins") or [],
+        "board_pins": board.get("board_pins") or [],
         "firmware": {
             "pins": None,
             "mcu": mcu.get("part_number"),
             "note": ".ioc 或 C 源；填上后固件才参与核对。",
         },
     }
+    if new is not None:
+        new_prov = new.get("_provenance") or {}
+        tpl["new_source"] = {
+            "kind": new_prov.get("kind") or "project",
+            "project": f"{project_name}（改版后）",
+            "enet_sha256": new_prov.get("enet_sha256"),
+            "note": "由导出网表的 sha256 写入；重导/换工程后要同步。",
+        }
+    return tpl
 
 
 # ---------------------------------------------------------------- 主流程
@@ -243,6 +264,7 @@ def run_workflow(args: argparse.Namespace) -> dict:
                       "pins": len(old.get("board_pins") or [])}
 
     new_facts: Path | None = None
+    new_data: dict | None = None
     if args.new_project or args.new_enet:
         new_enet = out / "new.enet"
         if new_project:
@@ -261,17 +283,26 @@ def run_workflow(args: argparse.Namespace) -> dict:
         new_facts = out / "new_board.json"
         facts_from_enet(new_enet, new_facts, provenance="project")
         nb = json.loads(new_facts.read_text(encoding="utf-8"))
+        new_data = nb
         summary["new"] = {"enet": str(new_enet), "sha256": sha256(new_enet), "facts": str(new_facts),
                           "pins": len(nb.get("board_pins") or [])}
 
     if not args.no_template:
         tpl = out / "constraints.template.json"
-        tpl.write_text(json.dumps(build_constraints_template(old, Path(args.project or old_enet).stem),
+        tpl.write_text(json.dumps(build_constraints_template(
+                                      old, Path(args.project or old_enet).stem, new_data),
                                   ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         summary["template"] = str(tpl)
 
     if args.constraints:
-        device = Path(args.device) if args.device else infer_device((old.get("mcu") or {}).get("part_number"))
+        target_pn = None
+        try:
+            target_pn = ((json.loads(Path(args.constraints).read_text(encoding="utf-8"))
+                          .get("target_mcu_model") or {}).get("part_number"))
+        except (OSError, json.JSONDecodeError):
+            pass
+        device = Path(args.device) if args.device else (
+            infer_device(target_pn) or infer_device((old.get("mcu") or {}).get("part_number")))
         if device is None:
             raise WorkflowError("没给 --device，且按主控订货码在 devices/ 里找不到对应器件文件")
         report = gate_mod.run(Path(args.constraints), old_facts,
@@ -291,9 +322,11 @@ def run_workflow(args: argparse.Namespace) -> dict:
         print(f"[ok] 新板事实：{new_facts}")
     if not args.no_template:
         print(f"[ok] 约束模板：{out / 'constraints.template.json'}")
-    print(f"下一步：填模板里的 target / pins_mapping / clock / firmware，再跑 "
+    target_mcu = ((new_data or old).get("mcu") or {}).get("part_number")
+    print("下一步：填模板里的 target / pins_mapping / clock / firmware，再跑 "
           f"python tools/gate.py --constraints <你填的.json> --old {old_facts} "
-          f"--elf <固件> --device {infer_device((old.get('mcu') or {}).get('part_number')) or 'devices/<器件>.json'}")
+          + (f"--new {new_facts} " if new_facts else "")
+          + f"--elf <固件> --device {infer_device(target_mcu) or 'devices/<器件>.json'}")
     return summary
 
 

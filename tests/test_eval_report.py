@@ -1107,10 +1107,10 @@ def test_quota_errors_separated_from_model_unanswered():
     # 差异高亮只在完整厂商间比较，Kimi 不参与
     assert "差异仅在无配额中断的完整厂商间比较（† 行不参与）" in text
     # 已作答子集（仅参考）
-    assert "### 1.4 配额中断厂商的已作答子集" in text
+    assert "### 1.4 有未作答厂商的已作答子集" in text
     assert f"| Kimi† | 两字段 | 12 | {er.fmt_rate_ci(9, 12)} | 决定环节 11/12（91.7%） | 0 | 0 | 0 空响应 / 9 配额 |" in text
     assert f"| Kimi† | 逐环节 | 12 | {er.fmt_rate_ci(9, 12)} | 环节行 92/96（95.8%） | 0 | 0 | 0 空响应 / 9 配额 |" in text
-    assert "仅参考；样本不同，不可与完整三家直接比较" in text
+    assert "仅参考；样本不同，不可与完整厂家直接比较" in text
     # 元信息与失败拆分
     assert "失败（error 非空）38 条（配额/服务不可用 30、模型侧 error 8）；未作答/超时（模型侧）8 条（其中 error 非空 8、error 为空但 UNKNOWN/缺字段 0）、配额/服务不可用 30 条" in text
     # 错误分类表：配额单列；Kimi 的 429 不计入规则跟随/未作答
@@ -1280,7 +1280,9 @@ def test_no_quota_report_has_no_quota_markers_or_three_vendor_supplement():
     assert "不适用（配额）" not in text
     assert "去配额中断厂商的三家补充" not in text
     assert "三家完整数据" not in text
-    assert "### 1.4" not in text
+    # 无配额中断，但模型侧仍有未作答 → §1.4 仍要给出已作答子集参考。
+    assert "配额中断厂商的已作答子集" not in text
+    assert "### 1.4 有未作答厂商的已作答子集" in text
     assert "4 家 × 3 次 = 12 次/案" in text
     assert "| Kimi（Kimi K3.1 Pro） | 21 |" in text
     # 消融 4 家均完整，Kimi 不再 N/A
@@ -1572,9 +1574,9 @@ def build_rules2_ctxs(v2_vendors=None):
 def test_rules2_section_four_vendors_and_main_table_unchanged():
     """四家 rules-v2 小样本：§8 自动生成；主报告前缀与不给 --rules2-run 时逐字相同。"""
     main_ctx, r2_ctx = build_rules2_ctxs()
-    base = er.build_report(main_ctx)
+    base = er.build_report(main_ctx, now="2026-12-17T00:00:00+00:00")
     assert "## 8. 规则缺口复核" not in base
-    text = er.build_report(main_ctx, rules2=r2_ctx)
+    text = er.build_report(main_ctx, now="2026-12-17T00:00:00+00:00", rules2=r2_ctx)
     assert text.split("## 8.")[0].rstrip() == base.rstrip()
     assert "## 8. 规则缺口复核：rules-v2 小样本（独立 run，不并入主 1,280）" in text
     assert "8 案 × 4 家 × 3 次 × 两字段（fields/none）= 96 条" in text

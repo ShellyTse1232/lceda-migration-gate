@@ -1,22 +1,46 @@
 {
-  "_comment": "改版后的硬件描述：主控换成 STM32F407VGT6（LQFP100），晶振沿用原板的 8MHz。这不是从 EDA 图里读出来的事实，而是本案例声明的迁移意图；真实板级事实见 design.json（Blue Pill 原理图）。",
+  "_comment": "旧板事实：取自 Blue Pill 原理图导入件 design.json（STM32F103C8T6，8MHz 晶振，4 个判定引脚的网络）。这不是立创 EDA 导出，只作为合成夹具。",
   "mcu": {
-    "part_number": "STM32F407VGT6",
+    "part_number": "STM32F103C8T6",
     "vendor": "STMicroelectronics",
-    "package": "LQFP100",
-    "lcsc": "C12345",
-    "source": "https://easyeda.com/api/products/C12345/components",
-    "device_ref": "devices/stm32f407vgt6.json"
+    "package": "48-pin LQFP",
+    "lcsc": "C8734",
+    "source": "https://easyeda.com/api/products/C8734/components",
+    "device_ref": "devices/stm32f103c8t6.json",
+    "design_ref": "U2",
+    "board": "hardware/easyduino/STM32F103_Bluepill.kicad_sch"
   },
   "crystals": [
     {
-      "designator": "X1",
+      "designator": "Y1",
       "value": "8MHz",
-      "source": "cases/case_b_clock/design.json（Blue Pill 原理图的 X1；HSE 沿用原板晶振）"
+      "source": "cases/case_b_clock/design.json（Blue Pill 原理图的 Y1）"
+    }
+  ],
+  "board_pins": [
+    {
+      "name": "PA11",
+      "net": "USB_D-",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PA12",
+      "net": "USB_D+",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB8",
+      "net": "PB8",
+      "source": "cases/case_b_clock/design.json"
+    },
+    {
+      "name": "PB9",
+      "net": "PB9",
+      "source": "cases/case_b_clock/design.json"
     }
   ],
   "_provenance": {
     "kind": "synthetic",
-    "note": "手写的旧硬件描述（案例夹具），不是 EDA 导出的板级事实。"
+    "note": "从 Blue Pill 原理图导入件 design.json 抽取的旧板事实；不是立创 EDA 导出，显式标注为合成夹具。"
   }
 }
