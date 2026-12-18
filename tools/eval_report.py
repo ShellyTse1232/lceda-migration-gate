@@ -49,6 +49,21 @@ VENDOR_ORDER = ("deepseek", "glm", "kimi", "minimax")
 VENDOR_LABELS = {"deepseek": "DeepSeek", "glm": "GLM", "kimi": "Kimi", "minimax": "MiniMax"}
 #: PLAN §19.4：DeepSeek / GLM / MiniMax 用 0；Kimi 只支持 temperature=1（已知限制）。
 VENDOR_TEMPERATURE = {"deepseek": 0, "glm": 0, "kimi": 1, "minimax": 0}
+#: 展示用模型名（厂商官方名称）；ledger 里保留 API 返回的模型 ID，报告对外用模型名。
+MODEL_DISPLAY = {
+    "deepseek-flash": "DeepSeek-V4.1-Flash",
+    "glm-4-plus": "GLM-4-Plus",
+    "kimi-k3.1-pro": "Kimi K3.1 Pro",
+    "MiniMax-M4": "MiniMax M4",
+}
+
+
+def model_display(model) -> str:
+    """API 模型 ID → 厂商官方模型名；未收录的保持原样，不猜。"""
+    if not model:
+        return str(model or "")
+    parts = [p.strip() for p in str(model).split("/") if p.strip()]
+    return "/".join(MODEL_DISPLAY.get(p, p) for p in parts) or str(model)
 
 MODE_LABELS = {"fields": "两字段", "stages": "逐环节"}
 MODE_FULL = {"fields": "两字段（verdict + deciding_stage）",
@@ -820,7 +835,7 @@ def compute_mode_stats(records, vendors, mode: str, ablation: str = "none", R: i
     for vendor in vendors:
         vs = [r for r in records if r["vendor"] == vendor and r["mode"] == mode and r["ablation"] == ablation]
         n = len(vs)
-        model = "/".join(sorted({str(r["model"]) for r in vs if r["model"]})) or "—"
+        model = "/".join(sorted({model_display(r["model"]) for r in vs if r["model"]})) or "—"
         base = {
             "vendor": vendor, "model": model, "n": n, "empty": n == 0,
             "matched": None, "rate": None, "ci": (None, None),
@@ -1294,7 +1309,7 @@ def _vendor_models(ctx: dict) -> dict[str, list[str]]:
     out: dict[str, set[str]] = {}
     for r in ctx["records"]:
         if r["model"]:
-            out.setdefault(r["vendor"], set()).add(str(r["model"]))
+            out.setdefault(r["vendor"], set()).add(model_display(r["model"]))
     return {k: sorted(v) for k, v in out.items()}
 
 

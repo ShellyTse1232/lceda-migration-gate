@@ -379,7 +379,7 @@ def test_fixture_main_table_has_k_n_ci_and_highlights():
     text = er.build_report(ctx)
     # 主表两模式都在，且带 k/n 与 Wilson CI
     assert "### 1.1 两字段模式" in text and "### 1.2 逐环节模式" in text
-    assert "| DeepSeek（deepseek-flash） | 21 | 14/21 | 14/21（66.7%，45.4–82.8） | 17/21（81.0%） | 3 | 0 | 0 | 0 | 6/7（85.7%） | 1,000 / 1,000 | 100 / 100 |" in text
+    assert "| DeepSeek（DeepSeek-V4.1-Flash） | 21 | 14/21 | 14/21（66.7%，45.4–82.8） | 17/21（81.0%） | 3 | 0 | 0 | 0 | 6/7（85.7%） | 1,000 / 1,000 | 100 / 100 |" in text
     # 逐环节主表：stage 行分母 = n × 8；合成总判决相符率同 fields
     assert "160/168（95.2%）" in text
     assert "120/168（71.4%）" in text
@@ -413,7 +413,7 @@ def test_main_table_does_not_pad_zero_for_failures():
     assert mm["tokens"]["n"] == 16 and mm["tokens"]["mean"] == 120 and mm["tokens"]["peak"] == 120
     assert mm["tokens"]["n"] != mm["n"]  # 4 条失败 + 1 条缺 usage 的已答条目都没被补 0
     text = er.build_report(ctx)
-    assert "| MiniMax（MiniMax-M4） | 21 | 4/21 | **4/21（19.0%，7.7–40.0）** | 9/21（42.9%） | **5** | 2 | **4** | 0 | 4/7（57.1%） | 800 / 800 | 120 / 120 |" in text
+    assert "| MiniMax（MiniMax M4） | 21 | 4/21 | **4/21（19.0%，7.7–40.0）** | 9/21（42.9%） | **5** | 2 | **4** | 0 | 4/7（57.1%） | 800 / 800 | 120 / 120 |" in text
     # 失败/未作答核对：8 条失败（4 案 × 2 模式），其中空响应 2 条（var_g r1 × 2 模式）
     assert len(ctx["errors"]) == 8 and len(ctx["empty_errors"]) == 2
     assert sum(1 for r in ctx["records"] if not r["answered"]) == 8
@@ -856,8 +856,8 @@ def test_legacy_single_run_degrades_with_dashes(tmp_path):
     assert "旧式单次 run 降级" in text
     assert "旧式单次" in text
     # 无 usage / latency → 「—」，不补 0
-    assert "| DeepSeek（deepseek-flash） | 2 | 2/2 | **2/2（100.0%，34.2–100.0）** | 2/2（100.0%） | 0 | 0 | 0 | 0 | —（单次） | — | — |" in text
-    assert "| MiniMax（MiniMax-M4） | 2 | 1/2 | **1/2（50.0%，9.5–90.5）** | 2/2（100.0%） | 0 | 0 | 0 | 0 | —（单次） | — | — |" in text
+    assert "| DeepSeek（DeepSeek-V4.1-Flash） | 2 | 2/2 | **2/2（100.0%，34.2–100.0）** | 2/2（100.0%） | 0 | 0 | 0 | 0 | —（单次） | — | — |" in text
+    assert "| MiniMax（MiniMax M4） | 2 | 1/2 | **1/2（50.0%，9.5–90.5）** | 2/2（100.0%） | 0 | 0 | 0 | 0 | —（单次） | — | — |" in text
     assert "—（单次）" in text
     assert "| — | — |" in text  # 时延 / token 两列都是 —
     # 没有逐环节 / 消融 → 明确写「—」
@@ -1100,8 +1100,8 @@ def test_quota_errors_separated_from_model_unanswered():
     text = er.build_report(ctx)
     rate_9_21 = er.fmt_rate_ci(9, 21)
     # 主表：Kimi 行标 †；配额单列；n 仍 21（12 有效 + 9 配额）
-    assert f"| Kimi†（kimi-k3.1-pro） | 21 | 9/21 | {rate_9_21} | 11/21（52.4%） | 0 | 0 | 0 | 9 | 1/7（14.3%） | 3,000 / 3,000 | 120 / 120 |" in text
-    assert f"| Kimi†（kimi-k3.1-pro） | 21 | 9/21 | {rate_9_21} | 92/168（54.8%） | 0 | 0 | 0 | 9 | 1/7（14.3%） | 3,000 / 3,000 | 120 / 120 |" in text
+    assert f"| Kimi†（Kimi K3.1 Pro） | 21 | 9/21 | {rate_9_21} | 11/21（52.4%） | 0 | 0 | 0 | 9 | 1/7（14.3%） | 3,000 / 3,000 | 120 / 120 |" in text
+    assert f"| Kimi†（Kimi K3.1 Pro） | 21 | 9/21 | {rate_9_21} | 92/168（54.8%） | 0 | 0 | 0 | 9 | 1/7（14.3%） | 3,000 / 3,000 | 120 / 120 |" in text
     assert "† **Kimi**（两字段）：n=21 中配额/服务不可用 9 条（HTTP 429/余额不足，服务侧）、模型侧未作答/超时 0 条、有效作答 12 条" in text
     assert "† **Kimi**（逐环节）：n=21 中配额/服务不可用 9 条（HTTP 429/余额不足，服务侧）、模型侧未作答/超时 0 条、有效作答 12 条" in text
     # 差异高亮只在完整厂商间比较，Kimi 不参与
@@ -1282,7 +1282,7 @@ def test_no_quota_report_has_no_quota_markers_or_three_vendor_supplement():
     assert "三家完整数据" not in text
     assert "### 1.4" not in text
     assert "4 家 × 3 次 = 12 次/案" in text
-    assert "| Kimi（kimi-k3.1-pro） | 21 |" in text
+    assert "| Kimi（Kimi K3.1 Pro） | 21 |" in text
     # 消融 4 家均完整，Kimi 不再 N/A
     assert "| Kimi | 6/9（66.7%，35.4–87.9） | 3/9（33.3%，12.1–64.6） | **-33.3 pp** |" in text
 
