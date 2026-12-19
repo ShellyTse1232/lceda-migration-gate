@@ -969,6 +969,16 @@ def test_dma_check_uses_target_mapping():
                              "controller": "DMA2", "stream": 2, "channel": 4}]}, f103)
     assert any("USART1_RX" in r for r in bad_f103["problems"]), bad_f103
 
+    missing_channel = gate.check_irq_dma({
+        "irqs": [], "dma": [{"request": "USART1_RX", "controller": "DMA2",
+                             "stream": 2, "channel": None}]}, DEVICE)
+    assert missing_channel["problems"] == []
+    assert any("channel" in r for r in missing_channel["pending"]), missing_channel
+    unmapped = gate.check_irq_dma({
+        "irqs": [], "dma": [], "dma_unmapped": ["USART1_RX"]}, DEVICE)
+    assert unmapped["problems"] == []
+    assert any("USART1_RX" in r for r in unmapped["pending"]), unmapped
+
 
 def test_irq_dma_case_ae_fails_for_legacy_f103_declarations():
     rep = run_case("case_ae_irq_dma")

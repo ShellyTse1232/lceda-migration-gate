@@ -4,6 +4,31 @@
 
 ---
 
+## 2026-12-19 · 打磨：`.ioc` 的 DMA 声明也进入目标映射核对
+
+### 做了什么
+
+- `tools/fw_pins.py` 的 `.ioc` 解析器增加 `Dma.<request>.<n>.Instance` 与 `Dma.<request>.<n>.Channel`：
+  F4 的 `DMAx_Streamn` + `DMA_CHANNEL_n`、F1 的 `DMAx_Channeln` 都转成与 C 固件相同的 DMA 记录；
+  `Channel` 在 `Instance` 前后出现都能拼上。`Dma.Request0=...` 只作索引，不单独当作映射证据。
+- 这样 N4 的“固件声明 → 目标器件 DMA 请求映射表”覆盖 `.ioc` 与 C 两种输入，不再有 `.ioc` DMA 行的空白。
+  现有 EPOCH `.ioc` 没有 DMA 声明，所以不影响既有 31 个案例的判决。
+- 新增 2 个 `.ioc` DMA 解析测试（F4 stream+channel、F1 channel），覆盖字段顺序与控制器/流/通道三元组。
+- 三态补齐：`.ioc` 写了 `Dma.RequestN` 却没有 `Instance`、或 F4 stream 没有 `Channel`、或 F1 缺 channel 时，
+  固件适配性转 PENDING（缺证据），不再当成「未声明」或「映射不符」；有明确 F1/F4 风格冲突的仍判 FAIL。
+
+### 拿什么证明
+
+- `python -m pytest tests/test_fw_pins.py tests/test_gate.py -q`：80 passed。
+- `python tools/verify.py --skip-models`：**313 passed + 31/31 案例**，退出 0。
+
+### 还差什么 / 边界
+
+- `.ioc` 的 TIM/ADC 外设实例重映射、重映射后的 AF 编号仍未覆盖。
+- 没有新增端到端 `.ioc` DMA 案例；解析路径目前由单元测试和 `check_irq_dma` 共用逻辑覆盖。
+
+---
+
 ## 2026-12-18 · 第二轮审查：构建绑定、N4、来源/板级证据与题面去泄漏
 
 ### 做了什么

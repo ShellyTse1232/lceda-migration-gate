@@ -72,6 +72,41 @@ def test_extract_c_f1_dma_channel_instance_not_overwritten(tmp_path):
                             "controller": "DMA1", "stream": None, "channel": 5}]
 
 
+def test_parse_ioc_f4_dma_stream_and_channel(tmp_path):
+    p = tmp_path / "1.ioc"
+    p.write_text(
+        "Mcu.CPN=STM32F407VGT6\n"
+        "Dma.Request0=ADC1\n"
+        "Dma.ADC1.0.Channel=DMA_CHANNEL_0\n"
+        "Dma.ADC1.0.Instance=DMA2_Stream0\n"
+        "Dma.USART1_RX.0.Instance=DMA2_Stream2\n"
+        "Dma.USART1_RX.0.Channel=DMA_CHANNEL_4\n", encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["dma"] == [
+        {"handle": "ioc:ADC1:0", "request": "ADC1", "controller": "DMA2",
+         "stream": 0, "channel": 0},
+        {"handle": "ioc:USART1_RX:0", "request": "USART1_RX", "controller": "DMA2",
+         "stream": 2, "channel": 4},
+    ]
+
+
+def test_parse_ioc_f1_dma_channel_instance(tmp_path):
+    p = tmp_path / "1.ioc"
+    p.write_text(
+        "Mcu.CPN=STM32F103C8T6\n"
+        "Dma.Request0=USART1_RX\n"
+        "Dma.USART1_RX.0.Instance=DMA1_Channel5\n", encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["dma"] == [{"handle": "ioc:USART1_RX:0", "request": "USART1_RX",
+                            "controller": "DMA1", "stream": None, "channel": 5}]
+
+    q = tmp_path / "request-only.ioc"
+    q.write_text("Dma.Request0=USART1_RX\nDma.RequestsNb=1\n", encoding="utf-8")
+    info_only = fw_pins.extract(q)
+    assert info_only["dma"] == []
+    assert info_only["dma_unmapped"] == ["USART1_RX"]
+
+
 def test_parse_ioc_clock_and_can(tmp_path):
     p = tmp_path / "1.ioc"
     p.write_text(

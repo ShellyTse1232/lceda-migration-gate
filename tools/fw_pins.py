@@ -84,6 +84,16 @@ _C_DMA_INSTANCE_RE = re.compile(
 _C_DMA_CHANNEL_RE = re.compile(
     r"(\w+)\.Init\.Channel\s*=\s*DMA_CHANNEL_(\d+)\s*;")
 
+#: CubeMX .ioc 的 DMA：Dma.USART2_RX.0.Instance=DMA1_Channel6
+#: F4 还有 Dma.ADC1.0.Channel=DMA_CHANNEL_0
+_IOC_DMA_INSTANCE_RE = re.compile(
+    r"^Dma\.([A-Za-z0-9_]+)\.(\d+)\.Instance\s*=\s*"
+    r"DMA(\d+)_(Stream|Channel)(\d+)\s*$", re.I)
+_IOC_DMA_CHANNEL_RE = re.compile(
+    r"^Dma\.([A-Za-z0-9_]+)\.(\d+)\.Channel\s*=\s*DMA_CHANNEL_(\d+)\s*$", re.I)
+_IOC_DMA_REQUEST_RE = re.compile(
+    r"^Dma\.Request\d+\s*=\s*([A-Za-z0-9_]+)\s*$", re.I)
+
 
 def _unescape(text: str) -> str:
     """CubeMX 的转义：空格写作 `\\ `，冒号写作 `\\:`。"""
@@ -246,6 +256,9 @@ def parse_ioc(text):
     pins = {}
     mcu = None
     irqs = []
+    dma_instances = {}
+    dma_channels = {}
+    dma_requests = set()
     for line in text.splitlines():
         line = line.strip()
         if line.startswith("Mcu.CPN="):
@@ -255,11 +268,43 @@ def parse_ioc(text):
         if nv and nv.group(1).endswith("_IRQn") and nv.group(2).strip().lower().startswith("true"):
             irqs.append(nv.group(1))
             continue
+        dm = _IOC_DMA_INSTANCE_RE.match(line)
+        if dm:
+            request, index, controller, kind, number = dm.groups()
+            key = (request, int(index))
+            dma_instances[key] = {
+                "handle": f"ioc:{request}:{index}",
+                "request": request.upper(),
+                "controller": f"DMA{controller}",
+                "stream": int(number) if kind.lower() == "stream" else None,
+                "channel": int(number) if kind.lower() == "channel" else None,
+            }
+            continue
+        dc = _IOC_DMA_CHANNEL_RE.match(line)
+        if dc:
+            request, index, channel = dc.groups()
+            dma_channels[(request, int(index))] = int(channel)
+            continue
+        dr = _IOC_DMA_REQUEST_RE.match(line)
+        if dr:
+            dma_requests.add(dr.group(1).upper())
+            continue
         m = _IOC_SIGNAL_RE.match(line)
         if m:
             pins[m.group(1)] = m.group(2)
-    return {"format": "ioc", "mcu": mcu, "pins": pins,
-            "irqs": sorted(set(irqs)), "dma": []}
+    for key, item in dma_instances.items():
+        if item.get("stream") is not None and item.get("channel") is None:
+            channel = dma_channels.get(key)
+            if channel is not None:
+                item["channel"] = channel
+    dma = [dma_instances[k] for k in sorted(dma_instances)]
+    mapped = {key[0].upper() for key in dma_instances}
+    unmapped = sorted(dma_requests - mapped)
+    out = {"format": "ioc", "mcu": mcu, "pins": pins,
+           "irqs": sorted(set(irqs)), "dma": dma}
+    if unmapped:
+        out["dma_unmapped"] = unmapped
+    return out
 
 
 def parse_c(text):

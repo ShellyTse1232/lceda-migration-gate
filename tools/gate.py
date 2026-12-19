@@ -455,7 +455,8 @@ def check_irq_dma(info: dict, device: dict) -> dict:
     """
     irqs = info.get("irqs") or []
     dma = info.get("dma") or []
-    if not irqs and not dma:
+    unmapped = info.get("dma_unmapped") or []
+    if not irqs and not dma and not unmapped:
         return {"detail": ["固件未声明中断/DMA，未比对"], "problems": [], "pending": []}
     data = _load_irq_dma(device)
     if data is None:
@@ -486,6 +487,16 @@ def check_irq_dma(info: dict, device: dict) -> dict:
             pending.append(f"DMA 请求 {request} 没有目标器件的映射证据（{doc}），无法判定")
             continue
         target_uses_streams = any(e.get("stream") is not None for e in entries)
+        if target_uses_streams:
+            if item.get("stream") is None and item.get("channel") is None:
+                pending.append(f"DMA 请求 {request} 缺 stream/channel 证据，无法判定")
+                continue
+            if item.get("stream") is not None and item.get("channel") is None:
+                pending.append(f"DMA 请求 {request} 缺 stream 对应的 channel 证据，无法判定")
+                continue
+        elif item.get("channel") is None:
+            pending.append(f"DMA 请求 {request} 缺 channel 证据，无法判定")
+            continue
         if target_uses_streams and item.get("stream") is None:
             ok, why = False, "目标器件需要 stream+channel，固件只给了 channel"
         elif not target_uses_streams and item.get("stream") is not None:
@@ -517,6 +528,8 @@ def check_irq_dma(info: dict, device: dict) -> dict:
                 f"{' channel ' + str(e.get('channel')) if e.get('channel') is not None else ''}"
                 for e in entries)
             problems.append(f"DMA 映射 {request}：{why}（目标允许：{allowed}）")
+    for request in unmapped:
+        pending.append(f".ioc 声明了 DMA 请求 {request}，但没有实例/通道映射，无法判定")
     return {"detail": detail, "problems": problems, "pending": pending}
 
 def _declares_clock(c: dict) -> bool:

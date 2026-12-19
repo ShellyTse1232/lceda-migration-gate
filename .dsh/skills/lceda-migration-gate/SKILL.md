@@ -65,15 +65,15 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
 - 31 个案例里：22 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q/Y 纯导出；J/K 含 rev2 实导；I/AA 新板派生；N/R/T/U/V/W/Z/AC/AD 加合成改动）+ 2 个 KiCad 真实板（C/D，真实 Blue Pill）+ 1 个无旧板（O）+ 6 个纯合成夹具（B/P/S/X/AB/AE）。AE 是 N4 的 F103 中断名/DMA 映射夹具。
-- 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*` / `NVIC.*_IRQn`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段 / `NVIC_EnableIRQ` / `hdma_*.Instance` + `Init.Channel`。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
-- 固件适配性还会核对目标器件的中断向量表与 DMA 请求映射；`.ioc` 的 DMA 行尚未解析，TIM/ADC 实例重映射不在内。有 ELF 时必须有 `constraints.build.manifest`，清单校验 ELF、固件、源码的 SHA-256；缺清单/摘要 → PENDING，摘要不符 → FAIL。
+- 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*` / `NVIC.*_IRQn` / `Dma.<request>.<n>.Instance`+`Channel`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段 / `NVIC_EnableIRQ` / `hdma_*.Instance` + `Init.Channel`。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
+- 固件适配性还会核对目标器件的中断向量表与 DMA 请求映射；`.ioc` 与 C 的 DMA 声明都会进映射表，缺实例/通道 → PENDING，TIM/ADC 实例重映射不在内。有 ELF 时必须有 `constraints.build.manifest`，清单校验 ELF、固件、源码的 SHA-256；缺清单/摘要 → PENDING，摘要不符 → FAIL。
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；给了 `--new` 时以**新板**晶振为准，新板没有记录 → PENDING，不退回旧板；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复在临时副本上改 `.ioc`/约束，并把改固件的 3 份计划切到仓库里已重建并带构建清单的 ELF；不现场调用编译器。体积超限、引脚冲突、错误输入、复合来源错误、刻意边界、F103 遗留中断/DMA 进 `human_eco`，不要硬凑「修好了」。当前 FAIL 覆盖 20/20。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；给了 `--new` 就必须写 `new_source`（缺 → PENDING），`--new` 读不出来 / 不是合法 JSON → 总判决 PENDING；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。
 - 旧板来源支持 `project` / `project_modified` / `kicad` / `synthetic`；N/Z/AD 是真改过旧板的解析件，不再冒充满快照，但未改过的 project 案例的摘要仍和旧板事实一起存在文件里，不是独立签名。
 - 型号与板载晶振在给了 `--new` 时都读新板；型号错配仍会前置阻断。`new_source` 缺失/类型不符/摘要不符分别是 PENDING / FAIL / FAIL。
 - 模型评测固定为 40 案（A–T 20 门禁 + 20 受控变体），每案每家 3 次、两模式、消融 320 次；主表 1,280 条是 rules-v1、带泄漏的旧题面与旧门禁，仍可复现但不再是当前盲题成绩。模型只预测，ground truth 来自门禁，**预测不进判决**；评测不证明门禁本身正确（同源偏差），详见 `EVAL.md` 与 README §7.3。另有 `--rules-profile rules-v2` 小样本与新的 `--redact-input --rules-profile rules-v3` 无泄漏复核（独立 run，不并入主 1,280）。
-- 中断 / DMA 已进固件适配性；F407/F103C8 的向量表与 DMA 请求映射有逐条页码证据。外设实例重映射（TIM/ADC 等）仍不在内，`.ioc` 的 DMA 行尚未解析。
+- 中断 / DMA 已进固件适配性；F407/F103C8 的向量表与 DMA 请求映射有逐条页码证据，`.ioc` 与 C 的 DMA 声明都能核对。外设实例重映射（TIM/ADC 等）仍不在内。
 - 立创 EDA 读取端**不识别 `up`**（实测：打开本地工程会把客户端切到 half-offline），重建 `.eprj3` 必须用 `--flip-mode off`；online 不能作为 `mode switch` 目标，回到 online 需要重新登录。
 - KiCad 导入链路不是比赛主路径，但 C/D 用真实 Blue Pill 作为第二块真实板（不是第二块立创 EDA 工程）。
 
