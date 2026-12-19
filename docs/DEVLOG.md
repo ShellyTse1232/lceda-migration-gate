@@ -16,6 +16,8 @@
 - 新增 2 个 `.ioc` DMA 解析测试（F4 stream+channel、F1 channel），覆盖字段顺序与控制器/流/通道三元组。
 - 三态补齐：`.ioc` 写了 `Dma.RequestN` 却没有 `Instance`、或 F4 stream 没有 `Channel`、或 F1 缺 channel 时，
   固件适配性转 PENDING（缺证据），不再当成「未声明」或「映射不符」；有明确 F1/F4 风格冲突的仍判 FAIL。
+- 构建绑定也收紧：清单 `sources` 为空或条目缺 `path`/`sha256` → PENDING，不再静默跳过；
+  B 最小固件把链接脚本放在 `manifest.linker`，现在 `check_build_binding` 也会核对它。
 
 ### 拿什么证明
 

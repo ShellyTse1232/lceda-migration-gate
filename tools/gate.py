@@ -411,9 +411,22 @@ def check_build_binding(constraints: dict, constraints_path: Path,
                                     f"清单固件：{want_fw[:12]}…"],
                 "reasons": ["固件摘要与构建清单不一致：固件文件改过但 ELF 没重编，或清单不是这次构建的"]}
 
-    for item in manifest.get("sources") or []:
+    source_items = manifest.get("sources")
+    if not isinstance(source_items, list) or not source_items:
+        return {"verdict": PENDING, "summary": "构建清单缺源码摘要",
+                "detail": detail, "reasons": ["manifest.sources 为空或缺失"]}
+    for item in source_items:
         if not isinstance(item, dict) or not item.get("path") or not item.get("sha256"):
-            continue
+            return {"verdict": PENDING, "summary": "构建清单的源码条目缺字段",
+                    "detail": detail,
+                    "reasons": ["manifest.sources 的条目必须同时有 path 与 sha256"]}
+    linker = manifest.get("linker")
+    if linker is not None:
+        if not isinstance(linker, dict) or not linker.get("path") or not linker.get("sha256"):
+            return {"verdict": PENDING, "summary": "构建清单的链接脚本条目缺字段",
+                    "detail": detail,
+                    "reasons": ["manifest.linker 必须同时有 path 与 sha256"]}
+    for item in list(source_items) + ([linker] if linker is not None else []):
         src = Path(item["path"])
         if not src.is_absolute():
             src = REPO / src

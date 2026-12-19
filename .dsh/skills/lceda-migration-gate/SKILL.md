@@ -66,7 +66,7 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 - 两个器件的芯片常数都已按手册逐条核对（F407 16 条、F103 26 条，每条带文档名、表号、页码与原文引文）；但 **F103 的 PLL 结构靠约定映射**（PLLXTPRE/PLLMUL），边界见 README §10 第 2 条。
 - 31 个案例里：22 个的板级事实来自立创 EDA 导出（A/E/F/G/H/L/M/Q/Y 纯导出；J/K 含 rev2 实导；I/AA 新板派生；N/R/T/U/V/W/Z/AC/AD 加合成改动）+ 2 个 KiCad 真实板（C/D，真实 Blue Pill）+ 1 个无旧板（O）+ 6 个纯合成夹具（B/P/S/X/AB/AE）。AE 是 N4 的 F103 中断名/DMA 映射夹具。
 - 固件侧只认**能抽到的声明**：`.ioc` 的引脚 / `RCC.*` / `CAN1.*` / `NVIC.*_IRQn` / `Dma.<request>.<n>.Instance`+`Channel`，C 固件的引脚表 / `RCC_PLLCFGR` / `cfgr` 位段 / `NVIC_EnableIRQ` / `hdma_*.Instance` + `Init.Channel`。抽不到时钟而约束声明了时钟 → PENDING；固件没声明 CAN → 只作提示。
-- 固件适配性还会核对目标器件的中断向量表与 DMA 请求映射；`.ioc` 与 C 的 DMA 声明都会进映射表，缺实例/通道 → PENDING，TIM/ADC 实例重映射不在内。有 ELF 时必须有 `constraints.build.manifest`，清单校验 ELF、固件、源码的 SHA-256；缺清单/摘要 → PENDING，摘要不符 → FAIL。
+- 固件适配性还会核对目标器件的中断向量表与 DMA 请求映射；`.ioc` 与 C 的 DMA 声明都会进映射表，缺实例/通道 → PENDING，TIM/ADC 实例重映射不在内。有 ELF 时必须有 `constraints.build.manifest`，清单校验 ELF、固件、源码（及可选 `linker`）的 SHA-256；缺清单/空源码表/缺字段 → PENDING，摘要不符 → FAIL。
 - 板载晶振只认 `crystals` 里 MHz 级的值（`mcu.hse_hz` 只作手写夹具的退路）；给了 `--new` 时以**新板**晶振为准，新板没有记录 → PENDING，不退回旧板；多于一颗 MHz 级晶振或没有记录 → PENDING，不猜哪颗接在 OSC_IN 上。
 - 修复在临时副本上改 `.ioc`/约束，并把改固件的 3 份计划切到仓库里已重建并带构建清单的 ELF；不现场调用编译器。体积超限、引脚冲突、错误输入、复合来源错误、刻意边界、F103 遗留中断/DMA 进 `human_eco`，不要硬凑「修好了」。当前 FAIL 覆盖 20/20。
 - 「旧板→新板变化」需要 `old_device.board_pins`（`enet_facts.py` 生成的完整表）与 `--new`；给了 `--new` 就必须写 `new_source`（缺 → PENDING），`--new` 读不出来 / 不是合法 JSON → 总判决 PENDING；没有新板就恒为 PENDING。**案例 I 的 rev2 是合成件**。

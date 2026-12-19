@@ -909,6 +909,27 @@ def test_build_binding_matches_elf_and_firmware(tmp_path):
     stage = gate.check_build_binding(json.loads(c.read_text(encoding="utf-8")), c, elf)
     assert stage["verdict"] == gate.PASS, stage
 
+    # 清单不能靠「源码列表为空」拿 PASS。
+    empty = json.loads(manifest.read_text(encoding="utf-8"))
+    empty["sources"] = []
+    empty_path = write(tmp_path, "empty-sources.json", empty)
+    c_empty = _binding_constraints(tmp_path, manifest=empty_path.name)
+    assert gate.check_build_binding(
+        json.loads(c_empty.read_text(encoding="utf-8")), c_empty, elf)["verdict"] == gate.PENDING
+
+    # B 的最小固件把链接脚本放在 manifest.linker；它也必须被绑定。
+    link = tmp_path / "link.ld"
+    link.write_text("MEMORY { FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 1M }\n", encoding="utf-8")
+    linked = json.loads(manifest.read_text(encoding="utf-8"))
+    linked["linker"] = {"path": str(link), "sha256": hashlib.sha256(link.read_bytes()).hexdigest()}
+    linked_path = write(tmp_path, "with-linker.json", linked)
+    c_linked = _binding_constraints(tmp_path, manifest=linked_path.name)
+    assert gate.check_build_binding(
+        json.loads(c_linked.read_text(encoding="utf-8")), c_linked, elf)["verdict"] == gate.PASS
+    link.write_text("MEMORY { FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 2M }\n", encoding="utf-8")
+    assert gate.check_build_binding(
+        json.loads(c_linked.read_text(encoding="utf-8")), c_linked, elf)["verdict"] == gate.FAIL
+
 
 def test_build_binding_rejects_changed_elf_or_firmware(tmp_path):
     elf = tmp_path / "app.elf"
