@@ -296,5 +296,6 @@
     "sjw_max_tq": 4
   },
   "variant_of": "stm32f407vgt6.json",
-  "irq_dma": "devices/evidence/STM32F407VGTx.irq-dma.json"
+  "irq_dma": "devices/evidence/STM32F407VGTx.irq-dma.json",
+  "af_map": "devices/evidence/STM32F407VGTx.af-map.json"
 }

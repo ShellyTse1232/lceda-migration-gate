@@ -334,5 +334,6 @@
     "bs2_max_tq": 8,
     "sjw_max_tq": 4
   },
-  "irq_dma": "devices/evidence/STM32F103C8Tx.irq-dma.json"
+  "irq_dma": "devices/evidence/STM32F103C8Tx.irq-dma.json",
+  "afio_remap": "devices/evidence/STM32F103C8Tx.afio-remap.json"
 }

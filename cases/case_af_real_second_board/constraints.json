@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "case_af_real_second_board",
+  "generated_by": "手工整理（板级事实由 tools/enet_facts.py 从公开立创 EDA 工程导出，未改网表）",
+  "note": "第二块真实立创 EDA 工程：STM32F103C8T6 最小系统板和扩展板（公开、允许复刻，GPL 3.0）。本案例验证旧板来源/主控/晶振/引脚能力来自真实工程；上游 LED 示例 main.c 使用 ST 标准外设库，当前 fw_pins 只认 .ioc 与项目 C 引脚表，故固件适配性应 PENDING，不冒充已核过固件。pins_mapping 是按实际网表连接选出的门禁读取演示，不代表上游固件配置。",
+  "provenance": {
+    "kind": "project",
+    "url": "https://oshwhub.com/team_piebbcsw/new-project_2025-07-05_16-32-13",
+    "license": "GPL 3.0",
+    "allow_reprint": true,
+    "project_uuid": "590c2659bfad49318b93d164f7b2a33e",
+    "project_epro2_sha256": "3974ff2ec538216d3ee5bec0b4c15a2ffa671542131d6a99a526c9a63e132b86",
+    "epru_sha256": "d2a4b4603e93c91a2b4bb4b442819d85017903f69c8d4e2333ea9863948be6bd",
+    "netlist_sha256": "27ded5a61f53146d9dad474800fe83814510c27774ca66617a32528c1c135b4e",
+    "source_note": "见 hardware/piebbcsw/PROVENANCE.md；工程本体不进仓库。"
+  },
+  "target_mcu_model": {
+    "part_number": "STM32F103C8T6",
+    "vendor": "STMicroelectronics",
+    "package": "48-pin LQFP",
+    "lcsc": "C8734",
+    "source": "公开工程网表 U1；器件事实/常数见 devices/stm32f103c8t6.json",
+    "verified": true
+  },
+  "pins_mapping": [
+    {
+      "signal": "USB_DM",
+      "target_pin": "PA11",
+      "board_net": "PA11",
+      "change_kind": "keep",
+      "note": "USB3（Type-C）DN1/DN2 + H4.10；PA11 是 F103 的 USB_DM。"
+    },
+    {
+      "signal": "USB_DP",
+      "target_pin": "PA12",
+      "board_net": "PA12",
+      "change_kind": "keep",
+      "note": "USB3（Type-C）DP1/DP2 + H4.9；PA12 是 F103 的 USB_DP。"
+    },
+    {
+      "signal": "I2C1_SCL",
+      "target_pin": "PB8",
+      "board_net": "PB8",
+      "change_kind": "keep",
+      "note": "OLED1 的 SCL（3 脚）；F103 的 I2C1_SCL 重映射脚。"
+    },
+    {
+      "signal": "I2C1_SDA",
+      "target_pin": "PB9",
+      "board_net": "PB9",
+      "change_kind": "keep",
+      "note": "OLED1 的 SDA（4 脚）；F103 的 I2C1_SDA 重映射脚。"
+    },
+    {
+      "signal": "TIM2_CH2",
+      "target_pin": "PA1",
+      "board_net": "PA1",
+      "change_kind": "keep",
+      "note": "U5 的 PWM 控制脚；F103 的 TIM2_CH2 可按 PA1 复用。"
+    },
+    {
+      "signal": "ADC1_IN0",
+      "target_pin": "PA0",
+      "board_net": "PA0",
+      "change_kind": "keep",
+      "note": "PA0 网络同时接 H5.5 与 LED3；F103 的 ADC1_IN0 与 ADC2_IN0 共用该脚。"
+    }
+  ],
+  "clock_requirements": {
+    "sysclk_hz": 72000000,
+    "hse_hz": 8000000,
+    "hsi_hz": 8000000,
+    "pll": {
+      "source": "HSE",
+      "m": 1,
+      "n": 9,
+      "p": 1,
+      "q": null,
+      "resulting_sysclk_hz": 72000000
+    },
+    "ahb_prescaler": 1,
+    "apb1_prescaler": 2,
+    "apb2_prescaler": 1,
+    "can_bit_timing": {
+      "baudrate_bps": null,
+      "prescaler": null,
+      "bs1_tq": null,
+      "bs2_tq": null,
+      "sjw_tq": null,
+      "sample_point_pct": null,
+      "computed_by": null
+    },
+    "source": "上游 system_stm32f10x.c 的 SYSCLK_FREQ_72MHz 目标；HSE 来自真实晶振 X1=8MHz（DS5319/RM0008 常数见 devices/stm32f103c8t6.json）",
+    "verified": false,
+    "note": "72MHz 目标是按上游 SPL 示例的默认时钟配置；本门禁当前不解析 SPL 时钟初始化，不能把这里当固件实际配置证据。"
+  },
+  "memory_budget": {
+    "flash_bytes": {
+      "capacity": 65536,
+      "used": null,
+      "headroom": null
+    },
+    "ram_bytes": {
+      "capacity": 20480,
+      "used": null,
+      "headroom": null
+    },
+    "stack_bytes": {
+      "capacity": null,
+      "used": null
+    },
+    "heap_bytes": {
+      "capacity": null,
+      "used": null
+    },
+    "measured_from": "hardware/piebbcsw/firmware/fw.axf",
+    "measured_by": "tools/fw_size.py",
+    "verified": false,
+    "note": "上游 LED 示例的 Keil AXF 原样入库；容量以 F103C8 器件文件为准。"
+  },
+  "firmware": {
+    "pins": "../../hardware/piebbcsw/firmware/main.c",
+    "mcu": "STM32F103C8T6",
+    "note": "上游附件 板子测试工程.zip 的 3-1 LED闪烁/User/main.c 原样；SPL 写法不在 fw_pins 的可识别格式内。"
+  },
+  "old_source": {
+    "kind": "project",
+    "project": "STM32F103C8T6最小系统板和扩展板（适配江协科技）· 立创 EDA 专业版 .epru 重建件实导",
+    "enet_sha256": "84dff7b14f7f4929c262350def59a247ddc157946f6a4a1c6a84adf9d4625720",
+    "note": "ENET 内容 sha256 与 old_device._provenance 对齐；没有合成改动。"
+  }
+}

@@ -4,6 +4,64 @@
 
 ---
 
+## 2026-12-19 · N4 收口：TIM/ADC 实例、AF 编号、F103 重映射；第二块真实立创工程
+
+### 做了什么
+
+- **`.ioc` 的共享信号按 `SH.*` 还原实例**（`tools/fw_pins.py`）：`PA8.Signal=S_TIM1_CH1`
+  由 `SH.S_TIM1_CH1.0=TIM1_CH1,...` 还原为 `TIM1_CH1`；`PA1.Signal=ADCx_IN1` 还原为
+  `ADC1_IN1`（可同时有 `ADC2_IN1`）。`pins` 保留 .ioc 原样，历史 rules-v1 prompt 的 SHA 不变；
+  新 `signals` / `pin_signals` 才用于门禁匹配。多 ADC 实例共享同一脚不再误判「一脚两信号」冲突。
+- **AF 编号进判据**：C 引脚表第三列读到 `pin_af`；`gate.check_firmware` 对数据手册 Table 9 核对，
+  `check_pins` 也核对 constraints 的 `alt_function`。`devices/stm32f407*.json` 接上已有 AF 表；
+  `extract_f407_af_map.py` 修了 PDF 文本层的 `TIM 2_CH1` / `TIM 5_CH1` 字间空格并重生成表（80 脚）。
+- **F103 的 AFIO_MAPR 重映射有据可查**：新增 `devices/evidence/STM32F103C8Tx.afio-remap.json`
+  （RM0008 Rev 21 p.185–186、Table 43–46；TIM1–4 选择器与逐脚映射）；`gate` 要求同一 TIM 的
+  多个信号可由**同一个** TIMx_REMAP 选择器同时路由，C 的 `__HAL_AFIO_REMAP_TIMx_*` 宏若声明则
+  还必须相容。F103C8 是 medium-density，ADC 外部触发重映射明确记为不适用，不编造。
+- **别名和规范化**（`tools/pin_check.py`）：F103 的 `ADC12_INx` ↔ `ADC1_INx`/`ADC2_INx`、
+  `TIM2_CH1_` → `TIM2_CH1`；F407 的 `PA0-WKUP` ↔ `PA0`（check_pins 的 board map 也归一）。
+- **第二块真实立创 EDA 工程（案例 AF）**：公开、允许复刻、GPL-3.0 的
+  `team_piebbcsw/new-project_2025-07-05_16-32-13`（STM32F103C8T6 最小系统板和扩展板）。
+  客户端公开 API 取 `.epro2`（SHA-256 `3974ff2e…`）→ 包内 `.epru` → `epru2eprj3.py` 重建
+  （自检 PASS，147 文档）→ 本机客户端导出原生网表 48 元件 / 213 引脚 / 51 网络
+  （内容 sha256 `84dff7b1…`）→ `enet_facts.py` 输出板级事实：U1=STM32F103C8T6、48 脚、
+  X1=8MHz、X2=32.768kHz。出处、许可证、失败的外部校验项与复现命令写在
+  `hardware/piebbcsw/PROVENANCE.md`；原样网表和上游 LED 示例的 main.c + Keil AXF 一并入库。
+- **案例 AF 的判决是 PENDING，不是 PASS**：型号/来源/晶振/引脚/约束侧 72MHz 时钟/Keil AXF 体积
+  （3,932 B / 65,536 B）全 PASS；上游固件是 ST 标准外设库 SPL `GPIO_Init` 写法，当前 `fw_pins`
+  抽不到引脚声明 → 固件适配性 PENDING。没有把 SPL 源码改写成合成 C 表来凑 PASS。
+- **rules-v4 只为当前新门禁追加规则文本**：新增 rules-v4 appendix（AF 编号、`.ioc` SH 实例、
+  F103 选择器），v1/v2/v3 文本与旧 prompt SHA 保持冻结；`tools/predict_ledger.py` 可显式选择。
+
+### 拿什么证明
+
+- `python -m pytest tests -q`：**325 passed**（N4 相关新增 10 条 + 第二真实工程 2 条；其余为既有）。
+- `python tools/verify.py --skip-models`：**325 passed + 32/32 案例**，退出 0。
+- 完整无泄漏评测：Kimi 充值后（`model_router.py --check --vendors kimi` 恢复 `kimi-k3.1-pro` PONG）
+  在同一 run 补完 320 条，最终 **1,280 条（四家，0 缺/0 多）**、attempts 1,468、
+  error 34（全部模型侧：空响应 24、超时 10；无配额）、未作答 46；
+  `python tools/eval_report.py --run runs/20261219T040229Z-eval-noleak --out EVAL.md --copy-to-run`
+  已重新生成当前主表，`EVAL.md` 不再报告旧 rules-v1 表。
+- `python tools/eval_cases.py --check`：40/40 与当前门禁一致（40 案 ground truth 未因 N4 变化）。
+- 新 `case_af_real_second_board` 的实际阶段：型号 PASS；来源 PASS；晶振 PASS；引脚 PASS；
+  固件 PENDING；时钟 PASS；体积 PASS；总 PENDING（与 `case.json` 预期一致）。
+
+### 还差什么 / 边界
+
+- 第二块真实工程已经接入板级事实，但固件适配性尚未闭合：当前不解析 STM32F10x SPL
+  `GPIO_Init` 的引脚声明，案例 AF 如实 PENDING。它不能写成「第二块真实工程全 PASS」。
+- F103 AFIO 只编入并核对 TIM1–4 的映射；其它 AFIO 外设重映射（USART/SPI/I2C 等）仍不解析。
+  `.ioc` 本身不存 AF 编号，AF 编号只在 F407 由数据手册 Table 9 查得；F103 无 AF0–15 概念。
+- `extract_remap_evidence.py` 的 TIM 映射为按手册表格逐项转录的静态证据表（带页码/哈希），
+  不是从 PDF 自动解析表格；改动需人工对页复核。
+- 完整 `rules-v4 + --redact-input` 无泄漏跑 `runs/20261219T040229Z-eval-noleak/` 已收口：
+  1,280 条；四家齐全；34 条模型侧未作答（24 空响应 + 10 超时）已如实保留，不补 0。
+  两字段判决相符：DeepSeek 84/120、GLM 80/120、Kimi 95/120、MiniMax 83/120。
+  旧 rules-v1 主表与 rules-v3 320 条复核只作为历史 run 保留，不能混进新主表。
+
+---
+
 ## 2026-12-19 · 打磨：`.ioc` 的 DMA 声明也进入目标映射核对
 
 ### 做了什么

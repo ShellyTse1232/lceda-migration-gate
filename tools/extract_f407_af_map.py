@@ -25,6 +25,8 @@ def _clean_cell(cell) -> str:
         return ""
     text = text.replace("_\n", "_").replace("\n_", "_")
     text = re.sub(r"\(\d+\)", "", text)
+    # PDF 文本层里两处把 TIMn 拆成了 "TIM n"；这是字间空格，不是功能名。
+    text = re.sub(r"\bTIM\s+(?=\d)", "TIM", text)
     return re.sub(r"\s+", " ", text).strip()
 
 

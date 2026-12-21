@@ -272,6 +272,36 @@ def _pin_capability_data(device: dict):
     return None
 
 
+def _load_af_map(device: dict) -> dict | None:
+    """读器件文件指向的数据手册复用表（DS8626 Table 9），缺文件按无证据处理。"""
+    rel = device.get("af_map")
+    if not rel:
+        return None
+    path = Path(rel)
+    if not path.is_absolute():
+        path = REPO / path
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _load_afio_remap(device: dict) -> dict | None:
+    """读 F1 的 AFIO_MAPR 重映射证据（RM0008 Table 44-46）。"""
+    rel = device.get("afio_remap")
+    if not rel:
+        return None
+    path = Path(rel)
+    if not path.is_absolute():
+        path = REPO / path
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def check_pins(constraints: dict, device: dict, board_facts: list | None = None) -> dict:
     """目标脚在旧板上是否已被占用；这颗片子能否把它复用成该信号。
 
@@ -285,9 +315,14 @@ def check_pins(constraints: dict, device: dict, board_facts: list | None = None)
 
     if board_facts is None:
         board_facts = constraints.get("board_pins") or []
-    board = {p.get("name"): (p.get("net") or "")
-             for p in board_facts if p.get("name")}
+    board = {}
+    for p in board_facts:
+        key = pin_mod.canonical_pin(p.get("name"))
+        if key and key not in board:
+            # 官方 F103/F407 pin 表写 PA0-WKUP / PC13-TAMPER-RTC，约束使用 PA0 / PC13。
+            board[key] = (p.get("net") or "")
     pin_data = _pin_capability_data(device)
+    af_map = _load_af_map(device)
     problems: list[str] = []
     pending: list[str] = []
     detail: list[str] = []
@@ -324,6 +359,33 @@ def check_pins(constraints: dict, device: dict, board_facts: list | None = None)
             detail.append(f"{sig} = {pin}：{cap['reason']}")
         else:
             problems.append(cap["reason"])
+
+        claimed_af = item.get("alt_function")
+        hit = pin_mod.find_af(af_map, pin, sig) if af_map else None
+        if claimed_af is not None:
+            if af_map is None:
+                pending.append(
+                    f"约束给 {sig}={pin} 声明 AF{claimed_af}，但 {device.get('device')} 没有 AF 编号表，无法核对")
+            elif hit is None:
+                problems.append(
+                    f"约束给 {sig}={pin} 声明 AF{claimed_af}，但数据手册 Table 9 里这个脚没有该复用功能")
+            else:
+                try:
+                    claimed = int(claimed_af)
+                except (TypeError, ValueError):
+                    pending.append(f"{sig}={pin} 的 alt_function 不是整数：{claimed_af!r}")
+                else:
+                    if claimed != hit["af"]:
+                        problems.append(
+                            f"{sig}={pin} 的 alt_function 写 AF{claimed}，"
+                            f"数据手册 Table 9 是 AF{hit['af']}（p.{hit.get('page')}）")
+                    else:
+                        detail.append(
+                            f"{sig}={pin}：AF{claimed} 与 {hit.get('document')} "
+                            f"{hit.get('table')} p.{hit.get('page')} 一致")
+        elif hit is not None:
+            detail.append(
+                f"{sig}={pin}：数据手册复用编号 AF{hit['af']}（p.{hit.get('page')}）")
 
     if problems:
         return {"verdict": FAIL, "summary": "引脚占用/复用不成立",
@@ -670,6 +732,97 @@ def _compare_can(fw_clock: dict | None, fw_can: dict | None, c: dict,
     return True
 
 
+def _check_firmware_af(info: dict, mapping: list[dict], device: dict,
+                       detail: list[str], problems: list[str]) -> None:
+    """核对 C 引脚表第三列的 AF 编号；.ioc 的 AF 要从 SH 后的实际信号查表。
+
+    F407 的引脚复用由 GPIOx_AFRH/L 的 AF0–AF15 选择，DS8626 Table 9 是唯一依据。
+    F103 没有 AF 编号列（重映射走 AFIO_MAPR，见 _check_afio_remap）。
+    """
+    af_map = _load_af_map(device)
+    if af_map is None:
+        return
+    fw_af = {pin_mod.normalize(sig): af for sig, af in (info.get("pin_af") or {}).items()}
+    for item in mapping:
+        sig, pin = item.get("signal"), item.get("target_pin")
+        if not sig or not pin:
+            continue
+        if info["signals"].get(pin_mod.normalize(sig)) != pin:
+            continue
+        hit = pin_mod.find_af(af_map, pin, sig)
+        if hit is None:
+            if sig in fw_af:
+                detail.append(f"AF 编号：{sig}={pin} 不在 Table 9 的复用功能里（模拟/非 AF 脚），未比对 AF{fw_af[sig]}")
+            continue
+        actual = fw_af.get(pin_mod.normalize(sig))
+        if actual is None:
+            if info.get("format") == "ioc":
+                detail.append(
+                    f"AF 编号：{sig}={pin} 在 .ioc 里只声明信号；数据手册 Table 9 对应 "
+                    f"AF{hit['af']}（p.{hit.get('page')}）")
+            continue
+        if actual != hit["af"]:
+            problems.append(
+                f"固件把 {sig}={pin} 配成 AF{actual}，数据手册 Table 9 要求 AF{hit['af']}（p.{hit.get('page')}）")
+        else:
+            detail.append(
+                f"AF 编号：{sig}={pin} 固件声明 AF{actual} 与数据手册 Table 9 p.{hit.get('page')} 一致")
+
+
+def _check_afio_remap(info: dict, mapping: list[dict], device: dict,
+                      detail: list[str], problems: list[str], pending: list[str]) -> None:
+    """核对 F103 的 TIM1–TIM4 重映射选择器是否与固件引脚表相容。
+
+    选择器来自 RM0008 Rev 21 AFIO_MAPR.TIMx_REMAP 位段。一个定时器的多个通道
+    必须由同一个选择器同时路由到声明的所有脚；C 固件若调用 HAL 重映射宏，还必须
+    与引脚表一致。F103 没有 AF0–15 这样的编号可填。
+    """
+    remap = _load_afio_remap(device)
+    if remap is None:
+        return
+    by_timer: dict[str, list[tuple[str, str]]] = {}
+    for item in mapping:
+        sig, pin = item.get("signal"), item.get("target_pin")
+        m = re.match(r"^(TIM[1-4])_", str(sig or "").upper())
+        if not m or not pin:
+            continue
+        by_timer.setdefault(m.group(1), []).append((sig.upper(), pin))
+    explicit_all = info.get("afio_remap") or {}
+    for timer, pairs in sorted(by_timer.items()):
+        entry = (remap.get("timers") or {}).get(timer)
+        if not entry:
+            pending.append(f"目标器件缺 {timer} 重映射证据，无法核对 {', '.join(s for s, _ in pairs)}")
+            continue
+        doc = entry.get("document") or remap.get("document") or "RM0008"
+        selectors = entry.get("selectors") or {}
+        candidates = []
+        for selector, spec in selectors.items():
+            pins = spec.get("pins") or {}
+            if all(pin_mod.canonical_pin(pins.get(sig)) == pin_mod.canonical_pin(pin)
+                   for sig, pin in pairs):
+                candidates.append(str(selector))
+        expr = "；".join(f"{sig}={pin}" for sig, pin in pairs)
+        if not candidates:
+            problems.append(
+                f"{timer} 重映射不一致：{expr} 不能由 AFIO_MAPR.{timer}_REMAP 的同一个选择器路由"
+                f"（{doc} {entry.get('table')} p.{entry.get('page')}）")
+            continue
+        explicit = explicit_all.get(timer)
+        if explicit is not None:
+            if str(explicit) not in candidates:
+                problems.append(
+                    f"固件 HAL 宏把 {timer}_REMAP 设为 {explicit}，但引脚表 {expr} 只与选择器 "
+                    f"{'/'.join(candidates)} 相容")
+            else:
+                detail.append(
+                    f"{timer} 重映射：AFIO_MAPR.{timer}_REMAP={explicit} 与 {expr} 一致"
+                    f"（{doc} {entry.get('table')} p.{entry.get('page')}）")
+        else:
+            detail.append(
+                f"{timer} 重映射：{expr} 与选择器 {'/'.join(candidates)} 相容"
+                f"（{doc} {entry.get('table')} p.{entry.get('page')}）")
+
+
 def check_firmware(constraints: dict, constraints_path: Path, device: dict,
                    elf_path=None) -> dict:
     """固件声明的引脚、时钟、CAN 是否与约束一致。
@@ -724,9 +877,15 @@ def check_firmware(constraints: dict, constraints_path: Path, device: dict,
             problems.append(f"固件把 {sig} 配在 {fw_pin}，约束声明在 {pin}")
         else:
             detail.append(f"{sig} = {pin}：固件一致")
-        other = info["pins"].get(pin)
-        if other and pin_mod.normalize(other) != canon:
-            problems.append(f"固件把 {pin} 配成 {other}，与约束的 {sig} 冲突")
+        assigned = info.get("pin_signals", {}).get(pin) or []
+        assigned_canon = {pin_mod.normalize(x) for x in assigned}
+        if not assigned_canon and info["pins"].get(pin):
+            assigned_canon = {pin_mod.normalize(info["pins"][pin])}
+        if assigned_canon and canon not in assigned_canon:
+            problems.append(f"固件把 {pin} 配成 {'/'.join(assigned)}，与约束的 {sig} 冲突")
+
+    _check_firmware_af(info, mapping, device, detail, problems)
+    _check_afio_remap(info, mapping, device, detail, problems, pending)
 
     clock_req = constraints.get("clock_requirements") or {}
     _compare_clock(info.get("clock"), clock_req, problems, detail, pending)

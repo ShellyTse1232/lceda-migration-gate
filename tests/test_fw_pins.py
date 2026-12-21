@@ -36,6 +36,43 @@ def test_parse_c_table(tmp_path):
     info = fw_pins.extract(p)
     assert info["mcu"] == "STM32F407VGT6"
     assert info["pins"] == {"PB9": "CAN1_TX", "PA11": "USB_DM"}
+    assert info["pin_af"] == {"CAN1_TX": 9, "USB_DM": 10}
+
+
+def test_parse_ioc_resolves_tim_and_adc_shared_signals(tmp_path):
+    p = tmp_path / "1.ioc"
+    p.write_text(
+        "Mcu.CPN=STM32F407VGT6\n"
+        "PA8.Signal=S_TIM1_CH1\n"
+        "SH.S_TIM1_CH1.0=TIM1_CH1,PWM Generation1 CH1\n"
+        "SH.S_TIM1_CH1.ConfNb=1\n"
+        "PA0.Signal=ADCx_IN0\n"
+        "SH.ADCx_IN0.0=ADC1_IN0,IN0\n"
+        "SH.ADCx_IN0.1=ADC2_IN0,IN0\n"
+        "SH.ADCx_IN0.ConfNb=2\n",
+        encoding="utf-8")
+    info = fw_pins.extract(p)
+    # pins 保留 .ioc 原样（历史题面的 SHA 依赖它）；signals 用 SH 解析后的实例。
+    assert info["pins"]["PA8"] == "S_TIM1_CH1"
+    assert info["signals"]["TIM1_CH1"] == "PA8"
+    assert info["pins"]["PA0"] == "ADCx_IN0"
+    assert info["pin_signals"]["PA0"] == ["ADC1_IN0", "ADC2_IN0"]
+    assert info["signals"]["ADC2_IN0"] == "PA0"
+
+
+def test_parse_c_afio_remap_macros(tmp_path):
+    p = tmp_path / "fw.c"
+    p.write_text(
+        '#define TARGET_MCU "STM32F103C8T6"\n'
+        "void msp(void) {\n"
+        "  __HAL_AFIO_REMAP_TIM2_PARTIAL_1();\n"
+        "  __HAL_AFIO_REMAP_TIM3_ENABLE();\n"
+        "}\n"
+        'static const pin_cfg_t t[] = {{"TIM2_CH1", "PA15", 1}};\n',
+        encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["afio_remap"] == {"TIM2": 1, "TIM3": 3}
+    assert info["pin_af"] == {"TIM2_CH1": 1}
 
 
 def test_normalize_mcu_strips_reel_suffix():

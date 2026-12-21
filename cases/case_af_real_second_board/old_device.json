@@ -1,0 +1,234 @@
+{
+  "_comment": "由 tools/enet_facts.py 从真实工程网表生成；只含网表里存在的字段。",
+  "_source": {
+    "enet": "D:\\EDA\\research\\candidates\\piebbcsw\\netlist.enet",
+    "sha256": "84dff7b14f7f4929c262350def59a247ddc157946f6a4a1c6a84adf9d4625720"
+  },
+  "_selection": {
+    "component_id": "gge1",
+    "designator": "U1",
+    "pins": 48,
+    "reason": "引脚数最多（48 脚）"
+  },
+  "mcu": {
+    "part_number": "STM32F103C8T6",
+    "designator": "U1",
+    "vendor": "ST(意法半导体)",
+    "package": null,
+    "package_note": "网表只存封装的 uuid，不含封装名；需另查器件库才能填",
+    "lcsc": "C8734",
+    "pin_count": 48,
+    "source": null,
+    "device_ref": null
+  },
+  "crystals": [
+    {
+      "designator": "X1",
+      "value": "YSX321SL 8MHZ 4P 3225 20PF ±10PPM -40~85℃ (±20PPM)"
+    },
+    {
+      "designator": "X2",
+      "value": "32.768KHz"
+    }
+  ],
+  "board_pins": [
+    {
+      "name": "BOOT0",
+      "net": "BOOT0"
+    },
+    {
+      "name": "NRST",
+      "net": "RESET"
+    },
+    {
+      "name": "PA0-WKUP",
+      "net": "PA0"
+    },
+    {
+      "name": "PA1",
+      "net": "PA1"
+    },
+    {
+      "name": "PA10",
+      "net": "PA10"
+    },
+    {
+      "name": "PA11",
+      "net": "PA11"
+    },
+    {
+      "name": "PA12",
+      "net": "PA12"
+    },
+    {
+      "name": "PA13",
+      "net": "PA13"
+    },
+    {
+      "name": "PA14",
+      "net": "PA14"
+    },
+    {
+      "name": "PA15",
+      "net": "PA15"
+    },
+    {
+      "name": "PA2",
+      "net": "PA2"
+    },
+    {
+      "name": "PA3",
+      "net": "PA3"
+    },
+    {
+      "name": "PA4",
+      "net": "PA4"
+    },
+    {
+      "name": "PA5",
+      "net": "PA5"
+    },
+    {
+      "name": "PA6",
+      "net": "PA6"
+    },
+    {
+      "name": "PA7",
+      "net": "PA7"
+    },
+    {
+      "name": "PA8",
+      "net": "PA8"
+    },
+    {
+      "name": "PA9",
+      "net": "PA9"
+    },
+    {
+      "name": "PB0",
+      "net": "PB0"
+    },
+    {
+      "name": "PB1",
+      "net": "PB1"
+    },
+    {
+      "name": "PB10",
+      "net": "PB10"
+    },
+    {
+      "name": "PB11",
+      "net": "PB11"
+    },
+    {
+      "name": "PB12",
+      "net": "PB12"
+    },
+    {
+      "name": "PB13",
+      "net": "PB13"
+    },
+    {
+      "name": "PB14",
+      "net": "PB14"
+    },
+    {
+      "name": "PB15",
+      "net": "PB15"
+    },
+    {
+      "name": "PB2",
+      "net": "BOOT1"
+    },
+    {
+      "name": "PB3",
+      "net": "PB3"
+    },
+    {
+      "name": "PB4",
+      "net": "PB4"
+    },
+    {
+      "name": "PB5",
+      "net": "PB5"
+    },
+    {
+      "name": "PB6",
+      "net": "PB6"
+    },
+    {
+      "name": "PB7",
+      "net": "PB7"
+    },
+    {
+      "name": "PB8",
+      "net": "PB8"
+    },
+    {
+      "name": "PB9",
+      "net": "PB9"
+    },
+    {
+      "name": "PC13-TAMPER-RTC",
+      "net": "PC13"
+    },
+    {
+      "name": "PC14-OSC32_IN",
+      "net": "PC14"
+    },
+    {
+      "name": "PC15-OSC32_OUT",
+      "net": "PC15"
+    },
+    {
+      "name": "PD0-OSC_IN",
+      "net": "OSCIN"
+    },
+    {
+      "name": "PD1-OSC_OUT",
+      "net": "OSCOUT"
+    },
+    {
+      "name": "VBAT",
+      "net": "VBAT"
+    },
+    {
+      "name": "VDDA",
+      "net": "3V3"
+    },
+    {
+      "name": "VDD_1",
+      "net": "3V3"
+    },
+    {
+      "name": "VDD_2",
+      "net": "3V3"
+    },
+    {
+      "name": "VDD_3",
+      "net": "3V3"
+    },
+    {
+      "name": "VSSA",
+      "net": "GND"
+    },
+    {
+      "name": "VSS_1",
+      "net": "GND"
+    },
+    {
+      "name": "VSS_2",
+      "net": "GND"
+    },
+    {
+      "name": "VSS_3",
+      "net": "GND"
+    }
+  ],
+  "_provenance": {
+    "kind": "project",
+    "enet_sha256": "84dff7b14f7f4929c262350def59a247ddc157946f6a4a1c6a84adf9d4625720",
+    "generated_by": "tools/enet_facts.py",
+    "note": "网表由客户端导出；sha256 是网表内容哈希（剔除 projectId），同一份网表重导不因工程路径变化而变。工程本体不在仓库内，此处只保留推导结果与摘要。"
+  }
+}

@@ -1279,7 +1279,7 @@ def test_default_prompts_match_old_snapshot_for_all_eval_cases():
 
 
 def test_rules_v2_only_appends_two_clarifications():
-    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2", "rules-v3")
+    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2", "rules-v3", "rules-v4")
     assert pl.DEFAULT_RULES_PROFILE == "rules-v1"
     assert pl.rules_for_profile() == pl.RULES
     assert pl.rules_for_profile("rules-v1") == pl.RULES
@@ -1418,6 +1418,15 @@ def test_rules_v3_mentions_new_board_and_build_binding():
     assert pl.rules_for_profile("rules-v2") == pl.RULES_V2
 
 
+def test_rules_v4_mentions_tim_adc_instance_af_and_afio_remap():
+    assert pl.RULES_V4.startswith(pl.RULES_V3)
+    body = pl.rules_for_profile("rules-v4")
+    for needle in ("alt_function", "AF 编号", "S_TIMx_CHy", "ADCx_INn", "SH 记录",
+                   "AFIO_MAPR", "TIMx_REMAP", "同一个选择器"):
+        assert needle in body, needle
+    assert pl.rules_for_profile("rules-v3") == pl.RULES_V3   # 历史 profile 仍冻结
+
+
 def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
         isolated_providers, tmp_path):
     name = "case_g_real_hold"
@@ -1429,7 +1438,8 @@ def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(
             for ablation in pl.ABLATIONS:
                 expected[(profile, mode, ablation)] = pl.router_mod.prompt_sha256(
                     *fn(case, ablation, profile))
-    assert len(set(expected.values())) == 12   # profile × mode × ablation 的指纹都不同
+    assert len(set(expected.values())) == len(pl.RULES_PROFILES) * 4
+    # profile × mode × ablation 的指纹都不同
     assert expected[("rules-v1", "fields", "none")] == \
         PROMPT_SHA256_V1[(name, "fields", "none")]
 

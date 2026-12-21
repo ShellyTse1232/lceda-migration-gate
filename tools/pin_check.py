@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -48,17 +49,64 @@ def load_af_map(path: Path) -> dict:
 
 def _cell_matches(cell: str, wanted: str) -> str | None:
     """单元格可能写多个复用名（如 SPI2_NSS I2S2_WS）；PDF 抽取偶尔带前导下划线。"""
-    for token in cell.replace("/", " ").split():
+    # DS8626 的 PDF 文本层把两处 TIM 名称拆成了 "TIM 2_CH1" / "TIM 5_CH1"。
+    # 这是抽取时的字间空格，不是信号名的一部分；在比较前归一掉。
+    normalized = re.sub(r"\bTIM\s+(?=\d)", "TIM", str(cell))
+    for token in normalized.replace("/", " ").split():
         cleaned = token.lstrip("_")
         if cleaned == wanted:
             return token
     return None
 
 
+def canonical_pin(pin: str | None) -> str:
+    """PA0-WKUP / PC13-ANTI_TAMP 这类带功能后缀的名字归一为端口脚名。
+
+    官方 F407 pin XML 用 PA0-WKUP，项目其它输入都用 PA0；两者是同一根脚。
+    """
+    text = str(pin or "").strip().upper()
+    m = re.match(r"^(P[A-K]\d+)", text)
+    return m.group(1) if m else text
+
+
+def _signal_candidates(signal: str) -> set[str]:
+    """本项目约束里的功能名 -> 官方数据里可能采用的等价写法。
+
+    DS5319 Table 5 的 F103 单元格把 ADC1/ADC2 的公共通道写成 ADC12_INx，
+    把 TIM2_CH1_ETR 拆成 `TIM2_CH1_` 与 `ETR`（PDF 抽取的文本原样）。
+    这里只做同一功能的别名匹配，不把不同的外设实例混在一起。
+    """
+    wanted = normalize(signal)
+    out = {wanted, wanted.rstrip("_")}
+    adc = re.fullmatch(r"ADC(?:1|2)_IN(\d+)", wanted)
+    if adc:
+        out.add(f"ADC12_IN{adc.group(1)}")
+    adc_shared = re.fullmatch(r"ADC12_IN(\d+)", wanted)
+    if adc_shared:
+        out.add(f"ADC1_IN{adc_shared.group(1)}")
+        out.add(f"ADC2_IN{adc_shared.group(1)}")
+    timer = re.fullmatch(r"TIM(\d+)_CH(\d+)(?:_ETR)?", wanted)
+    if timer:
+        out.add(f"TIM{timer.group(1)}_CH{timer.group(2)}_")
+    return out
+
+
+def _pin_entry(pin_data: dict[str, set[str]], pin: str):
+    """返回 (官方表里的名字, 信号集合)；支持 PA0 -> PA0-WKUP 的后缀差异。"""
+    key = canonical_pin(pin)
+    if key in pin_data:
+        return key, pin_data[key]
+    prefix = key + "-"
+    for name, signals in pin_data.items():
+        if name.upper().startswith(prefix):
+            return name, signals
+    return None, None
+
+
 def find_af(af_map: dict, pin: str, signal: str) -> dict | None:
     """在数据手册的复用表里找「这个信号在这个引脚上是 AF 几」。找不到返回 None。"""
     wanted = AF_SIGNAL_ALIASES.get(signal, signal)
-    entry = (af_map.get("pins") or {}).get(pin)
+    entry = (af_map.get("pins") or {}).get(canonical_pin(pin))
     if not entry:
         return None
     for af_no, cell in (entry.get("af") or {}).items():
@@ -99,16 +147,19 @@ def normalize(signal: str) -> str:
 def check(pin_data: dict[str, set[str]], signal: str, pin: str, limit: int = 8) -> dict:
     """核对一条「信号=引脚」。返回结构化结论，不抛异常。"""
     wanted = normalize(signal)
-    if pin not in pin_data:
+    official_pin, signals = _pin_entry(pin_data, pin)
+    if official_pin is None:
         return {
             "signal": signal, "pin": pin, "ok": False, "matched": None,
             "reason": f"官方数据里没有这个引脚：{pin}",
             "available": [],
         }
-    available = sorted(pin_data[pin])
-    if wanted in available:
-        return {"signal": signal, "pin": pin, "ok": True, "matched": wanted,
-                "reason": f"{pin} 在官方数据里支持 {wanted}", "available": available[:limit]}
+    available = sorted(signals)
+    candidates = _signal_candidates(signal)
+    matched = next((name for name in available if name in candidates), None)
+    if matched is not None:
+        return {"signal": signal, "pin": pin, "ok": True, "matched": matched,
+                "reason": f"{pin} 在官方数据里支持 {matched}", "available": available[:limit]}
     related = [s for s in available if s.split("_")[0] == wanted.split("_")[0]]
     reason = f"{pin} 不支持 {wanted}"
     if related:

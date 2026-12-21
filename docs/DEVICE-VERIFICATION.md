@@ -123,7 +123,7 @@ https://www.st.com/resource/en/reference_manual/cd00171190-stm32f101xx-stm32f102
 
 - **案例 C/D 的时钟判据仍是 PENDING**，但原因不是缺器件常数：这两个案例只验体积，约束里把时钟段留空了。
   要给它们出时钟判决，需要补一份 F103 的时钟约束（PLL 源、m/n/p、三个分频），并按上面的映射约定写。
-- **F103 没有单独的 AF 编号表**。引脚能力表只有功能名（CAN1_RX、USB_DM 等），如果分析需要 AF0–15 编号，还要另查手册。
+- **F103 不用 AF0–15 编号**。它用 AFIO_MAPR 的 TIMx_REMAP 选择器选引脚；`devices/evidence/STM32F103C8Tx.afio-remap.json` 从 RM0008 Rev 21 p.185–186 / Table 43–46 收录 TIM1–4 的选择器与引脚。ADC 触发重映射只适用于 high-density/XL-density，F103C8（medium-density）明确记为不适用；ADC1/2 共享通道由 DS5319 Table 5 的 `ADC12_INx` 别名核对。
 - **F407 AF 表只到 Port A–E**（100-pin 器件）；Port F–I 属于更大封装，没有抽取。
-- **中断/DMA 判据只覆盖能抽到的声明**：`.ioc` 的 DMA 行、TIM/ADC 外设实例重映射、重映射后的 AF 编号不在内。
+- **N4 的 TIM/ADC 接线已接入**：`.ioc` 的共享占位信号按 `SH.*` 还原成 `TIMx_CHy` / `ADCx_INn` 实例；F407 约束 `alt_function` 与 C 引脚表的 AF 编号对 DS8626 Table 9 核对；F103 的 TIM1–4 约束与 C 的 HAL `__HAL_AFIO_REMAP_TIMx_*` 选择器交叉核对。覆盖仅限可抽到的声明与上表来源，不解析所有 AFIO 外设重映射。
 - **没有上板验证**。所有结论都停留在"手册 + 编译产物"层面，不是硬件实测。

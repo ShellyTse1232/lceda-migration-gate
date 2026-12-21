@@ -248,6 +248,92 @@ def test_missing_board_pin_is_pending(tmp_path):
     assert stages_of(rep)["引脚占用与复用"]["verdict"] == gate.PENDING
 
 
+def test_declared_alt_function_must_match_datasheet(tmp_path):
+    c = pin_constraints(
+        tmp_path,
+        [{"signal": "CAN1_TX", "target_pin": "PB9", "board_net": "PB9",
+          "alt_function": 1}],
+        [{"name": "PB9", "net": "PB9"}])
+    rep = gate.run(c, old_device(tmp_path, "STM32F407VGT6"), None, DEVICE_PATH)
+    stage = stages_of(rep)["引脚占用与复用"]
+    assert stage["verdict"] == gate.FAIL
+    assert any("AF1" in r and "AF9" in r for r in stage["reasons"])
+
+
+def test_c_firmware_wrong_af_number_fails(tmp_path):
+    p = firmware_c(tmp_path, signal="CAN1_TX", pin="PB9")
+    p.write_text(p.read_text(encoding="utf-8").replace('"PB9", 9', '"PB9", 8'),
+                 encoding="utf-8")
+    c = fw_constraints(tmp_path)
+    data = json.loads(c.read_text(encoding="utf-8"))
+    stage = gate.check_firmware(data, c, DEVICE)
+    assert stage["verdict"] == gate.FAIL
+    assert any("AF8" in r and "AF9" in r for r in stage["reasons"])
+
+
+def test_ioc_tim_signal_after_shared_mapping_checks_as_concrete_signal(tmp_path):
+    p = tmp_path / "fw.ioc"
+    p.write_text(
+        "Mcu.CPN=STM32F407VGT6\n"
+        "PA8.Signal=S_TIM1_CH1\n"
+        "SH.S_TIM1_CH1.0=TIM1_CH1,PWM Generation1 CH1\n",
+        encoding="utf-8")
+    c = write(tmp_path, "constraints.json", {
+        "target_mcu_model": {"part_number": "STM32F407VGT6", "verified": True},
+        "pins_mapping": [{"signal": "TIM1_CH1", "target_pin": "PA8",
+                           "board_net": "PWM", "alt_function": 1}],
+        "firmware": {"pins": "fw.ioc"},
+    })
+    said = json.loads(c.read_text(encoding="utf-8"))
+    stage = gate.check_firmware(said, c, DEVICE)
+    assert stage["verdict"] == gate.PASS, stage
+    assert any("TIM1_CH1 = PA8" in d for d in stage["detail"])
+
+
+def test_f103_tim_remap_selector_must_be_consistent_and_match_hal_macro(tmp_path):
+    dev = json.loads((REPO / "devices" / "stm32f103c8t6.json").read_text(encoding="utf-8"))
+    good = {"afio_remap": {}}
+    mapping = [{"signal": "TIM2_CH1", "target_pin": "PA15"},
+               {"signal": "TIM2_CH3", "target_pin": "PA2"}]
+    detail, problems, pending = [], [], []
+    gate._check_afio_remap(good, mapping, dev, detail, problems, pending)
+    assert not problems and not pending and any("TIM2" in d for d in detail)
+    assert any("RM0008" in d for d in detail)
+
+    # PA15 的 CH1 与 PA1 的 CH2 不可能由同一个 TIM2_REMAP 选择器同时路由。
+    conflict = [{"signal": "TIM2_CH1", "target_pin": "PA15"},
+                {"signal": "TIM2_CH2", "target_pin": "PA1"}]
+    detail, problems, pending = [], [], []
+    gate._check_afio_remap(good, conflict, dev, detail, problems, pending)
+    assert problems and any("TIM2 重映射不一致" in p for p in problems)
+
+    # HAL 宏明确选了 partial remap 2，但引脚表只与选择器 1/3 相容 -> FAIL。
+    detail, problems, pending = [], [], []
+    gate._check_afio_remap({"afio_remap": {"TIM2": 2}},
+                           [{"signal": "TIM2_CH1", "target_pin": "PA15"}],
+                           dev, detail, problems, pending)
+    assert any("HAL 宏" in p for p in problems)
+
+
+def test_f103_check_firmware_with_resolved_tim_and_matching_macro(tmp_path):
+    dev = json.loads((REPO / "devices" / "stm32f103c8t6.json").read_text(encoding="utf-8"))
+    fw = tmp_path / "fw.c"
+    fw.write_text(
+        '#define TARGET_MCU "STM32F103C8T6"\n'
+        "void msp(void) { __HAL_AFIO_REMAP_TIM2_PARTIAL_1(); }\n"
+        'static const pin_cfg_t t[] = {{"TIM2_CH1", "PA15", 1}};\n',
+        encoding="utf-8")
+    c = write(tmp_path, "constraints.json", {
+        "target_mcu_model": {"part_number": "STM32F103C8T6", "verified": True},
+        "pins_mapping": [{"signal": "TIM2_CH1", "target_pin": "PA15"}],
+        "firmware": {"pins": "fw.c"},
+    })
+    data = json.loads(c.read_text(encoding="utf-8"))
+    stage = gate.check_firmware(data, c, dev)
+    assert stage["verdict"] == gate.PASS, stage
+    assert any("TIM2_REMAP=1" in d for d in stage["detail"])
+
+
 # ------------------------------------------------------------ 固件适配性
 
 def fw_constraints(tmp_path, signal="CAN1_TX", pin="PB9"):

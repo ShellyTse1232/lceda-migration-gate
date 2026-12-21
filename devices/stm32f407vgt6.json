@@ -268,5 +268,6 @@
     "bs2_max_tq": 8,
     "sjw_max_tq": 4
   },
-  "irq_dma": "devices/evidence/STM32F407VGTx.irq-dma.json"
+  "irq_dma": "devices/evidence/STM32F407VGTx.irq-dma.json",
+  "af_map": "devices/evidence/STM32F407VGTx.af-map.json"
 }

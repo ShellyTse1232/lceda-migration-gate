@@ -6,7 +6,7 @@
     "url": "https://www.st.com/resource/en/datasheet/stm32f407vg.pdf",
     "pdf_sha256": "9d863ca0c078917fe6bfa86683a5b7001c5379a23bbceb60a01830675a552e34",
     "generated_by": "tools/extract_f407_af_map.py",
-    "generated_at": "2026-12-18T07:35:32+00:00",
+    "generated_at": "2026-12-19T03:59:47+00:00",
     "note": "Port A–E（100-pin 器件用到的引脚），单元格按 DS8626 Table 9 抽取；'-' 表示空。"
   },
   "pins": {
@@ -14,7 +14,7 @@
       "page": 62,
       "af": {
         "1": "TIM2_CH1_ETR",
-        "2": "TIM 5_CH1",
+        "2": "TIM5_CH1",
         "3": "TIM8_ETR",
         "7": "USART2_CTS",
         "8": "UART4_TX",
@@ -170,7 +170,7 @@
       "page": 62,
       "af": {
         "0": "JTDI",
-        "1": "TIM 2_CH1 TIM 2_ETR",
+        "1": "TIM2_CH1 TIM2_ETR",
         "5": "SPI1_NSS",
         "6": "SPI3_NSS/ I2S3_WS",
         "15": "EVENTOUT"

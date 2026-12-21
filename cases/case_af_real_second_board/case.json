@@ -1,0 +1,11 @@
+{
+  "title": "案例 AF：第二块真实立创工程（F103C8T6 最小系统/扩展板）",
+  "description": "公开立创 EDA 专业版工程（GPL 3.0，允许复刻）的 .epro2 解包→ .epru 重建为 .eprj3→ 本机客户端原生导出网表。U1 = STM32F103C8T6、48 脚、X1 = 8MHz、X2 = 32.768kHz；PA11/PA12 接 USB，PB8/PB9 接 OLED，PA1 接 PWM 接口，全部来自真实网表。上游 real LED 示例的 main.c 与 Keil AXF 原样随仓库；当前固件解析器还不能读 SPL 初始化，所以固件适配性如实 PENDING，不把这份真实工程说成完整 PASS。",
+  "constraints": "constraints.json",
+  "old": "old_device.json",
+  "elf": "../../hardware/piebbcsw/firmware/fw.axf",
+  "device": "../../devices/stm32f103c8t6.json",
+  "expect": {
+    "verdict": "PENDING"
+  }
+}

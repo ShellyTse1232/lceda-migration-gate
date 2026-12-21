@@ -2372,6 +2372,13 @@ def render_limits(ctx: dict, now: str) -> list[str]:
     model_errors = ctx.get("model_errors", [])
     retried = ctx["retried"]
     attempts = attempts_summary(records)
+    redacted = any(bool(r.get("redact_input")) for r in records)
+    run_profile = _rules_profile_of_meta(meta)
+    extra_args = ""
+    if redacted:
+        extra_args += " --redact-input"
+    if run_profile and run_profile != "rules-v1":
+        extra_args += f" --rules-profile {run_profile}"
     quota_vendors = [v for v in ctx["vendors"] if (ctx.get("quota_by_vendor") or {}).get(v)]
     quota_bits = []
     for vendor in quota_vendors:
@@ -2426,8 +2433,10 @@ def render_limits(ctx: dict, now: str) -> list[str]:
              + (_rel(ctx["ledger_path"]) if ctx.get("ledger_path") else "—")
              + "`；报告由脚本生成，不手改数字。复跑命令：",
              "  ```powershell",
-             "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 3 --ablation none --tag eval --run-dir runs/<ts>-eval",
-             "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 2 --ablation no-evidence --cases <20 个门禁 id> --tag eval --run-dir runs/<ts>-eval",
+             "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 3 --ablation none"
+             + extra_args + " --tag eval --run-dir runs/<ts>-eval",
+             "  python tools/predict_ledger.py --cases-dir eval_cases --mode both --repeat 2 --ablation no-evidence"
+             + extra_args + " --cases <20 个门禁 id> --tag eval --run-dir runs/<ts>-eval",
              "  python tools/eval_report.py --run runs/<ts>-eval",
              "  ```", ""]
 

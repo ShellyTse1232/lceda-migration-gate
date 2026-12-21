@@ -112,8 +112,9 @@ RULES_V2_APPENDIX = (
 )
 
 #: 规则 profile：rules-v1 必须与旧版 RULES 逐字节相同；rules-v2 只在末尾追加澄清。
-#: rules-v3 在 v1 上追加新板语义、new_source 与构建绑定（当前门禁）；v1/v2 只用于复现历史 run。
-RULES_PROFILES = ("rules-v1", "rules-v2", "rules-v3")
+#: rules-v3 在 v1 上追加新板语义、new_source 与构建绑定；v4 再补 TIM/ADC 实例解析、
+#: AF 编号与 F1 AFIO 重映射。v1/v2/v3 只用于复现历史 run。
+RULES_PROFILES = ("rules-v1", "rules-v2", "rules-v3", "rules-v4")
 DEFAULT_RULES_PROFILE = "rules-v1"
 RULES_V2 = RULES + RULES_V2_APPENDIX
 RULES_V3_APPENDIX = (
@@ -132,7 +133,19 @@ RULES_V3_APPENDIX = (
     "kind=kicad 比 design_sha256；kind=synthetic 不判新鲜度。\n"
 )
 RULES_V3 = RULES + RULES_V2_APPENDIX + RULES_V3_APPENDIX
-RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2, "rules-v3": RULES_V3}
+RULES_V4_APPENDIX = (
+    "\n\n当前门禁补充（rules-v4；不改变三态优先级 FAIL > PENDING > PASS）：\n"
+    "- 引脚复用还包括 AF 编号：F407 约束里的 alt_function 必须与目标脚数据手册复用表一致；"
+    "固件 C 引脚表声明的 AF 编号与数据手册不一致 → FAIL。模拟通道没有 AF0–AF15 编号。\n"
+    "- CubeMX .ioc 的 S_TIMx_CHy / ADCx_INn 是共享占位信号，必须按 SH 记录解析为实际外设实例"
+    "（如 TIM1_CH1 / ADC1_IN7）后再与约束的 pins_mapping 对照；多 ADC 实例共享同一脚、"
+    "对应同一通道时不算引脚冲突。\n"
+    "- STM32F103 没有 AF0–AF15：TIM1–TIM4 按 AFIO_MAPR 的 TIMx_REMAP 选择器路由；同一 TIM 的"
+    "多个约束信号必须由同一个选择器同时路由。固件 HAL 重映射宏声明的选择器与引脚表冲突 → FAIL。\n"
+)
+RULES_V4 = RULES_V3 + RULES_V4_APPENDIX
+RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2, "rules-v3": RULES_V3,
+                    "rules-v4": RULES_V4}
 
 
 def normalize_rules_profile(profile: str | None) -> str:

@@ -39,8 +39,9 @@ _MCU_SUFFIX_RE = re.compile(r"^(STM32[A-Z0-9]+?)(TRx|TR|Tx|T|U)$", re.I)
 #: PB8.Signal=CAN1_RX；PA0-WKUP 这类带功能后缀的写法要截回 PA0。
 _IOC_SIGNAL_RE = re.compile(r"^(P[A-Z]\d+)(?:-[A-Z0-9_]+)?\.Signal=(\S+)\s*$")
 
-#: C 引脚表：{"CAN1_TX", "PB9", 9}
-_C_TABLE_RE = re.compile(r'\{\s*"([A-Za-z0-9_+\-]+)"\s*,\s*"(P[A-Z]\d{1,2})"\s*,\s*\d+\s*\}')
+#: C 引脚表：{"CAN1_TX", "PB9", 9}；第三列是 AF/重映射编号，旧表可省略。
+_C_TABLE_RE = re.compile(
+    r'\{\s*"([A-Za-z0-9_+\-]+)"\s*,\s*"(P[A-Z]\d{1,2})"\s*(?:,\s*(\d+)\s*)?\}')
 
 #: #define TARGET_MCU "STM32F407VGT6"
 _C_MCU_RE = re.compile(r'#define\s+TARGET_MCU\s+"([^"]+)"')
@@ -94,6 +95,19 @@ _IOC_DMA_CHANNEL_RE = re.compile(
 _IOC_DMA_REQUEST_RE = re.compile(
     r"^Dma\.Request\d+\s*=\s*([A-Za-z0-9_]+)\s*$", re.I)
 
+#: CubeMX 的共享外设信号表：SH.S_TIM1_CH1.0=TIM1_CH1,PWM... /
+#: SH.ADCx_IN7.0=ADC1_IN7,IN7。引脚行写的是占位名，真正实例在 SH 的右值。
+_IOC_SH_RE = re.compile(r"^SH\.(.+)\.(\d+)\s*=\s*(.+)$")
+
+#: STM32F1 HAL 的 AFIO 重映射宏。选择器值对应 RM0008 Rev 21 AFIO_MAPR 位段。
+_C_AFIO_REMAP_RE = re.compile(r"__HAL_AFIO_REMAP_(TIM[1-4])_([A-Z0-9_]+)\s*\(")
+_AFIO_REMAP_SELECTORS = {
+    "TIM1": {"DISABLE": 0, "PARTIAL": 1, "ENABLE": 3},
+    "TIM2": {"DISABLE": 0, "PARTIAL_1": 1, "PARTIAL_2": 2, "ENABLE": 3},
+    "TIM3": {"DISABLE": 0, "PARTIAL": 2, "ENABLE": 3},
+    "TIM4": {"DISABLE": 0, "ENABLE": 1},
+}
+
 
 def _unescape(text: str) -> str:
     """CubeMX 的转义：空格写作 `\\ `，冒号写作 `\\:`。"""
@@ -136,6 +150,20 @@ def _ioc_pairs(text: str) -> dict:
         prefix, name = key.split(".", 1)
         out.setdefault(prefix, {})[name] = _unescape(value)
     return out
+
+
+def _ioc_shared_signals(text: str) -> dict[str, list[str]]:
+    """解析 SH.<占位名>.<n>=<实际外设信号>,...；按索引排序保持稳定。"""
+    found: dict[str, list[tuple[int, str]]] = {}
+    for line in text.splitlines():
+        m = _IOC_SH_RE.match(line.strip())
+        if not m:
+            continue
+        placeholder, index, rhs = m.groups()
+        actual = rhs.split(",", 1)[0].strip()
+        if actual:
+            found.setdefault(placeholder, []).append((int(index), actual))
+    return {key: [name for _, name in sorted(rows)] for key, rows in found.items()}
 
 
 def _exact_div(a, b):
@@ -254,6 +282,7 @@ def normalize_mcu(name):
 
 def parse_ioc(text):
     pins = {}
+    pin_signals: dict[str, list[str]] = {}
     mcu = None
     irqs = []
     dma_instances = {}
@@ -292,6 +321,12 @@ def parse_ioc(text):
         m = _IOC_SIGNAL_RE.match(line)
         if m:
             pins[m.group(1)] = m.group(2)
+    shared = _ioc_shared_signals(text)
+    if shared:
+        for pin, raw in list(pins.items()):
+            targets = shared.get(raw)
+            if targets:
+                pin_signals[pin] = list(targets)
     for key, item in dma_instances.items():
         if item.get("stream") is not None and item.get("channel") is None:
             channel = dma_channels.get(key)
@@ -301,7 +336,8 @@ def parse_ioc(text):
     mapped = {key[0].upper() for key in dma_instances}
     unmapped = sorted(dma_requests - mapped)
     out = {"format": "ioc", "mcu": mcu, "pins": pins,
-           "irqs": sorted(set(irqs)), "dma": dma}
+           "pin_signals": pin_signals, "irqs": sorted(set(irqs)), "dma": dma,
+           "afio_remap": {}}
     if unmapped:
         out["dma_unmapped"] = unmapped
     return out
@@ -309,8 +345,14 @@ def parse_ioc(text):
 
 def parse_c(text):
     pins = {}
+    pin_signals: dict[str, list[str]] = {}
+    pin_af: dict[str, int] = {}
     for m in _C_TABLE_RE.finditer(text):
-        pins[m.group(2)] = m.group(1)
+        signal, pin, af = m.groups()
+        pins[pin] = signal
+        pin_signals.setdefault(pin, []).append(signal)
+        if af is not None:
+            pin_af[signal] = int(af)
     mcu_m = _C_MCU_RE.search(text)
     irqs = sorted({m.group(1) for m in _C_IRQ_RE.finditer(text)})
     inst: dict[str, dict] = {}
@@ -330,8 +372,14 @@ def parse_c(text):
     for handle, item in inst.items():
         request = handle[5:].upper() if handle.lower().startswith("hdma_") else handle.upper()
         dma.append({"handle": handle, "request": request, **item})
+    remap = {}
+    for timer, variant in _C_AFIO_REMAP_RE.findall(text):
+        value = _AFIO_REMAP_SELECTORS[timer].get(variant)
+        if value is not None:
+            remap[timer] = value
     return {"format": "c", "mcu": mcu_m.group(1) if mcu_m else None, "pins": pins,
-            "irqs": irqs, "dma": dma}
+            "pin_signals": pin_signals, "pin_af": pin_af,
+            "irqs": irqs, "dma": dma, "afio_remap": remap}
 
 
 def extract(path):
@@ -348,7 +396,14 @@ def extract(path):
         info["can"] = {}
     info["source"] = str(path)
     info["pins"] = dict(sorted(info["pins"].items()))
-    info["signals"] = {pin_mod.normalize(sig): pin for pin, sig in info["pins"].items()}
+    pin_signals = {pin: [sig] for pin, sig in info["pins"].items()}
+    for pin, sigs in (info.get("pin_signals") or {}).items():
+        pin_signals[pin] = list(sigs)
+    info["pin_signals"] = {pin: sigs for pin, sigs in sorted(pin_signals.items())}
+    info["signals"] = {}
+    for pin, sigs in info["pin_signals"].items():
+        for sig in sigs:
+            info["signals"][pin_mod.normalize(sig)] = pin
     return info
 
 

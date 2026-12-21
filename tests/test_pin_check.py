@@ -99,3 +99,24 @@ def test_f103_official_pin_data_covers_blue_pill_usb_and_can():
     # F103 没有 CAN2；PB9 也不能当 CAN2_RX。
     assert pin_check.check(pins, "CAN2_RX", "PB9")["ok"] is False
     assert pin_check.check(pins, "CAN1_RX", "PA11")["ok"] is True  # PA11 的 CANRX 重映射
+
+
+def test_f407_pa0_wkup_and_timer_signal_alias():
+    """官方 XML 的 PA0-WKUP 就是约束里的 PA0；TIM2_CH1 在 PA0/PA15/PA5 均可复用。"""
+    pins = pin_check.load_pin_data(OFFICIAL)
+    assert pin_check.check(pins, "TIM2_CH1", "PA0")["ok"] is True
+    assert pin_check.check(pins, "TIM2_CH1", "PA15")["ok"] is True
+    assert pin_check.check(pins, "ADC1_IN0", "PA0")["ok"] is True
+    assert pin_check.find_af(pin_check.load_af_map(
+        REPO / "devices" / "evidence" / "STM32F407VGTx.af-map.json"),
+        "PA15", "TIM2_CH1")["af"] == 1
+
+
+def test_f103_adc_shared_channel_and_timer_names():
+    """DS5319 Table 5 的 ADC12_INx / TIM2_CH1_ 是实际信号名的等价写法。"""
+    pins = pin_check.load_pin_data(
+        REPO / "devices" / "evidence" / "STM32F103C8Tx.pin-data.xml")
+    for signal, pin in (("ADC1_IN0", "PA0"), ("ADC2_IN0", "PA0"),
+                        ("ADC1_IN9", "PB1"), ("TIM2_CH1", "PA0"),
+                        ("TIM2_CH1", "PA15")):
+        assert pin_check.check(pins, signal, pin)["ok"] is True, (signal, pin)
