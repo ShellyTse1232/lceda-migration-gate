@@ -162,9 +162,9 @@ python tools/run_cases.py
 | AC 只补了 2/4 声明 | 与 K 同一份 rev2 事实，`pins_mapping` 只保留 PB12/PB6 两条声明，删掉 PD0/PD1 | `FAIL` | 「旧板→新板变化」：PD0/PD1 改了却未声明；「引脚占用与复用」：已声明的 PB12/PB6 与新板一致 → PASS；其余七项按 K 全过。迁移「部分声明」中间态（J 0/4、K 4/4）；与 K 只有 `constraints.json` 不同 |
 | AD `mcu.hse_hz` 退路 | 在 G 的 `old_device` 上去掉 `crystals`，写 `mcu.hse_hz=25000000` | `PASS` | 「板载晶振」走 `hse_hz` 退路取到 25MHz，与约束 HSE 一致；已执行的七项全 PASS。填上 SKILL 提过但此前没有案例的晶振 fallback 分支 |
 | AE 固件仍用 F103 的中断名/DMA 映射 | 旧板 F103（Blue Pill）、新板 F407（合成目标板）；固件仍声明 `USB_LP_CAN1_RX0_IRQn` 与 `DMA1_Channel5`（USART1_RX） | `FAIL` | N4：F407 向量表没有 `USB_LP_CAN1_RX0`；USART1_RX 在 F407 上只能是 DMA2 Stream2/5 Channel4，DMA1_Channel5 是 F103 的映射。无 ELF（旧中断名在 F407 上不可编译），体积 PENDING；其余执行到的判据 PASS |
-| AF 第二块真实立创工程（F103C8T6 最小系统/扩展板） | 公开可复刻 GPL-3.0 工程：`oshwhub` 云端 `.epro2` → `.epru` → `epru2eprj3.py` → 本机客户端实导 `.enet`（48 元件/213 引脚/51 网络）；U1=STM32F103C8T6，X1=8MHz，X2=32.768kHz；`pins_mapping` 取真实连接的 USB/OLED/PWM/ADC 脚。上游 LED 示例 main.c + Keil AXF 原样入库 | `PENDING`（型号/来源/晶振/引脚/时钟/体积 PASS；固件 `PENDING`） | 第二块真实立创 EDA 工程的板级事实，没拿合成件冒充。当前 `fw_pins` 不识别上游的 ST 标准外设库 SPL 写法，抽不到引脚声明 → 固件适配性如实 PENDING；体积 AXF 实测 3,932 B / 64 KB。出处与哈希见 `hardware/piebbcsw/PROVENANCE.md` |
+| AF 第二块真实立创工程（F103C8T6 最小系统/扩展板） | 公开可复刻 GPL-3.0 工程：`oshwhub` 云端 `.epro2` → `.epru` → `epru2eprj3.py` → 本机客户端实导 `.enet`（48 元件/213 引脚/51 网络）；U1=STM32F103C8T6，X1=8MHz，X2=32.768kHz；`pins_mapping` 取真实连接的 USB/OLED/PWM/ADC 脚。上游 LED 示例 main.c、system_stm32f10x.c 与 Keil AXF 原样入库 | `FAIL`（型号/来源/晶振/引脚/时钟/体积 PASS；固件 `FAIL`） | 第二块真实立创 EDA 工程的板级事实，没拿合成件冒充。`fw_pins` 从 SPL `GPIO_Init` 抽到 GPIOC13=GPIO_PC13，从 `SetSysClockTo72` 抽到 72 MHz；`pins_mapping` 的 USB/I2C/TIM2/ADC 六目标没有在 LED 固件里声明 → 固件适配性 FAIL。体积 AXF 实测 3,932 B / 64 KB。出处与哈希见 `hardware/piebbcsw/PROVENANCE.md` |
 
-新增 AE、AF 之后（32 案例）：**八道判据每一条都至少有一个 FAIL 案例**（型号 A、旧板来源 T/V、板载晶振 M、变化 I/J/U/W/AA/AC、引脚 F/J/R/U、固件 H/L/P/R/Y/AE、时钟 P、体积 C/X/AB），PENDING 路径也覆盖到「多颗晶振」「只有 RTC 晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状；晶振 fallback 由 AD 给出 PASS 正例。AF 的边界是固件抽取（SPL 未解析），不是板级事实缺口。
+新增 AE、AF 之后（32 案例）：**八道判据每一条都至少有一个 FAIL 案例**（型号 A、旧板来源 T/V、板载晶振 M、变化 I/J/U/W/AA/AC、引脚 F/J/R/U、固件 H/L/P/R/Y/AE/AF、时钟 P、体积 C/X/AB），PENDING 路径也覆盖到「多颗晶振」「只有 RTC 晶振」「缺旧板」「缺引脚映射」「缺 HSE」等形状；晶振 fallback 由 AD 给出 PASS 正例。AF 的边界是真实固件：SPL 已可读，但 LED 示例只配置 GPIOC13，六个外设迁移目标缺固件声明，故明确 FAIL，而不是板级事实缺口。
 
 **板级事实从哪来（`cases/ACCEPTANCE.md` 的「板级事实来源」列，由 `_provenance` 自动判定）：**
 立创 EDA 导出的 23 个（A/E/F/G/H/L/M/Q/Y/AF 为纯导出 10 个；J/K 含 rev2 实导 2 个；I/AA 的新板是派生 2 个；N/R/T/U/V/W/Z/AC/AD 在真实事实上加了合成改动 9 个）
@@ -242,7 +242,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据（F407）/ DS5319 Table 5（F103C8）；AF 编号取自 DS8626 Table 9 并记录页码 | 达成：F407 与 F103C8 的引脚能力表都已固定；AF 表覆盖 PA–PE 80 个脚；案例 B/D 的引脚判据都有来源 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：325 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：329 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
@@ -252,11 +252,11 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：13 份自动计划全部 FAIL→PASS（L/H/M 同时切到重建 ELF+清单），FAIL 覆盖 20/20，7 份进 human_eco | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 | 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：32 个案例（AE 补 N4 固件适配，AF 接入第二块真实立创工程）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 32/32 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
-| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：325 项测试；变异 26/26（每条先跑基线，未隔离 0）；复验 5 对；修复 13 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：329 项测试；变异 30/30（每条先跑基线，未隔离 0；新增 4 条 N4/AF 变异）；复验 5 对；修复 13 份 + human_eco 8 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测，SPL 引脚/时钟另有 3 条 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
 | 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：当前无泄漏 1,280 条完整落盘；`EVAL.md` 由脚本从 `runs/20261219T040229Z-eval-noleak/` 生成（含消融、错误分类、稳定性与 §1.4 已作答子集）；四家齐全、无配额缺口，模型侧未作答进分母；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 | 20 | 固件产物与源码绑定 | 构建清单记录 ELF / 固件文件 / 源码（以及可选的 linker）的 SHA-256；源码列表不能为空；门禁逐项复核 | 达成：B/S/P/X/AB 用 F407 最小构建清单；G/K 等 EPOCH 真实 ELF 用 `build_epoch.py --manifest` 清单；Q/M/Y 用重建变体；缺清单、空源码表、条目缺字段 → PENDING，摘要不符 → FAIL | `tools/gate.py`、`examples/f407_minimal/build.py`、`hardware/epoch20/firmware/build-src/build_epoch.py` |
 | 21 | 中断 / DMA 映射有据可查 | 固件声明的 IRQ 名进目标器件向量表；`.ioc` 的 `Dma.*.Instance`/`Channel` 或 C 的 `hdma_*` 实例/流/通道符合目标请求映射表；数据逐条带页码 | 达成：F407 82 条 IRQ + 76 条 DMA 请求；F103C8 43 条 IRQ + 35 条 DMA 请求；真实 `1.ioc` 的 OTG_FS 已核对；`.ioc`/C 两种 DMA 声明都已接入；案例 AE 的 F103 遗留名/映射被判 FAIL | `devices/evidence/*.irq-dma.json`、`tools/extract_irq_dma.py`、`cases/case_ae_irq_dma/` |
-| 22 | 第二块真实立创 EDA 工程落地 | 用第二块真实立创 EDA 工程的旧板事实跑案例，不拿合成板/其它 EDA 导入板冒充 | 达成：案例 AF 来自公开可复刻 GPL-3.0 工程（STM32F103C8T6 最小系统/扩展板），`.epro2 → .epru → .eprj3 → .enet` 实导 48 元件；板级/晶振/引脚/约束侧时钟 PASS，固件 SPL 抽取 PENDING。C/D 的 KiCad Blue Pill 仍另列，不混称第二块立创工程 | `hardware/piebbcsw/`、`cases/case_af_real_second_board/` |
+| 22 | 第二块真实立创 EDA 工程落地 | 用第二块真实立创 EDA 工程的旧板事实跑案例，不拿合成板/其它 EDA 导入板冒充 | 达成：案例 AF 来自公开可复刻 GPL-3.0 工程（STM32F103C8T6 最小系统/扩展板），`.epro2 → .epru → .eprj3 → .enet` 实导 48 元件；板级/晶振/引脚/约束侧时钟 PASS。SPL 固件已能抽：GPIOC13=GPIO_PC13、SetSysClockTo72 72MHz、完整 Keil 源集清单绑定；但 LED 示例没有配置 USB/I2C/TIM2/ADC 六目标 → 固件 FAIL、总判决 FAIL。C/D 的 KiCad Blue Pill 仍另列，不混称第二块立创工程 | `hardware/piebbcsw/`、`cases/case_af_real_second_board/` |
 | 23 | 改过旧板事实的案例不能冒充原快照 | 真改了 `old_device` 的案例必须显式声明 `project_modified` 与改动，并保留真实基线摘要 | 达成：N/Z/AD 改为 `project_modified`；基线 `enet_sha256` 仍指向真实工程，`modifications`/`_synthetic_note` 写明改了什么 | `cases/case_n_crystal_two/`、`cases/case_z_rtc_only/`、`cases/case_ad_hse_fallback/`、`tools/gate.py` |
 
 ## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
@@ -346,6 +346,22 @@ python tools/eval_report.py --run runs/<ts>-eval-noleak --copy-to-run
 ```
 
 同 run 重跑前会按 `(case, vendor, mode, repeat, ablation)` 跳过已有条目；失败可用 `--retry-errors` 只重试 error 键，但不要改题面/规则/案例。
+
+并发按当前账号限额设：主表 run 当时用 `--concurrency 8 --vendor-concurrency kimi=4`；2026-12-21 实测该 Kimi 账号为
+Tier 3（并发 50 / RPM 200 / TPM 3,000,000 / TPD 不限），rules-v5 探针用 `--concurrency 16 --vendor-concurrency kimi=16`
+跑 136 条 fields 数分钟完成、未遇 429。实际限额以当前组织为准，超限仍应退避，不建议第一次打满 50。
+
+### 7.6 rules-v5 小样本探针（不替代主表）
+
+新而无泄漏主表里的共同盲区 `case_k_real_rev2_declared`（fields 0/12）暴露了一个**题面输入缺口**：
+rules-v4 的 `board` 只有旧板 `mcu`/`crystals` 和新板 pin 表，没把新板 `new_mcu`/`new_crystals` 给模型，
+但规则要求给了 `--new` 时型号和晶振看新板。rules-v5 只给 v5 的题面补上这两个字段（不改 v1–v4 题面/规则文本），
+并在附录澄清 `board_net` 不要求与 `signal` 同名、`new_board_pins` 是现行表等。
+
+17 个带 new 板事实的案例 fields 两重复探针：rules-v4 同键 86/136 → v5 91/136（两边 error 7→5）；
+`case_k_real_rev2_declared` fields 从 0/12 到 3/12（只有 GLM 3/3 PASS），stage 行 67/96 → 73/96，
+仍有 15 行不符 + 8 行未作答。**不足以转正**：v5 不替换 `EVAL.md` 的 rules-v4 1,280 条主表，也没有跑全量。
+详见 [docs/RULES-V5-PILOT.md](docs/RULES-V5-PILOT.md) 与 `runs/20261221T080500Z-eval-rules5/ledger.json`。
 
 两种活互不依赖时，还可以让它们**并行**跑：`tools/agent_fanout.py` 按 plan 把子任务分给两个模型，
 各带自己的工具、各自落盘。本机实测同一组任务并行 9.8 s、顺序 17.4 s。用法与产物见
@@ -493,7 +509,7 @@ PENDING；`examples/f407_minimal/build.py --manifest` 与 `hardware/epoch20/firm
    p.185；SRAM 192 Kbytes，p.21，引文与页码写进 `devices/stm32f407vet6.json`）；
    立创器件库对 `C5269943` 未返回 description，因此没有采用库数据。
 10. **引脚判据的边界。** F407 用 ST 开放引脚数据，F103C8 用 DS5319 Table 5（48 脚）；F103 的引脚能力来自数据手册而不是 ST 开放数据文件。`constraints.board_pins` 只收录判定用到的目标脚；**网表 diff 需要完整旧板表**，所以「旧板→新板变化」用的是 `old_device.board_pins`（`tools/enet_facts.py` 生成）。F103C8 的 DMA2/高密度外设不在表内。
-11. **固件适配性只认已支持的声明形态。** `.ioc` 的引脚、`SH.*` 共享信号（示例 `S_TIM1_CH1 → TIM1_CH1`、`ADCx_IN1 → ADC1_IN1`）、`RCC.*`、`CAN1.*`，以及 C 固件的引脚表（第三列 AF）、`RCC_PLLCFGR` 赋值、`cfgr` 位段写入、HAL AFIO 重映射宏都能抽；从其它形态里自动抽取不在范围内，抽不到就是 PENDING。案例 AF 的上游 SPL `GPIO_Init(...)` 写法正是后一种，所以它的固件适配性如实 PENDING。
+11. **固件适配性只认已支持的声明形态。** `.ioc` 的引脚、`SH.*` 共享信号（示例 `S_TIM1_CH1 → TIM1_CH1`、`ADCx_IN1 → ADC1_IN1`）、`RCC.*`、`CAN1.*`，C 固件的引脚表（第三列 AF）、`RCC_PLLCFGR` 赋值、`cfgr` 位段写入、HAL AFIO 重映射宏，以及 STM32F10x SPL 的 `GPIO_Init`（`GPIO_<Ppin>` 占位信号）与显式 `firmware.clock_source` 指向的 `system_stm32f10x.c`（`SetSysClockTo72`，M/N/总线分频）都能抽。其它形态仍 PENDING；案例 AF 的 LED 固件现已可读，它只配置了 GPIOC13，六个外设迁移目标没有声明，故明确 FAIL。
 12. **旧板新鲜度分四种来源。** `project` 比 `enet_sha256`；`project_modified` 还要基线摘要和 `modifications`（N/Z/AD）；`kicad` 比 `design_sha256`（C/D 的真实 Blue Pill）；手写件必须显式声明 `synthetic`。未改过的真实工程仍把基线摘要存在 `old_device._provenance` 里，和旧板事实在同一个文件，不能防「改文件同时改摘要」。
 13. **触发器是可选的。** `.githooks/pre-commit`、`.githooks/commit-msg` 与 `run.ps1` 已提供；`core.hooksPath` 需要执行一次 `tools/install_hooks.ps1`（本机已设置）；CI 见 `.github/workflows/verify.yml`。
 14. **案例 G 的 ELF 是 GCC 移植，不是作者 MDK 产物。** 编译清单取自上游 `uvprojx`，startup 与链接脚本换成 GCC 版；没有上板。型号核实的是订货码字符串（DS8626），不是芯片丝印。
@@ -508,7 +524,7 @@ PENDING；`examples/f407_minimal/build.py --manifest` 与 `hardware/epoch20/firm
 23. **旧板证据链已补，但仍有边界。** 15 个同 sha 真实工程案例的 `old_device.board_pins` 已补全 100 脚；无 `--new` 时引脚判据优先用 `old_device.board_pins`。N/Z/AD 这类真改过旧板的案例改为 `project_modified`，不再冒充满快照；未改过的 project 案例仍是「声明摘要 + 文件内自摘要」，不是独立签名。旧的 Easyduino/KiCad provenance 已从 project 案例清掉，只保留在 B/AE（合成夹具引用 Blue Pill 子集）和 C/D（真实 KiCad 板）。
 24. **复验/修复到文件与预构建产物层。** `recheck.py` 已按叶子路径给出字段级差异；`repair.py` 13 份计划 + 7 份 `human_eco` 覆盖 20/20 FAIL；改固件的 3 份计划会切换 ELF 与构建清单，但用的是仓库里重建好的产物，不现场调用编译器，也不上板。门禁判「不一致」，不判「该改固件还是改约束」。
 25. **构建绑定不是密码学证明。** `build.manifest` 是普通 JSON，门禁只核对 ELF/固件/源码/链接脚本的 SHA-256 与清单一致；源码列表为空或条目缺 `path`/`sha256` → PENDING，存在 `manifest.linker` 时也会核对。能改清单的人也能同时改摘要；它拦住的是「换了 ELF 或改了 `.ioc` 却忘了更新清单」的旧洞，不是供应链签名。
-26. **现在有两块真实立创 EDA 工程，但第二块未完整 PASS。** 第一块是 EPOCH-20（rev1/rev2）；第二块是案例 AF 的 STM32F103C8T6 最小系统/扩展板（公开 GPL-3.0，允许复刻；真 `epro2 → epru → eprj3 → enet` 实导）。它的板级/晶振/引脚/72MHz 约束侧时钟/Keil AXF 体积 PASS，但上游 SPL 固件当前抽不到引脚声明，所以固件适配性 PENDING。C/D 的真实 Blue Pill 是 KiCad 导入、CERN-OHL-P-2.0，是另一类证据，不能冒充第二块立创工程。
+26. **现在有两块真实立创 EDA 工程；第二块没有完整 PASS。** 第一块是 EPOCH-20（rev1/rev2）；第二块是案例 AF 的 STM32F103C8T6 最小系统/扩展板（公开 GPL-3.0，允许复刻；真 `epro2 → epru → eprj3 → enet` 实导）。它的板级/晶振/引脚/约束侧时钟/Keil AXF 体积 PASS。SPL 引脚与 SetSysClockTo72 时钟已能解析，完整 Keil 源集与 ELF 已由 manifest 绑定；但上游 LED 示例只配置 GPIOC13，约束的 USB/I2C/TIM2/ADC 六目标没有固件声明，因此固件适配性 FAIL、总判决 FAIL。C/D 的真实 Blue Pill 是 KiCad 导入、CERN-OHL-P-2.0，是另一类证据，不能冒充第二块立创工程。
 
 ## 11. 依赖核查结论（实测，不是推断）
 

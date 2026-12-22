@@ -4,9 +4,9 @@
 
 每行回答三件事：**改哪里**（哪些输入）、**改完能不能过**（判决）、**只改了那里吗**（逐行 / 逐字段差异）。
 
-自动修复 13/13 项到达 PASS；不能自动修的 7 项见文末。
+自动修复 13/13 项到达 PASS；不能自动修的 8 项见文末。
 
-**FAIL 案例覆盖 20/20**：自动计划 13 项 + human_eco 7 项。
+**FAIL 案例覆盖 21/21**：自动计划 13 项 + human_eco 8 项。
 
 | # | 修复 | 案例 | 改前 | 改后 | 改了哪个输入 |
 | --- | --- | --- | --- | --- | --- |
@@ -345,6 +345,7 @@ ELF 切换：`D:\EDA\lceda-migration-gate\cases\case_m_crystal_mismatch\fw.elf` 
 | case_ab_flash_over_by_one | 447 B 是刻意构造的超 1 字节边界；放宽到 448 B 会变成 S 的重复，预算应由设计决定 |
 | case_x_ram_over | RAM 预算 2048 B 是刻意构造的不足；要改预算或删功能，预算不是验证工具能决定的 |
 | case_ae_irq_dma | 固件仍用 F103 的中断名/DMA 映射；要修必须把固件改到 F407 并重编 ELF，不是改声明或门禁能解决的 |
+| case_af_real_second_board | 上游 LED 示例固件只初始化 GPIOC13（GPIO_PC13），未声明 pins_mapping 的 USB/I2C/TIM2/ADC 六个目标；要 PASS 必须补固件外设初始化并重编，或由设计决定换目标，不是改声明能修的 |
 
 ## 边界
 

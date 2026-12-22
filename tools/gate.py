@@ -858,6 +858,32 @@ def check_firmware(constraints: dict, constraints_path: Path, device: dict,
     detail: list[str] = []
     pending: list[str] = []
 
+    # 可选：STM32F10x SPL 的时钟配置在独立的 system_stm32f10x.c；主 C 文件没有
+    # RCC_PLLCFGR 赋值。只有约束显式声明 clock_source 才读它，不猜同目录文件。
+    clock_source = fw.get("clock_source")
+    if isinstance(clock_source, str) and clock_source.strip():
+        cp = Path(clock_source)
+        if not cp.is_absolute():
+            cp = (constraints_path.parent / cp).resolve()
+        if not cp.is_file():
+            pending.append(f"固件时钟来源文件不存在：{cp}")
+        else:
+            try:
+                source_text = cp.read_text(encoding="utf-8", errors="replace")
+            except OSError as exc:
+                pending.append(f"固件时钟来源文件读不出来：{cp}: {exc}")
+            else:
+                spl_clock = fw_pins_mod._clock_from_spl_system(source_text)
+                if spl_clock and (not info.get("clock")
+                                  or not (info["clock"].get("pll") or {}).get("m")):
+                    info["clock"] = spl_clock
+                    pll = spl_clock.get("pll") or {}
+                    detail.append(
+                        f"SPL 时钟声明来自 {cp.name}：SetSysClockTo72 "
+                        f"M={pll.get('m')}, N={pll.get('n')}, SYSCLK={spl_clock.get('sysclk_hz')} Hz")
+                elif not spl_clock:
+                    pending.append(f"固件时钟来源文件未识别出 SPL 72MHz 配置：{cp}")
+
     fw_mcu = info.get("mcu")
     if fw_mcu and target:
         if fw_pins_mod.normalize_mcu(fw_mcu) != fw_pins_mod.normalize_mcu(target):

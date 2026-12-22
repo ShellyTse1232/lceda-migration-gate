@@ -30,28 +30,42 @@ EPOCH-20 改出来的合成件。第一块真实工程是 [EPOCH-20](../epoch20/
 > `projectId` 与原始字节摘要会随打开路径变化，因此门禁使用 `enet_facts.content_sha256`
 > （剔除 `projectId`）。复导时以该内容哈希为准。
 
-## 2. 固件原件（未冒充门禁已识别）
+## 2. 固件原件、SPL 源集与构建绑定
 
 上游附件 `板子测试工程.zip`（MD5 `135c67b60c40de554434c809077837b3`）内含两个 Keil
-工程示例。本目录只拷入 `3-1 LED闪烁` 的原件，未改动：
+工程示例。本目录只取 `3-1 LED闪烁` 的原件，未改动：
 
 | 文件 | 来源 | 字节数 | SHA-256 |
 | --- | --- | ---: | --- |
 | [`firmware/main.c`](firmware/main.c) | `3-1 LED闪烁/User/main.c` | 2,069 | `41f79e667d8e1caf1bd94a7623f2fb09cff197027239424873b145fec2824f0d` |
+| [`firmware/system_stm32f10x.c`](firmware/system_stm32f10x.c) | `3-1 LED闪烁/Start/system_stm32f10x.c` | 36,557 | `45f52950f5fc6509920fb26d1362e8457907c2d62fa455cbe3c6ce6daa974a76` |
 | [`firmware/fw.axf`](firmware/fw.axf) | `3-1 LED闪烁/Objects/Project.axf`（上游 Keil 编译产物） | 264,856 | `d4e3038d7f70532f3816c4f0c4275db93576acd372b96aa48a7055202320aa9c` |
+| [`firmware/build.json`](firmware/build.json) | 从上游 `Project.uvprojx` 的 FilePath 列表与源文件哈希生成；未在本机重编 | 11,237 | `1c6bb1fe752d57b062030d721fbc1bc2d292298a8665049fa036e2b748b245ec` |
+| [`firmware/led-project/Project.uvprojx`](firmware/led-project/Project.uvprojx) | `3-1 LED闪烁/Project.uvprojx` 原样 | 25,070 | `f78ae11f146f3c3f837eb169d103d6eae846aed1a0ba523a5d1e8f3c26f0ef2c` |
 
-**它的作用与边界**：`fw.axf` 可被 `tools/fw_size.py` 直接读：Flash 3,932 B / 65,536 B，
-RAM 1,632 B / 20,480 B（case AF 的体积项 PASS）。`main.c` 是 ST 标准外设库（SPL）写法，
-不是 CubeMX `.ioc` 或仓库 C 引脚表格式；`tools/fw_pins.py` 目前抽不到它的引脚声明，
-所以 **case AF 的固件适配性如实为 PENDING**，不能声称整个工程的固件已通过门禁。
-门禁由真实网表确认的板级部分（型号 / 来源 / 晶振 / 引脚能力 / 72 MHz 约束侧时钟）是 PASS。
-`pins_mapping` 的六条是按真实网表连接挑选的读取演示（USB、OLED I2C、PWM、ADC 共享脚），
-不代表这些功能都出现在这份 LED 示例中。
+`firmware/led-project/` 是 `Project.uvprojx` 列出的 **58 个文件**原样镜像（`Start/`、`Library/`、
+`System/`、`User/`；未改内容），另有 `Project.uvprojx` 一份作为文件集来源证据。
+[`firmware/build.json`](firmware/build.json) 的 `sources` 逐一绑定这 58 个文件加 `Project.uvprojx`
+（共 59 条，1,840,619 B）的 SHA-256，并绑定 `fw.axf` 与 `main.c`；`gate.check_build_binding` 逐条复核通过。
+这个清单只证明 **原件未改、ELF 与 Keil 源集是同一批上游产物**；本机没有重跑 Keil，也没有上板。
+
+**门禁现在能读到什么**：`fw_pins` 从 `main.c` 的 SPL `GPIO_InitStructure.GPIO_Pin=GPIO_Pin_13;
+GPIO_Init(GPIOC, &GPIO_InitStructure)` 抽出唯一引脚 `GPIOC13 → GPIO_PC13`。`constraints.firmware.clock_source`
+显式指向 `system_stm32f10x.c`，`fw_pins._clock_from_spl_system` 从 `SetSysClockTo72` 与
+`#define SYSCLK_FREQ_72MHz` 读出 HSE PLL：M=1、N=9、P=1，SYSCLK/HCLK 72 MHz、PCLK1 36 MHz、PCLK2 72 MHz；
+`HSE_VALUE` 在另一头文件所以 `hse_hz` 留空不猜（约束的 HSE 8 MHz 仍由真实晶振核对）。
+
+**判决**：`pins_mapping` 的六个迁移目标（USB_DM/DP、I2C1_SCL/SDA、TIM2_CH2、ADC1_IN0）没有出现在
+这份 LED 示例固件里（它只配置 GPIOC13），因此**固件适配性 FAIL、总判决 FAIL**；型号/旧板来源/板载晶振/
+引脚能力/约束侧时钟/体积仍 PASS。这里是把真实工程的**板级事实**和**真实但有范围的示例固件**如实对上，
+没有把「抽不到」当 PENDING，也没有伪称第二块工程完整 PASS。`pins_mapping` 是真实网表连接选出的
+迁移目标，不代表上游 LED 示例配置了这些功能。`repair.py` 将 AF 归为 `human_eco`：要 PASS 必须补固件
+外设初始化并重编，或由设计决定换目标，不是改声明能修的。
 
 ## 3. 许可
 
 上游项目为 **GPL 3.0**；本目录的 `COPYING-GPL-3.0.txt` 是许可证全文。`netlist.enet`、
-`firmware/main.c` 与 `firmware/fw.axf` 是该公开工程的派生/原件，仅作为门禁真实案例随仓库
+`firmware/main.c`、`firmware/system_stm32f10x.c`、`firmware/led-project/` 与 `firmware/fw.axf` 是该公开工程的派生/原件，仅作为门禁真实案例随仓库
 分发；仓库其余代码为 MIT。作者、链接、未改动说明与摘要见上表。
 
 ## 4. 复现（在已有公开工程缓存时）

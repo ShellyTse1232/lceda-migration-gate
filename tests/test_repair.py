@@ -53,6 +53,7 @@ def test_human_eco_keeps_the_unfixable():
     cases = {item["case"] for item in repair.HUMAN_ECO}
     assert "case_c_size" in cases
     assert "case_f_pin_conflict" in cases
+    assert "case_af_real_second_board" in cases
 
 
 def test_unknown_find_is_an_error(tmp_path):
@@ -68,7 +69,7 @@ def test_render_lists_repairs_and_human_eco(tmp_path):
     text = repair.render(rows)
     assert "修复复验表" in text
     assert "自动修复 13/13" in text
-    assert "FAIL 案例覆盖 20/20" in text
+    assert "FAIL 案例覆盖 21/21" in text
     assert "human_eco" in text and "case_c_size" in text
     assert "不是把门禁调松" in text
     assert "改哪边" in text and "为什么不是调松" in text
@@ -118,7 +119,7 @@ def test_all_fail_cases_are_covered_by_plan_or_human_eco():
             fail_cases.append(case_json.parent.name)
     covered = {p.case for p in repair.PLANS} | {x["case"] for x in repair.HUMAN_ECO}
     assert set(fail_cases) <= covered, sorted(set(fail_cases) - covered)
-    assert len(fail_cases) == 20
+    assert len(fail_cases) == 21
 
 
 def test_every_plan_declares_which_side_and_why_not_loosened():

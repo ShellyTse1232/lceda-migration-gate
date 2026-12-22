@@ -39,6 +39,47 @@ def test_parse_c_table(tmp_path):
     assert info["pin_af"] == {"CAN1_TX": 9, "USB_DM": 10}
 
 
+def test_parse_c_spl_gpio_init(tmp_path):
+    p = tmp_path / "main.c"
+    p.write_text(
+        "/* GPIO_InitStructure.GPIO_Pin = GPIO_Pin_0; */\n"
+        "GPIO_InitTypeDef GPIO_InitStructure;\n"
+        "GPIO_InitStructure.GPIO_Pin = GPIO_Pin_13;\n"
+        "GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;\n"
+        "GPIO_Init(GPIOC, &GPIO_InitStructure);\n",
+        encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["pins"] == {"PC13": "GPIO_PC13"}
+    assert info["signals"] == {"GPIO_PC13": "PC13"}
+    assert info["spl_gpio"] == [{
+        "pin": "PC13", "port": "GPIOC", "mask": "GPIO_Pin_13",
+        "mode": "GPIO_Mode_Out_PP", "signal": "GPIO_PC13"}]
+
+
+def test_parse_c_spl_gpio_init_multiple_pins(tmp_path):
+    p = tmp_path / "multi.c"
+    p.write_text(
+        "GPIO_InitTypeDef s;\n"
+        "s.GPIO_Pin = GPIO_Pin_6 | GPIO_Pin_7;\n"
+        "s.GPIO_Mode = GPIO_Mode_Out_PP;\n"
+        "GPIO_Init(GPIOB, &s);\n",
+        encoding="utf-8")
+    info = fw_pins.extract(p)
+    assert info["pins"] == {"PB6": "GPIO_PB6", "PB7": "GPIO_PB7"}
+    assert [x["pin"] for x in info["spl_gpio"]] == ["PB6", "PB7"]
+
+
+def test_clock_from_spl_system_stm32f10x():
+    p = REPO / "hardware" / "piebbcsw" / "firmware" / "system_stm32f10x.c"
+    ck = fw_pins._clock_from_spl_system(p.read_text(encoding="utf-8"))
+    assert ck["source"] == "spl"
+    assert ck["pll"] == {"m": 1, "n": 9, "p": 1, "q": None}
+    assert ck["sysclk_hz"] == 72_000_000
+    assert ck["pclk1_hz"] == 36_000_000
+    assert ck["pclk2_hz"] == 72_000_000
+    assert ck["sysclk_source"] == "HSE"
+
+
 def test_parse_ioc_resolves_tim_and_adc_shared_signals(tmp_path):
     p = tmp_path / "1.ioc"
     p.write_text(

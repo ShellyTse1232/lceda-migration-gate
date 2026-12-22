@@ -4,6 +4,53 @@
 
 ---
 
+## 2026-12-21 · SPL 抽取收口 AF + N4 补 4 条变异 + 提交/推送
+
+### 做了什么
+
+- **N4 判据补 4 条变异**（`tools/mutate.py`）：约束 AF 编号写错（`pin-alt-wrong`）、C 表 AF 写错
+  （`fw-c-af-wrong`）、`.ioc` SH 实例指向错外设（`ioc-sh-wrong`）、器件缺 `af_map` 应 PENDING
+  （`af-map-missing`）。`mutate.py` 从 26/26 到 **30/30**，0 漏判 / 0 未隔离 / 0 语义偏差。
+- **STM32F10x SPL 固件现在可读**（`tools/fw_pins.py`）：
+  - `GPIO_InitStructure.GPIO_Pin = ...` + `GPIO_Init(GPIOx, &...)` → `GPIO_<Ppin>` 占位信号
+    （案例 AF 的 LED 固件抽到 `GPIOC13 → GPIO_PC13`；多处 assignment/OR 组合/注释不会被误当配置）；
+  - 新增显式 `constraints.firmware.clock_source`：读 `system_stm32f10x.c` 的 `SetSysClockTo72`
+    与 `#define SYSCLK_FREQ_72MHz`，解得 M=1,N=9,P=1、SYSCLK 72MHz、PCLK1 36MHz、PCLK2 72MHz；
+    `hse_hz` 在另一头文件，留空不猜；
+  - `gate.check_firmware` 用该时钟做固件侧比对；没写 `clock_source` 时行为不变。
+- **AF 的判决从 PENDING 变明确 FAIL**：上游 LED 固件只配置 GPIOC13，六个 `pins_mapping` 目标
+  （USB_DM/DP、I2C1_SCL/SDA、TIM2_CH2、ADC1_IN0）没有在固件中声明 → 固件适配性 FAIL、总判决 FAIL；
+  型号/来源/晶振/引脚/约束侧时钟/体积仍 PASS。`case.json`/constraints/测试/ACCEPTANCE 同步；
+  没有为了 PASS 改约束目标或合成 C 表。
+- **构建绑定落到 AF**：`hardware/piebbcsw/firmware/led-project/` 原样镜像 `Project.uvprojx` 列出的
+  58 个文件（加 `Project.uvprojx`，共 59 条），`build.json` 逐项绑 SHA-256，并绑 `main.c`、`fw.axf`
+  （上游 Keil 原件，不重编）。`constraints.build.manifest` 让 `check_build_binding` 通过；清单只证明
+  原件未改，不证明可在本机重编或上板。
+- `repair.py` 将 AF 归入 `human_eco`（要补固件并重编/或改设计目标，不是改声明）；FAIL 覆盖
+  21/21（自动计划 13 + human_eco 8）。`run_cases.py`/`mutate.py`/`repair.py` 报告已重生成。
+- 上一步的里程碑已提交并推送：`b96c4ac`（N4 重映射、第二真实工程、1,280 条无泄漏 EVAL）。
+- **rules-v5 小样本归因（不转正）**：v4 题面的 `_compact_board` 只给旧板 mcu/crystals 和新板 pins，
+  **漏了 new_mcu/new_crystals**，导致 K 的型号/晶振阶段被判 PENDING。v5 只给 v5 题面补两字段 +
+  澄清 `board_net` 不比 signal 同名、new_board_pins 为现行表、change_kind 仅说明、verified=false 不使固件 PENDING；
+  v1–v4 题面/规则冻结。17 new 板案 fields×2：v4 同键 86/136 → v5 91/136；K fields 0/12→3/12，
+  stage 行 67/96→73/96（仍有 15 行不符+8 行未作答），5 条 MiniMax 空响应。**不足以转正**，全量主表仍 rules-v4。
+
+### 拿什么证明
+
+- `python -m pytest tests -q`：**329 passed**（新增 3 条 SPL 引脚/时钟测试）。
+- `python tools/verify.py --skip-models`：**329 passed + 32/32 案例**。
+- `python tools/mutate.py`：**30/30**；`python tools/repair.py --all`：自动 13/13 到 PASS、FAIL 覆盖 21/21。
+- 直接用 `gate.run` 跑 AF：总判决 FAIL，固件适配性 FAIL（6 条缺失信号）；细节含
+  `SPL 时钟声明来自 system_stm32f10x.c：SetSysClockTo72 M=1, N=9, SYSCLK=72000000 Hz` 和
+  `PLL_N：固件 9 与约束一致`，`构建清单` 绑定通过。
+
+### 还差什么 / 边界
+
+- SPL 解析仍是模式级：只支持 `GPIO_Init` 的两段式 GPIO_Pin 赋值与 `SetSysClockTo72` 这一个
+  标准时钟函数；不推导重映射、不还原外设信号，也不把 GPIO 占位 `GPIO_<Ppin>` 当 CAN/I2C 等外设信号。
+- AF 仍然没有完整 PASS；要 PASS 必须让固件真的配置六个外设目标并重编 ELF，或由设计决定缩小迁移目标。
+- 完整 Keil 清单不重跑编译（本地没有 ARMCC）；只绑了源文件与 ELF 的原样 SHA-256。
+
 ## 2026-12-19 · N4 收口：TIM/ADC 实例、AF 编号、F103 重映射；第二块真实立创工程
 
 ### 做了什么

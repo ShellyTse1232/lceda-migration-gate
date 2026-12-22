@@ -2,7 +2,7 @@
 
 由 ```python tools/mutate.py``` 生成，不要手改。
 
-击杀 26/26（100.0%）；漏判 0；语义偏差 0；未隔离 0；变异失败 0。
+击杀 30/30（100.0%）；漏判 0；语义偏差 0；未隔离 0；变异失败 0。
 
 | # | 变异 | 案例 | 目标环节 | 基线 | 预期 | 实际 | 结论 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -32,6 +32,10 @@
 | 24 | new-board-mcu-wrong | case_k_real_rev2_declared | 型号一致性 | PASS | FAIL | FAIL | 击杀 |
 | 25 | build-manifest-elf | case_g_real_hold | 固件适配性 | PASS | FAIL | FAIL | 击杀 |
 | 26 | kicad-source-sha | case_c_size | 旧板事实来源 | PASS | FAIL | FAIL | 击杀 |
+| 27 | pin-alt-wrong | case_s_size_exact | 引脚占用与复用 | PASS | FAIL | FAIL | 击杀 |
+| 28 | fw-c-af-wrong | case_s_size_exact | 固件适配性 | PASS | FAIL | FAIL | 击杀 |
+| 29 | ioc-sh-wrong | case_g_real_hold | 固件适配性 | PASS | FAIL | FAIL | 击杀 |
+| 30 | af-map-missing | case_s_size_exact | 引脚占用与复用 | PASS | PENDING | PENDING | 击杀 |
 
 ## 每条变异在证明什么
 
@@ -63,10 +67,14 @@
 | new-board-mcu-wrong | 新板主控改成 VGT6，约束目标是 VET6TR：换主控必须读新板 |
 | build-manifest-elf | 构建清单的 ELF 摘要改一位：旧 ELF 与清单不一致，构建绑定必须拦住 |
 | kicad-source-sha | 真实 Blue Pill 的 KiCad 原理图摘要改一位：旧板事实与声明不是同一版 |
+| pin-alt-wrong | 约束把 USB_DM 在 PA11 的 AF 写成 AF0，数据手册是 AF10 |
+| fw-c-af-wrong | C 固件引脚表把 USB_DM/PA11 的 AF 写成 0，但 Table 9 要求 AF10 |
+| ioc-sh-wrong | 约束要求 TIM1_CH1=PA8，.ioc 的 SH 记录却把 S_TIM1_CH1 指向 TIM2_CH1 |
+| af-map-missing | 器件缺 af_map：约束声明了 AF 编号却没有数据手册表，不能签 PASS |
 
 ## 边界
 
 - 变异只改案例输入，不改 `tools/` 的代码；门禁的判定函数保持原样。
-- 击杀率不是覆盖率：目录里只有 26 条，新增判据时应同步加变异。
+- 击杀率不是覆盖率：目录里只有 30 条，新增判据时应同步加变异。
 - 每条变异先跑原案例做基线；目标环节基线已同判的变异计入「未隔离」，不算击杀。
 - 等价变异会虚高击杀率；每条变异都写清「为什么这是缺陷」，可逐条复核。

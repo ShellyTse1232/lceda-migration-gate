@@ -114,7 +114,7 @@ RULES_V2_APPENDIX = (
 #: 规则 profile：rules-v1 必须与旧版 RULES 逐字节相同；rules-v2 只在末尾追加澄清。
 #: rules-v3 在 v1 上追加新板语义、new_source 与构建绑定；v4 再补 TIM/ADC 实例解析、
 #: AF 编号与 F1 AFIO 重映射。v1/v2/v3 只用于复现历史 run。
-RULES_PROFILES = ("rules-v1", "rules-v2", "rules-v3", "rules-v4")
+RULES_PROFILES = ("rules-v1", "rules-v2", "rules-v3", "rules-v4", "rules-v5")
 DEFAULT_RULES_PROFILE = "rules-v1"
 RULES_V2 = RULES + RULES_V2_APPENDIX
 RULES_V3_APPENDIX = (
@@ -144,8 +144,22 @@ RULES_V4_APPENDIX = (
     "多个约束信号必须由同一个选择器同时路由。固件 HAL 重映射宏声明的选择器与引脚表冲突 → FAIL。\n"
 )
 RULES_V4 = RULES_V3 + RULES_V4_APPENDIX
+RULES_V5_APPENDIX = (
+    "\n\n当前门禁补充（rules-v5；只修正输入语义与口径，不改变三态优先级）：\n"
+    "- 给了新板时，题面的 new_mcu / new_crystals 就是「新板」的 mcu / crystals 事实。\n"
+    "  型号一致性必须用 target_mcu_model 对 new_mcu；板载晶振必须用 clock_requirements.hse_hz 对\n"
+    "  new_crystals。board.mcu / board.crystals 是旧板迁移前事实，不能因它们看起来像旧板就报 PENDING。\n"
+    "- board.new_board_pins 是给了新板后的现行脚→网络表；引脚占用与复用看它，不拿旧 board_pins 的旧网络\n"
+    "  否新板。pins_mapping.board_net 是目标脚在新板上的网络名，不要求与 signal 同名（如 CAN1_TX 可以\n"
+    "  接到 CAN_2_TX 网络）；与 new_board_pins[target_pin] 一致即视为已声明。\n"
+    "- 旧板→新板变化：若新板某脚的 net 与旧板不同，且该脚已在 pins_mapping 里以 target_pin 与\n"
+    "  board_net 声明（change_kind / peripheral 只是说明字段），该脚算已声明，不得因此判 FAIL 或 PENDING。\n"
+    "- 固件声明是否齐备只看已抽出的 firmware 段（pins / clock / can）；verified=false 只是约束段填写状态，\n"
+    "  不使固件适配性 PENDING；不要在没有相反固件证据时判固件 FAIL。\n"
+)
+RULES_V5 = RULES_V4 + RULES_V5_APPENDIX
 RULES_BY_PROFILE = {"rules-v1": RULES, "rules-v2": RULES_V2, "rules-v3": RULES_V3,
-                    "rules-v4": RULES_V4}
+                    "rules-v4": RULES_V4, "rules-v5": RULES_V5}
 
 
 def normalize_rules_profile(profile: str | None) -> str:
@@ -315,7 +329,8 @@ def _pin_capabilities(case: dict, ablation: str = "none") -> dict:
     return out
 
 
-def visible_input(case: dict, ablation: str = "none", redact: bool = False) -> dict:
+def visible_input(case: dict, ablation: str = "none", redact: bool = False,
+                  include_new_board_details: bool = False) -> dict:
     """模型能看到的全部信息：输入与规则，不含任何门禁输出。
 
     ablation="no-evidence" 只去掉 ELF 段表（保留 present）与引脚能力（置 null）；
@@ -330,6 +345,10 @@ def visible_input(case: dict, ablation: str = "none", redact: bool = False) -> d
                           "description": case["spec"].get("description")})
     constraints = _redact_constraints(case["constraints"]) if redact else case["constraints"]
     board = _compact_board(case["old_data"], case["new_data"])
+    if include_new_board_details and case.get("new_data"):
+        board = dict(board)
+        board["new_mcu"] = case["new_data"].get("mcu")
+        board["new_crystals"] = case["new_data"].get("crystals")
     if redact:
         board = _redact_tree(board)
     return {
@@ -354,7 +373,8 @@ def visible_input(case: dict, ablation: str = "none", redact: bool = False) -> d
 def build_prompt(case: dict, ablation: str = "none",
                  rules_profile: str = DEFAULT_RULES_PROFILE,
                  redact: bool = False) -> tuple[str, str]:
-    visible = visible_input(case, ablation, redact=redact)
+    visible = visible_input(case, ablation, redact=redact,
+                            include_new_board_details=(rules_profile == "rules-v5"))
     user = ("按规则预测这个案例。直接输出 JSON，不要思考过程，不要解释。\n"
             "输出形状：\n" + json.dumps(SCHEMA, ensure_ascii=False, indent=2)
             + "\n\n案例输入：\n" + json.dumps(visible, ensure_ascii=False, indent=2))
@@ -365,7 +385,8 @@ def build_stage_prompt(case: dict, ablation: str = "none",
                        rules_profile: str = DEFAULT_RULES_PROFILE,
                        redact: bool = False) -> tuple[str, str]:
     """逐环节模式：不给总判决，避免把「聚合错误」算成「判据错误」。"""
-    visible = visible_input(case, ablation, redact=redact)
+    visible = visible_input(case, ablation, redact=redact,
+                            include_new_board_details=(rules_profile == "rules-v5"))
     user = ("按规则给 8 个环节各一个判决；不要给总判决，总判决由工具按规则合成。"
             "直接输出 JSON，不要思考过程，不要解释。\n输出形状：\n"
             + json.dumps(STAGE_SCHEMA, ensure_ascii=False, indent=2)

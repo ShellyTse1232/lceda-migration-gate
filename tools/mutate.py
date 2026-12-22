@@ -328,6 +328,48 @@ def m_kicad_source_sha(ctx: MutCtx) -> None:
     old_source["design_sha256"] = sha[:-1] + ("0" if sha[-1] != "0" else "1")
 
 
+def m_pin_alt_wrong(ctx: MutCtx) -> None:
+    """约束把 USB_DM 在 PA11 的 AF 写成 AF0；DS8626 Table 9 是 AF10。"""
+    for item in ctx.constraints.get("pins_mapping") or []:
+        if item.get("signal") == "USB_DM":
+            if item.get("alt_function") != 10:
+                raise ValueError("案例夹具的 USB_DM.alt_function 不是 10")
+            item["alt_function"] = 0
+            return
+    raise ValueError("约束里没有 USB_DM")
+
+
+def m_fw_c_af_wrong(ctx: MutCtx) -> None:
+    """C 固件把 USB_DM 的 AF 写成 AF0；同脚同信号的 Table 9 要求 AF10。"""
+    before = '{"USB_DM", "PA11", 10}'
+    if before not in _fw_text(ctx):
+        raise ValueError("固件 C 引脚表里没有 USB_DM/PA11 AF10")
+    _put_fw(ctx, _fw_text(ctx).replace(before, '{"USB_DM", "PA11", 0}'),
+            "fw-af-wrong.c")
+
+
+def m_ioc_sh_wrong(ctx: MutCtx) -> None:
+    """约束要求 TIM1_CH1=PA8；.ioc 的 SH 记录却把 S_TIM1_CH1 指向 TIM2_CH1。"""
+    mapping = ctx.constraints.setdefault("pins_mapping", [])
+    if not any(x.get("signal") == "TIM1_CH1" for x in mapping):
+        mapping.append({"signal": "TIM1_CH1", "target_pin": "PA8",
+                        "board_net": "WS2812", "alt_function": 1})
+    before = "SH.S_TIM1_CH1.0=TIM1_CH1"
+    if before not in _fw_text(ctx):
+        raise ValueError(".ioc 里没有 SH.S_TIM1_CH1.0=TIM1_CH1")
+    _put_fw(ctx, _fw_text(ctx).replace(before, "SH.S_TIM1_CH1.0=TIM2_CH1"),
+            "fw-sh-wrong.ioc")
+
+
+def m_af_map_missing(ctx: MutCtx) -> None:
+    """器件文件的 af_map 丢失：约束声明了 AF 编号，但没有表可核对，必须 PENDING。"""
+    dev = json.loads(ctx.device.read_text(encoding="utf-8"))
+    if not dev.get("af_map"):
+        raise ValueError("器件文件没有 af_map")
+    dev.pop("af_map")
+    ctx.device = ctx.write_json("device-no-af-map.json", dev)
+
+
 def _crystal_hz(value) -> int:
     """从晶振描述里取频率；与 gate.board_hse 的 MHz 判定同口径。"""
     m = re.search(r"(\d+(?:\.\d+)?)\s*(M|k)Hz", str(value or ""), re.I)
@@ -430,6 +472,18 @@ MUTATIONS: list[Mutation] = [
     Mutation("kicad-source-sha", "case_c_size", "旧板事实来源", ("FAIL",),
              "真实 Blue Pill 的 KiCad 原理图摘要改一位：旧板事实与声明不是同一版",
              m_kicad_source_sha),
+    Mutation("pin-alt-wrong", "case_s_size_exact", "引脚占用与复用", ("FAIL",),
+             "约束把 USB_DM 在 PA11 的 AF 写成 AF0，数据手册是 AF10",
+             m_pin_alt_wrong),
+    Mutation("fw-c-af-wrong", "case_s_size_exact", "固件适配性", ("FAIL",),
+             "C 固件引脚表把 USB_DM/PA11 的 AF 写成 0，但 Table 9 要求 AF10",
+             m_fw_c_af_wrong),
+    Mutation("ioc-sh-wrong", "case_g_real_hold", "固件适配性", ("FAIL",),
+             "约束要求 TIM1_CH1=PA8，.ioc 的 SH 记录却把 S_TIM1_CH1 指向 TIM2_CH1",
+             m_ioc_sh_wrong),
+    Mutation("af-map-missing", "case_s_size_exact", "引脚占用与复用", ("PENDING",),
+             "器件缺 af_map：约束声明了 AF 编号却没有数据手册表，不能签 PASS",
+             m_af_map_missing),
 ]
 
 

@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "case_id": "case_af_real_second_board",
   "generated_by": "手工整理（板级事实由 tools/enet_facts.py 从公开立创 EDA 工程导出，未改网表）",
-  "note": "第二块真实立创 EDA 工程：STM32F103C8T6 最小系统板和扩展板（公开、允许复刻，GPL 3.0）。本案例验证旧板来源/主控/晶振/引脚能力来自真实工程；上游 LED 示例 main.c 使用 ST 标准外设库，当前 fw_pins 只认 .ioc 与项目 C 引脚表，故固件适配性应 PENDING，不冒充已核过固件。pins_mapping 是按实际网表连接选出的门禁读取演示，不代表上游固件配置。",
+  "note": "第二块真实立创 EDA 工程：STM32F103C8T6 最小系统板和扩展板（公开、允许复刻，GPL 3.0）。本案例验证旧板来源/主控/晶振/引脚能力来自真实工程。pins_mapping 是按真实网表连接选出的迁移目标（USB、OLED I2C、PWM、ADC），不代表上游 LED 示例的固件配置；fw_pins 现已从 SPL GPIO_Init 抽出 GPIOC13=GPIO_PC13，从 system_stm32f10x.c 抽到 SetSysClockTo72，因此能明确判出这六个目标未由固件声明：固件适配性 FAIL、总判决 FAIL，而不是把抽不到当 PENDING。",
   "provenance": {
     "kind": "project",
     "url": "https://oshwhub.com/team_piebbcsw/new-project_2025-07-05_16-32-13",
@@ -120,8 +120,12 @@
   },
   "firmware": {
     "pins": "../../hardware/piebbcsw/firmware/main.c",
+    "clock_source": "../../hardware/piebbcsw/firmware/system_stm32f10x.c",
     "mcu": "STM32F103C8T6",
-    "note": "上游附件 板子测试工程.zip 的 3-1 LED闪烁/User/main.c 原样；SPL 写法不在 fw_pins 的可识别格式内。"
+    "note": "上游附件 板子测试工程.zip 的 3-1 LED闪烁/User/main.c 与 Start/system_stm32f10x.c 原样；fw_pins 解析 SPL GPIO_Init 与 SetSysClockTo72 声明。"
+  },
+  "build": {
+    "manifest": "../../hardware/piebbcsw/firmware/build.json"
   },
   "old_source": {
     "kind": "project",

@@ -1279,7 +1279,7 @@ def test_default_prompts_match_old_snapshot_for_all_eval_cases():
 
 
 def test_rules_v2_only_appends_two_clarifications():
-    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2", "rules-v3", "rules-v4")
+    assert pl.RULES_PROFILES == ("rules-v1", "rules-v2", "rules-v3", "rules-v4", "rules-v5")
     assert pl.DEFAULT_RULES_PROFILE == "rules-v1"
     assert pl.rules_for_profile() == pl.RULES
     assert pl.rules_for_profile("rules-v1") == pl.RULES
@@ -1425,6 +1425,20 @@ def test_rules_v4_mentions_tim_adc_instance_af_and_afio_remap():
                    "AFIO_MAPR", "TIMx_REMAP", "同一个选择器"):
         assert needle in body, needle
     assert pl.rules_for_profile("rules-v3") == pl.RULES_V3   # 历史 profile 仍冻结
+
+
+def test_rules_v5_adds_new_board_facts_without_changing_old_profiles():
+    assert pl.RULES_V5.startswith(pl.RULES_V4)
+    for needle in ("new_mcu", "new_crystals", "new_board_pins", "change_kind", "board_net"):
+        assert needle in pl.rules_for_profile("rules-v5"), needle
+    assert pl.rules_for_profile("rules-v4") == pl.RULES_V4   # 历史 profile 仍冻结
+
+    case = pl.load_case(case_dir("case_k_real_rev2_declared"))
+    _, old_user = pl.build_prompt(case, "none", "rules-v4", True)
+    _, new_user = pl.build_prompt(case, "none", "rules-v5", True)
+    assert '"new_mcu"' not in old_user and '"new_crystals"' not in old_user
+    assert '"new_mcu"' in new_user and '"new_crystals"' in new_user
+    assert '"new_board_pins"' in new_user and '"net_swap"' in new_user
 
 
 def test_run_ledger_records_rules_profile_and_prompt_sha_for_both_modes(

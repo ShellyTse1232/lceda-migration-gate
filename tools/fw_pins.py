@@ -108,6 +108,113 @@ _AFIO_REMAP_SELECTORS = {
     "TIM4": {"DISABLE": 0, "ENABLE": 1},
 }
 
+#: STM32F10x 标准外设库（SPL）的两段式 GPIO 初始化：
+#:   GPIO_InitStructure.GPIO_Pin = GPIO_Pin_13;
+#:   GPIO_Init(GPIOC, &GPIO_InitStructure);
+_C_GPIO_INIT_EVENT_RE = re.compile(
+    r"(?P<var1>\w+)\s*\.\s*GPIO_Pin\s*=\s*(?P<expr>[^;]+);"
+    r"|\bGPIO_Init\s*\(\s*(?P<port>GPIO[A-G])\s*,\s*&\s*(?P<var2>\w+)\s*\)\s*;")
+_C_GPIO_MODE_RE = re.compile(r"(\w+)\s*\.\s*GPIO_Mode\s*=\s*([^;]+);")
+
+
+def _strip_c_comments(text: str) -> str:
+    """去注释但保留换行，避免 SPL 注释里的示例被当成真实配置。"""
+    return re.sub(r"/\*.*?\*/|//[^\n]*",
+                  lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+
+
+def _balanced_block(text: str, open_index: int) -> str | None:
+    """从 { 的位置起返回括号内的文本（简化词法：调用前已经去掉 C 注释）。"""
+    depth = 0
+    for i in range(open_index, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_index + 1:i]
+    return None
+
+
+def _spl_gpio_pins(text: str) -> list[dict]:
+    """抽 STM32F10x SPL 的 GPIO_Init 引脚声明。
+
+    约束里的外设信号名在 SPL 的通用 GPIO 初始化里不可见；这里把它记成
+    ``GPIO_<Ppin>``（如 GPIO_PC13），只用于固件适配性时暴露“这个脚被配置了”，
+    不冒充 CAN/I2C/TIM 等外设信号，也不猜 AF 编号（F103 没有 F4 式 AF0–15）。
+    """
+    clean = _strip_c_comments(text)
+    modes = {m.group(1): " ".join(m.group(2).split())
+             for m in _C_GPIO_MODE_RE.finditer(clean)}
+    pin_expr: dict[str, str] = {}
+    out: list[dict] = []
+    seen: set[str] = set()
+    for event in _C_GPIO_INIT_EVENT_RE.finditer(clean):
+        if event.group("var1"):
+            pin_expr[event.group("var1")] = " ".join(event.group("expr").split())
+            continue
+        port, var = event.group("port"), event.group("var2")
+        expr = pin_expr.get(var) or ""
+        for number in re.findall(r"\bGPIO_Pin_(\d+)\b", expr):
+            pin = f"P{port[-1]}{number}"
+            if pin in seen:
+                continue
+            seen.add(pin)
+            out.append({"pin": pin, "port": port, "mask": expr,
+                        "mode": modes.get(var), "signal": f"GPIO_{pin}"})
+    return out
+
+
+def _clock_from_spl_system(text: str) -> dict | None:
+    """从 STM32F10x SPL 的 system_stm32f10x.c 抽 SetSysClockTo72 的时钟声明。
+
+    条件是 SetSysClockTo72 的函数定义与当前 ``#define SYSCLK_FREQ_72MHz`` 同时在文件里；
+    这是声明推断，不等于实际板卡时序验证。HSE_VALUE 在另一个头文件，本函数不猜。
+    """
+    clean = _strip_c_comments(text)
+    sysdefs = re.findall(r"(?m)^\s*#\s*define\s+SYSCLK_FREQ_(\d+)MHz\s+(\d+)\s*$", clean)
+    if not sysdefs:
+        return None
+    m = re.search(r"\bvoid\s+SetSysClockTo72\s*\(\s*void\s*\)\s*\{", clean)
+    if not m:
+        return None
+    body = _balanced_block(clean, m.end() - 1)
+    if body is None:
+        return None
+    n_m = re.search(r"\bRCC_CFGR_PLLMULL(\d+)\b", body)
+    if not n_m:
+        return None
+    n = int(n_m.group(1))
+    if "RCC_CFGR_PLLSRC_HSE" in body:
+        source = "HSE"
+        mdiv = 2 if "RCC_CFGR_PLLXTPRE_HSE_Div2" in body else 1
+    elif "RCC_CFGR_PLLSRC_HSI_Div2" in body:
+        source = "HSI"
+        mdiv = 2
+    else:
+        return None
+    sysclk = int(sysdefs[-1][1])
+    ahb_m = re.search(r"RCC_CFGR_HPRE_DIV(\d+)", body)
+    ahb = int(ahb_m.group(1)) if ahb_m else 1
+    apb1_m = re.search(r"RCC_CFGR_PPRE1_DIV(\d+)", body)
+    apb2_m = re.search(r"RCC_CFGR_PPRE2_DIV(\d+)", body)
+    apb1 = int(apb1_m.group(1)) if apb1_m else 1
+    apb2 = int(apb2_m.group(1)) if apb2_m else 1
+    hclk = sysclk // ahb if ahb else None
+    return {
+        "source": "spl",
+        "hse_hz": None,             # HSE_VALUE 在 stm32f10x.h，不在系统文件里
+        "hse_source": None,
+        "pll": {"m": mdiv, "n": n, "p": 1, "q": None},
+        "sysclk_hz": sysclk,
+        "hclk_hz": hclk,
+        "pclk1_hz": hclk // apb1 if hclk and apb1 else None,
+        "pclk2_hz": hclk // apb2 if hclk and apb2 else None,
+        "vco_in_hz": None, "vco_out_hz": None, "pll48_hz": None,
+        "ahb_prescaler": ahb, "apb1_prescaler": apb1, "apb2_prescaler": apb2,
+        "sysclk_source": source,
+    }
+
 
 def _unescape(text: str) -> str:
     """CubeMX 的转义：空格写作 `\\ `，冒号写作 `\\:`。"""
@@ -353,6 +460,14 @@ def parse_c(text):
         pin_signals.setdefault(pin, []).append(signal)
         if af is not None:
             pin_af[signal] = int(af)
+    spl_gpio = _spl_gpio_pins(text)
+    for item in spl_gpio:
+        pin = item["pin"]
+        signal = item["signal"]
+        if pin not in pins:
+            pins[pin] = signal
+        if signal not in pin_signals.setdefault(pin, []):
+            pin_signals[pin].append(signal)
     mcu_m = _C_MCU_RE.search(text)
     irqs = sorted({m.group(1) for m in _C_IRQ_RE.finditer(text)})
     inst: dict[str, dict] = {}
@@ -379,7 +494,8 @@ def parse_c(text):
             remap[timer] = value
     return {"format": "c", "mcu": mcu_m.group(1) if mcu_m else None, "pins": pins,
             "pin_signals": pin_signals, "pin_af": pin_af,
-            "irqs": irqs, "dma": dma, "afio_remap": remap}
+            "irqs": irqs, "dma": dma, "afio_remap": remap,
+            "spl_gpio": spl_gpio}
 
 
 def extract(path):
