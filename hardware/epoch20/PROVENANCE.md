@@ -26,6 +26,19 @@
 **边界**：这是 GCC 移植，不是作者 MDK-ARM 二进制的复现，体积与指令不可能逐字节一致；没有上板，
 结论止于「能编译、能链接、门禁能量体积」。
 
+## 3. `firmware/source-snapshot/` 与 `build-full.json`（2026-12-23，签核证据夹具）
+
+- `build.json` 保留原生成时内容（只列 `1.ioc` 与 linker）。签核资格层指出它没有绑定全部 C 编译单元，
+  因此另建 `build-full.json`：同一份 ELF 的摘要不变，`sources` 逐项绑定
+  `source-snapshot/` 中 36 个编译单元与编译头文件闭包（82 个源码文件，全部来自同一 GPL-3.0 上游
+  `EPOCH-MAIN.7z` 的 `fw/EPOCH-MAIN/1` 树，原字节复制；许可全文同目录 `COPYING-GPL-3.0.txt`）。
+- 闭包由同一 xPack GCC 对 35 个 C 源文件执行 `-MM` 加 startup `.s` 得到（4,701,003 字节）。
+  `build-full.json` 也记录 `compile_units` 36 项；这不是作者 Keil 二进制重建，也不表示能由仓库
+  离线重编（工具链不入库），只补齐「源码有没有被清单绑定」的证据链。原 `build.json` 不变。
+- 完整闭包/ELF 与 rev1、rev2 原始 `.enet` 被装进
+  `signoff/evidence_packs/epoch20-rev2-fixture.zip` 的可复核包；包里的合同批准记录是
+  `TEST FIXTURE — 未获真实授权`、`fixture_only=true`，**不是产品签核**。
+
 ### 复现
 
 ```powershell

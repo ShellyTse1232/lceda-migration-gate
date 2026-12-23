@@ -4,6 +4,60 @@
 
 ---
 
+## 2026-12-23 · 检查通过 ≠ 可签核：独立资格层、覆盖矩阵、证据包、影子对抗、撤销登记
+
+> 直接用户要求：把「检查通过」与「可放行」分开；先堵口径漏洞，按 P0–P4 全部落代码与证据，
+> 先不新增第九条判据。事实边界先说清：**没有真实授权签字人，没有真实签核记录；作者自测不等于
+> 外部人工盲测，P3 外部闸门仍未关闭。**
+
+### 做了什么
+
+- **P0 口径与独立层**：README §1 改为「三态检查结论」与独立「签核资格」两栏，删除 PASS「是否放行：是」。
+  `gate.render` 首屏改为「检查结论（三态）：PASS」并明说只汇总已执行检查；默认不改三态/32 案期望。
+  `tools/signoff.py` 只在 `gate --signoff` 时附加 `signoff` 字段：G 检查 PASS 但只验约束方案→
+  `migration_not_established`、不可签核；签核模式退出码 FAIL=1/PENDING=2/**PASS 但不可签核=3**/
+  可签核=0。`run_cases` 的验收表增加独立资格段，32 案 **0 可签核、6 检查 PASS 但不可签核**。
+- **P1 章程与矩阵**：新增 `docs/SIGNOFF-CHARTER.md`：固定唯一意见（排除电气、PCB/DRC、实机、烧录、
+  EMC、安全、最终放行）；批准约束合同是人的前置责任（自述 `evidence_level=self_asserted`，
+  `approval_authenticated=false`）。换主控/挪引脚·网络/换晶振/只重编固件四行矩阵分别列观察事实、
+  额外必需输入、八类强制检查与拒绝条件。缺变更类型、漏报事实、多出扩权字段、自称外部证明都拒；
+  八类判据全部强制，没有自动「不适用」。
+- **P2 证据包**：新增 `tools/evidence_pack.py`（build/verify/inspect）。`project` 事实必须可由原始
+  `.enet` 经 `enet_facts` 重导出逐字段一致；包是仓库相对镜像，逐成员 SHA、规则逐文件 SHA、包 ID、
+  语义结果摘要、复跑命令齐备；隔离目录用当前 checkout 规则复跑，任一朵/规则变/复跑不同都非零。
+  新 `hardware/epoch20/firmware/build-full.json` + `source-snapshot/`（82 个快照文件、36 个编译单元、
+  完整头文件闭包）只作签核夹具闭包，不改原 `build.json` 的历史含义。产出
+  `signoff/evidence_packs/epoch20-rev2-fixture.zip`（约 747 KB，99 个镜像）。夹具明确 `fixture_only`；
+  它沿用真实 rev1/rev2 `.enet` 与 EPOCH 源码/ELF，但批准记录是测试占位，不是真实合同。
+- **P3 作者影子对抗（不是盲测）**：`tools/redteam.py`、`signoff/adversarial/expected.json` 先冻结预期
+  再运行；1 个合法夹具控制（防一律拒签）、14 个攻击：缺 --new、扩权、缺批准/变更类型/证据、
+  漏报变更、清单漏编译单元/固件配置、自述冒充外部、合成板、删新板引脚表、改 payload/删成员/
+  加成员/改规则字节。最终 **14/14 命中、1/1 正例通过、误拒 0**。首次 13/14：只有删引脚表的检查
+  结论预期 PENDING 实际 FAIL（gate 回退到约束 board_pins 并报网络冲突），安全结论仍不可签核；
+  首跑保留 `signoff/REDTEAM.first-run.{md,json}` 并记录校准，没有抹掉失败。报告显式
+  `human_blind=false`、外部人工盲测仍 pending。
+- **P4 授权/撤销机制**：新增 `tools/signoff_ledger.py`，本地名单/记录/失效/撤销，默认
+  `signoff/registry.json` 空名单、`ledger.jsonl` 空台账，工具不能自行授权。签发必须 active 授权人、
+  完整复跑且非夹具；记录绑范围/意见/规则与门禁版本/规则摘要/包 SHA/输入摘要/责任人/失效条件。
+  `verify --replay` 会重查归档 SHA、规则与复跑，旧记录变 invalid（不继承）；`impact` 按规则摘要/
+  包/输入定位；`revoke-impact`（及单条假 PASS 撤销）要求授权撤销人并补一个存在的回归路径。
+  这是本地审计登记，不是 PKI 签名；身份未认证。
+- **测试**：新增 `test_signoff.py`、`test_evidence_pack.py`、`test_signoff_ledger.py`、`test_redteam.py`
+  共 33 条；全量 **362 passed**（原 329 未回退）。`verify.py` 增加第 3/4 段：redteam、已提交包复跑、
+  台账有效性。
+
+### 拿什么证明 / 边界
+
+- `python tools/verify.py --skip-models` 全绿；`python tools/evidence_pack.py verify
+  signoff/evidence_packs/epoch20-rev2-fixture.zip --replay` 完整性/规则/复跑全过。
+- `python tools/signoff.py --constraints signoff/fixtures/epoch20_rev2/constraints.json ... --brief`：
+  PASS、可签核但仅夹具；`python tools/gate.py ... --signoff` 同例退出 0，G 退出 3。
+- 没有做：真实授权人的授权/签字、外部不读实现者的盲测、外部人工复核误拒/复审工时、把夹具包说成
+  产品证据、或宣告已有「签字人」资格。P3 外部环节与 P4 真实运行是人的组织流程，不是代码能证明的；
+  在外部盲测完成前只称预检/第二双眼睛。
+
+---
+
 ## 2026-12-21 · SPL 抽取收口 AF + N4 补 4 条变异 + 提交/推送
 
 ### 做了什么

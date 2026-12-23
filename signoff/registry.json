@@ -1,0 +1,6 @@
+{
+  "schema_version": "lceda-signoff-registry/1",
+  "notice": "默认空名单：没有任何真实授权签字人/撤销人。工具不能自行授权；把有名字、能承担责任的人登记进名单是外部治理动作。",
+  "authorized_signers": [],
+  "authorized_revokers": []
+}

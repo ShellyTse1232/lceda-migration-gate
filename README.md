@@ -5,15 +5,16 @@
 板子改了，程序没跟上——这是硬件改版最常见的事故。画过板、调过程序的人大多踩过这个坑：
 改板的人和写程序的人不是同一个人，谁也说不清对方动了什么。
 这个工具把这件事变成一份能逐项核对的检查：读板子、读程序、一项一项对；
-对得上放行，对不上拦，说不准也拦。
+检查通过、检查失败、证据不够（PENDING）是三态。**检查通过不等于可签核，更不等于放行**。
 
 具体来说：
 
 **硬件改版之后，固件还成立吗？** 这个仓库把这个问题变成可以被机器判定的东西：
 读真实立创 EDA 工程里的板级事实，用确定性工具核对型号、来源新鲜度、板载晶振、引脚占用与复用、
 固件适配（引脚 + 时钟 + CAN）、时钟与 CAN 位时序、固件体积；给了改版后的新板网表，
-再做旧板→新板的网络 diff，检查每处改动是否被约束声明覆盖。输出 PASS / FAIL / PENDING，
-并且**在没有证据时拒绝放行**。
+再做旧板→新板的网络 diff，检查每处改动是否被约束声明覆盖。三态检查结论是
+PASS / FAIL / PENDING；另有一条**独立的签核资格层**判断「有没有资格交给授权的人签那份固定意见」。
+没有证据时不签 PASS，也没有签核资格。
 
 它不是"AI 帮你估一下"。恰恰相反——它存在的意义是拦住那些"算得出但没人担保"的结论。
 
@@ -33,16 +34,51 @@ python tools/verify.py --skip-models
 
 ---
 
-## 1. 三态语义（先看这个，再看别的）
+## 1. 先分清「检查结论」和「签核资格」
 
-| 结论 | 含义 | 是否放行 |
+| 检查结论 | 含义 | 是否自动放行 |
 | --- | --- | --- |
-| `PASS` | 每条判据都由确定性工具或已核实的数据支撑，且全部通过 | 是 |
+| `PASS` | **已执行且证据齐全的**每条判据都通过；只汇总真正跑过的环节 | **否**，还要通过独立的签核资格层 |
 | `FAIL` | 至少一条判据被证伪（型号错配、超限、位时序不可实现） | 否 |
 | `PENDING` | 缺输入或缺证据，无法判定 | **否**，且不得降级为 `PASS` |
 
 `PENDING` 与 `FAIL` 在放行上等价，区别只有归因：FAIL 是证伪，PENDING 是无知。
 **无知不能当作通过**——这是整个仓库的第一条纪律，也是所有设计取舍的来源。
+
+三态没有变成四态。以案例 G 为例，不给 `--new` 时终端现在写的是：
+
+```text
+检查结论（三态）：PASS
+签核资格：不可签核
+  · [migration_not_established] 只验约束方案：未提供可读的新板网表（--new）或迁移结论非 PASS，不构成迁移签核范围
+```
+
+旧版把「总判决 PASS」放在首屏，容易被读成「放行：是」。现在 `verdict` 的含义仍只是
+检查结论；默认输出会带一句「不等于可签核或放行」，加 `--signoff` 才计算资格。
+签核模式下，检查 `FAIL` 退出 1、`PENDING` 退出 2、**检查 PASS 但不可签核退出 3**；只有可签核退出 0。
+
+### 1.1 本版只签一种意见（资格不等于签字）
+
+> 对这份已批准的板级快照、约束合同、固件源码与构建产物，本门禁规定的八类约束关系已全部检查，
+> 且没有未解决的不一致。本意见不包括电气兼容、原理图/PCB/DRC、实机行为、烧录一致性、EMC 或安全合规。
+
+固定意见是代码里的常量，不接受约束文件或调用者自定义、扩写。`constraints.signoff` 只声明章程 id、
+变更类型、批准人记录，以及是否 `fixture_only`；多一个扩权字段都会被拒。完整章程、四类变更的
+必需输入/必需判据、证据来源级别与撤销规则见 [`docs/SIGNOFF-CHARTER.md`](docs/SIGNOFF-CHARTER.md)。
+
+- **前置条件是人的责任**：`contract_approval` 必须写明谁批准了约束合同、角色、时间、引用以及
+  `evidence_level=self_asserted`。工具只确认字段存在，不认证身份；自述不能冒充外部证明。
+- **签的是给定合同**：工具只能查实现是否符合合同，不能证明合同没漏掉真正的设计意图。
+- **签的是原理图网表与源码/ELF 这一层**：rev2 只改原理图、PCB 未同步，不能签成「板子可投产」；
+  门禁也没有烧录/上板证据，不能签成「烧进板子的固件就是这一份」。
+- **资格不是签名**：`可签核` 只是可交给授权人签；有名字的人签字、组织授权和最终放行仍在工具之外。
+  仓库里的 `signoff/registry.json` 默认是空名单，`signoff/ledger.jsonl` 没有真实记录。
+
+`python tools/gate.py ... --signoff` 或 `python tools/signoff.py ...` 可直接看资格与原因。
+32 个原案例的检查期望不变；`cases/ACCEPTANCE.md` 的独立资格段显示：32 案中 **0 个可签核**，
+6 个检查 `PASS` 但不可签核（包括 G）。只有带真实新板、完整范围、完整源码绑定和夹具外的签署前提，
+才可能进入「可签核」。当前唯一可签核的是 `signoff/fixtures/epoch20_rev2/` 的**测试夹具**，明确
+标记 `fixture_only`，不是真实签核。
 
 ## 2. 八道判据
 
@@ -132,16 +168,16 @@ python tools/run_cases.py
 | 案例 | 场景 | 预期 | 说明 |
 | --- | --- | --- | --- |
 | A 型号错配拦截 | 板子实际是 STM32F407VET6TR（512KB，真实工程导出），约束的目标型号却写成 STM32F407VGT6（1MB，同系列不同订货码） | `FAIL` | 第一道判据直接阻断，其余各段标记「跳过」，不做无效计算。订货码归一化掉 `TR` 包装后缀后仍不同即错配 |
-| B 换主控 F103→F407（合成夹具） | 旧板取自 Blue Pill 原理图导入件（F103C8T6，8MHz，4 个判定脚）；新板是**合成的** F407VGT6 目标板事实（8MHz，同一组脚的网络不变），用 `--new` 喂入门禁。USB 占 PA11/PA12，CAN 目标 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，ELF/固件/源码由 `build.json` 绑定 | `PASS` | **八道判据全 PASS**：型号/晶振都读新板；旧板→新板变化无（合成的 4 个判定脚网络一致）；168MHz 时钟、**约束侧** 500kbps 位时序（85.71%）、体积 448 B。**固件没有声明 CAN**，CAN 只作约束侧计算/提示，不是固件比对证据；新板只覆盖 4 个脚，不是完整网表 |
+| B 换主控 F103→F407（合成夹具） | 旧板取自 Blue Pill 原理图导入件（F103C8T6，8MHz，4 个判定脚）；新板是**合成的** F407VGT6 目标板事实（8MHz，同一组脚的网络不变），用 `--new` 喂入门禁。USB 占 PA11/PA12，CAN 目标 PB8/PB9（AF9，Table 9）；固件是 `examples/f407_minimal` 编出的真实 F407 产物，ELF/固件/源码由 `build.json` 绑定 | `PASS` | **八道检查判据全 PASS；签核资格不可签核（合成夹具/新板不完整/无批准记录）**：型号/晶振都读新板；旧板→新板变化无（合成的 4 个判定脚网络一致）；168MHz 时钟、**约束侧** 500kbps 位时序（85.71%）、体积 448 B。**固件没有声明 CAN**，CAN 只作约束侧计算/提示；新板只覆盖 4 个脚，不是完整网表 |
 | C 固件体积门禁 | Black Magic Probe 官方 native 固件（真实产品产物）放到 Blue Pill 的 64KB Flash 预算上 | `FAIL` | 实测 94,140 B，超出 28,604 B；体积门禁直接拦下，不允许进入烧录。旧板事实来自真实 Blue Pill（KiCad）；型号未核实 → PENDING |
 | D 固件放得下 | 同板同预算，换成 ST 官方 CubeF1 GPIO_IOToggle 的真实构建产物；约束另声明 USB_DM/DP 与 CAN1_RX/TX 四个脚 | `PENDING`（引脚 `PASS`、体积 `PASS`） | 实测 3,216 B，余量 62,320 B——同一个门禁对另一份固件说行，它不能只会说不；四个脚按 DS5319 Table 5 与真实 Blue Pill 网络核对通过 |
 | E 真实工程作为旧硬件 | 旧硬件不是手写文件，而是从**真实立创 EDA 工程**导出的网表推导：主控 U5 = `STM32F407VET6TR`（100 脚）、X1 = 25MHz；目标声明同型号但未按手册核实 | `PENDING`（时钟 `PASS`） | 型号一致但无核实来源 → PENDING；时钟按 F407 族常数照算并通过；无 ELF，体积 PENDING |
 | F 真实工程上的引脚占用冲突 | 同一块真板（U5 = STM32F407VET6TR，**PB8 = I2C1_SCL**）+ 上游真实固件（`1.ioc` 里 CAN1_RX 在 PD0）；约束提议把 CAN1_RX 挪到 PB8 | `FAIL` | 引脚判据：PB8 已被 I2C1_SCL 占用；固件判据：固件里 CAN1_RX 在 PD0、PB8 是 I2C1_SCL。这是本仓库第一次在真实工程上抓住「脚被占了」 |
-| G 真实工程 + 真实固件的完整通过 | 同板同固件，CAN1 保持在 PD0/PD1；目标订货码按 DS8626 逐位核实；固件是上游工程经 GCC 移植编译出的真实 ELF | `PASS` | 执行的七道判据全 PASS：型号、来源、板载晶振（X1=25MHz）、引脚、固件、时钟、体积（20,508 B / 512 KB）。这是本仓库第一次在真实工程上给出完整 PASS |
+| G 真实工程 + 真实固件的检查通过 | 同板同固件，CAN1 保持在 PD0/PD1；目标订货码按 DS8626 逐位核实；固件是上游工程经 GCC 移植编译出的真实 ELF；本案例不给 `--new` | `PASS`（检查） | 执行的七道判据全 PASS：型号、来源、板载晶振（X1=25MHz）、引脚、固件、时钟、体积（20,508 B / 512 KB）。**签核资格：不可签核**，只验约束方案（`migration_not_established`），且源码清单不完整/无签核声明 |
 | H 真实固件的 CAN 配置与约束不一致 | 同一块真板、同一份上游固件（`1.ioc`：**CAN 1 Mbps、BS1/BS2=3TQ、采样点 57.14%**），约束却把 CAN 目标写成 500 kbps | `FAIL` | 固件侧时钟/CAN 入判据后，门禁在真实文件上抓出「约束 500k / 固件 1M / 复算 1M」。旧版只看引脚，会放行 |
 | I 板子改了，约束与固件都没跟上 | 由真实网表派生的 rev2（PA2/PA3 网络对调，**合成件**，`_provenance.kind=synthetic`），约束没有声明这次改动 | `FAIL` | 「旧板→新板变化」：变化的脚必须被 `pins_mapping` 声明（`target_pin` 或 `previous_pin`）。这是旧版判据看不见的一类。合成件只为隔离验证这条判据自己的牙——它抓的脚不在 `pins_mapping` 里，别的判据都看不见 |
 | J 真实 rev2 改了板子，约束没跟上 | **真实改版**：同一工程改 8 行（两路 CAN 收发器对调），客户端重新导出网表；约束的 `pins_mapping` 还是 rev1 的说法 | `FAIL` | 「旧板→新板变化」判 **2 个脚未声明（PB12/PB6）＋2 个脚声明了但 `board_net` 仍是旧网络（PD0/PD1）**；「引脚占用与复用」同时判约束里的 `board_net` 已过期。固件引脚没动，时钟与体积照常 PASS |
-| K 真实 rev2 的变化被声明后放行 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS` | 八道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**这是本仓库第一次在真实改版上给出完整 PASS** |
+| K 真实 rev2 的变化被声明后检查通过 | 与 J 同一份 rev2 事实，区别只在 `pins_mapping` 声明了 4 处网络对调 | `PASS`（检查） | 八道判据全 PASS。固件不用改：CAN1 仍在 PD0/PD1、CAN2 仍在 PB12/PB6，只是这两组脚接到了对方的收发器上。**签核资格：不可签核**（原案例缺签核范围/合同批准，原 manifest 未绑定全部编译单元）；用完整源码清单与 `fixture_only` 的夹具可验证资格层，但不是真实签核 |
 | L 真实固件的采样点低于项目目标 | 同一块真板、同一份上游固件（`1.ioc`：1 Mbps、BS1/BS2=3TQ、采样点 **57.14%**），约束把采样点目标写成 87.5%±2.5 | `FAIL` | 「固件适配性」：固件 57.14% 偏离目标 87.5%（容差 2.5）；时钟环节同时给出同分频可实现 85.71%。这是 EPOCH-20 上唯一的野生发现第一次变成判决——判 FAIL 的依据是约束里的项目目标，不是标准硬限 |
 | M 板载晶振与设计不一致 | 约束与固件一致地按 8 MHz 晶振设计（固件是按 `1.ioc` 重建的 HSE=8/PLLM=8 ELF，合成缺陷件），而 EPOCH-20 板上 X1 是 25 MHz | `FAIL` | 「板载晶振」：约束 HSE 8 MHz ≠ 板载 25 MHz。旧版门禁在「两边一起错」时放行；这条判据不需要手册页码，是两份事实的比对。除晶振外其余七道全 PASS |
 | N 板载两颗 MHz 晶振 | 同 G 的真板真固件，`old_device.crystals` 外加一颗 12MHz（合成缺陷） | `PENDING` | 「板载晶振」：板上有 2 种 MHz 级晶振，无法判定哪颗是 HSE → PENDING；其余六项按 G 全过。验证「多颗晶振 → 说不准」分支 |
@@ -242,7 +278,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据（F407）/ DS5319 Table 5（F103C8）；AF 编号取自 DS8626 Table 9 并记录页码 | 达成：F407 与 F103C8 的引脚能力表都已固定；AF 表覆盖 PA–PE 80 个脚；案例 B/D 的引脚判据都有来源 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：329 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：362 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
@@ -252,12 +288,17 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：13 份自动计划全部 FAIL→PASS（L/H/M 同时切到重建 ELF+清单），FAIL 覆盖 20/20，7 份进 human_eco | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 | 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：32 个案例（AE 补 N4 固件适配，AF 接入第二块真实立创工程）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 32/32 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
-| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：329 项测试；变异 30/30（每条先跑基线，未隔离 0；新增 4 条 N4/AF 变异）；复验 5 对；修复 13 份 + human_eco 8 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测，SPL 引脚/时钟另有 3 条 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：362 项测试（原 329 + 签核/证据/台账/影子对抗 33）；变异 30/30（每条先跑基线，未隔离 0；新增 4 条 N4/AF 变异）；复验 5 对；修复 13 份 + human_eco 8 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测，SPL 引脚/时钟另有 3 条 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
 | 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：当前无泄漏 1,280 条完整落盘；`EVAL.md` 由脚本从 `runs/20261219T040229Z-eval-noleak/` 生成（含消融、错误分类、稳定性与 §1.4 已作答子集）；四家齐全、无配额缺口，模型侧未作答进分母；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 | 20 | 固件产物与源码绑定 | 构建清单记录 ELF / 固件文件 / 源码（以及可选的 linker）的 SHA-256；源码列表不能为空；门禁逐项复核 | 达成：B/S/P/X/AB 用 F407 最小构建清单；G/K 等 EPOCH 真实 ELF 用 `build_epoch.py --manifest` 清单；Q/M/Y 用重建变体；缺清单、空源码表、条目缺字段 → PENDING，摘要不符 → FAIL | `tools/gate.py`、`examples/f407_minimal/build.py`、`hardware/epoch20/firmware/build-src/build_epoch.py` |
 | 21 | 中断 / DMA 映射有据可查 | 固件声明的 IRQ 名进目标器件向量表；`.ioc` 的 `Dma.*.Instance`/`Channel` 或 C 的 `hdma_*` 实例/流/通道符合目标请求映射表；数据逐条带页码 | 达成：F407 82 条 IRQ + 76 条 DMA 请求；F103C8 43 条 IRQ + 35 条 DMA 请求；真实 `1.ioc` 的 OTG_FS 已核对；`.ioc`/C 两种 DMA 声明都已接入；案例 AE 的 F103 遗留名/映射被判 FAIL | `devices/evidence/*.irq-dma.json`、`tools/extract_irq_dma.py`、`cases/case_ae_irq_dma/` |
 | 22 | 第二块真实立创 EDA 工程落地 | 用第二块真实立创 EDA 工程的旧板事实跑案例，不拿合成板/其它 EDA 导入板冒充 | 达成：案例 AF 来自公开可复刻 GPL-3.0 工程（STM32F103C8T6 最小系统/扩展板），`.epro2 → .epru → .eprj3 → .enet` 实导 48 元件；板级/晶振/引脚/约束侧时钟 PASS。SPL 固件已能抽：GPIOC13=GPIO_PC13、SetSysClockTo72 72MHz、完整 Keil 源集清单绑定；但 LED 示例没有配置 USB/I2C/TIM2/ADC 六目标 → 固件 FAIL、总判决 FAIL。C/D 的 KiCad Blue Pill 仍另列，不混称第二块立创工程 | `hardware/piebbcsw/`、`cases/case_af_real_second_board/` |
 | 23 | 改过旧板事实的案例不能冒充原快照 | 真改了 `old_device` 的案例必须显式声明 `project_modified` 与改动，并保留真实基线摘要 | 达成：N/Z/AD 改为 `project_modified`；基线 `enet_sha256` 仍指向真实工程，`modifications`/`_synthetic_note` 写明改了什么 | `cases/case_n_crystal_two/`、`cases/case_z_rtc_only/`、`cases/case_ad_hse_fallback/`、`tools/gate.py` |
+| 24 | 检查通过 ≠ 可签核 | 三态不变；独立资格层看新板、完整范围、批准记录、来源级别、变更类型、源码闭包；签核模式非零退出 | 达成：案例 G 检查 PASS、签核不可签核：只验约束方案（退出 3）；32 案 0 个可签核、6 个 PASS 但不可签核；夹具可签核并标 `fixture_only` | `tools/signoff.py`、`cases/ACCEPTANCE.md`、[章程](docs/SIGNOFF-CHARTER.md) |
+| 25 | 范围按变更类型成表，缺项不静默 | 换主控/挪引脚·网络/换晶振/只重编固件各自列必需输入与八类强制判据；缺变更类型、漏报事实、自称外部证明均拒 | 达成：矩阵与代码一致；所有类型八类判据都强制；未知/缺字段/范围扩权有测试与对抗 | [docs/SIGNOFF-CHARTER.md](docs/SIGNOFF-CHARTER.md)、`tests/test_signoff.py` |
+| 26 | 可复核证据包与干净复跑 | 原始网表→派生事实、约束、源码闭包、清单、ELF、规则摘要、复跑命令与报告摘要同包；字节/规则变化资格失效 | 达成：夹具 zip 约 747 KB、99 个仓库镜像（清单绑定 83 个源码/证据条目，含 36 个编译单元）；隔离目录复跑一致；单一 payload 字节、删/加成员、改规则、缺编译单元均被拒 | `tools/evidence_pack.py`、`signoff/evidence_packs/epoch20-rev2-fixture.zip`、`signoff/fixtures/epoch20_rev2/` |
+| 27 | 主动找假 PASS（作者影子集） | 先冻结预期再运行；记录误拒与拦截；外部人工盲测不得冒充 | 达成（仅作者自测）：14/14 对抗被拒、1/1 合法夹具未被误拒；**`human_blind=false`，外部不读实现者盲测仍待完成**；首次一条 PENDING 预期校准及答案保留 | `tools/redteam.py`、`signoff/adversarial/expected.json`、`signoff/REDTEAM.md` |
+| 28 | 记录/授权/撤销（P4 机制） | 记录绑范围、规则/门禁版本、输入摘要、签字人和失效条件；规则更新不继承；按条件定位受影响记录并补回归 | 达成机制：默认名单为空、无真实记录；授权后签发、归档改动即 invalid、按规则摘要定位并撤销、假 PASS 撤销必须有现存回归路径（均用临时夹具验证） | `tools/signoff_ledger.py`、`signoff/registry.json`、`signoff/ledger.jsonl`、`tests/test_signoff_ledger.py` |
 
 ## 7. 模型分工与厂商表（DeepSeek + MiniMax + GLM + Kimi）
 
@@ -411,13 +452,13 @@ python -m pip install pytest
 python tools/verify.py --skip-models
 ```
 
-最后一条命令依次跑单元测试与三十二个案例，把结果写进 `cases/ACCEPTANCE.md`，并逐案核对实际判决与
-预期是否一致；全部一致时退出码为 0。
+最后一条命令依次跑单元测试、三十二个案例验收、签核层与证据包自检（redteam、夹具包隔离复跑、
+空台账 verify），把结果写进 `cases/ACCEPTANCE.md` 并逐案核对实际判决；全部一致时退出码为 0。
 
 ### 9.2 验证整个仓库
 
 ```powershell
-# 一条命令验证整个仓库：单元测试 → 案例验收 → 模型厂商连通性
+# 一条命令验证整个仓库：单元测试 → 案例验收 → 签核/证据包自检 → 模型厂商连通性
 python tools/verify.py
 
 # 只跑确定性部分（不需要任何密钥，CI 友好）
@@ -431,6 +472,13 @@ python tools/gate.py --constraints cases/case_b_clock/constraints.json --old cas
 python tools/clock_tree.py --constraints cases/case_b_clock/constraints.json
 python tools/migrate.py --constraints cases/case_b_clock/constraints.json --old cases/case_b_clock/old_device.json --run runs
 python tools/eda_import.py --sch hardware/easyduino/STM32F103_Bluepill.kicad_sch --out /tmp/design.json
+python tools/signoff.py --constraints signoff/fixtures/epoch20_rev2/constraints.json `
+  --old cases/case_j_real_rev2/old_device.json --new cases/case_j_real_rev2/new_board.json `
+  --elf hardware/epoch20/firmware/epoch_main.elf --device devices/stm32f407vet6.json --brief
+python tools/evidence_pack.py inspect signoff/evidence_packs/epoch20-rev2-fixture.zip
+python tools/evidence_pack.py verify signoff/evidence_packs/epoch20-rev2-fixture.zip --replay
+python tools/redteam.py                         # 作者影子对抗，不是外部盲测
+python tools/signoff_ledger.py verify           # 默认空台账
 python tools/eval_cases.py --check                    # 40 个评测案例（20 门禁 + 20 变体）与真实门禁一致
 python tools/eval_report.py --run runs/<ts>-eval --rules2-run runs/<ts2>-eval-rules2 --noleak-run runs/<ts3>-eval-noleak
 # 从模型跑批落盘生成当前 EVAL.md（六张表；--rules2-run/--noleak-run 仅用于历史复核）
@@ -523,7 +571,7 @@ PENDING；`examples/f407_minimal/build.py --manifest` 与 `hardware/epoch20/firm
 22. **当前模型评测主表已切到无泄漏 rules-v4。** `--redact-input` 去 title/description、去 constraints 的 note/provenance/gate 并递归去注释；`rules-v4` 补齐当前新板、构建绑定、IRQ/DMA、TIM/ADC 实例、AF 编号与 F103 重映射口径。`runs/20261219T040229Z-eval-noleak/` 的 **1,280 条四家**完整落盘（0 缺/0 多；无配额错误；34 条模型侧 error，46 条含 UNKNOWN 的未作答），`EVAL.md` 已由该 run 重新生成。旧 rules-v1 带泄漏主表与 rules-v3 320 条定向复核只作历史保留，不再当当前表，也不能与新表直接归因比较。模型侧未作答计入分母，已作答子集见新 `EVAL.md` §1.4。
 23. **旧板证据链已补，但仍有边界。** 15 个同 sha 真实工程案例的 `old_device.board_pins` 已补全 100 脚；无 `--new` 时引脚判据优先用 `old_device.board_pins`。N/Z/AD 这类真改过旧板的案例改为 `project_modified`，不再冒充满快照；未改过的 project 案例仍是「声明摘要 + 文件内自摘要」，不是独立签名。旧的 Easyduino/KiCad provenance 已从 project 案例清掉，只保留在 B/AE（合成夹具引用 Blue Pill 子集）和 C/D（真实 KiCad 板）。
 24. **复验/修复到文件与预构建产物层。** `recheck.py` 已按叶子路径给出字段级差异；`repair.py` 13 份计划 + 7 份 `human_eco` 覆盖 20/20 FAIL；改固件的 3 份计划会切换 ELF 与构建清单，但用的是仓库里重建好的产物，不现场调用编译器，也不上板。门禁判「不一致」，不判「该改固件还是改约束」。
-25. **构建绑定不是密码学证明。** `build.manifest` 是普通 JSON，门禁只核对 ELF/固件/源码/链接脚本的 SHA-256 与清单一致；源码列表为空或条目缺 `path`/`sha256` → PENDING，存在 `manifest.linker` 时也会核对。能改清单的人也能同时改摘要；它拦住的是「换了 ELF 或改了 `.ioc` 却忘了更新清单」的旧洞，不是供应链签名。
+25. **构建绑定不是密码学证明；三态 PASS 也不保证源码集合完整。** `gate` 只核对清单里列出的文件 SHA-256；源码列表为空或条目缺 `path`/`sha256` → PENDING，存在 `manifest.linker` 时也会核对。它拦住「换了 ELF/改了 `.ioc` 却忘更新清单」的旧洞，但清单可以只列 `.ioc` 与 linker 而漏掉 C 编译单元。**签核资格层另查源码集合**：命令/`compile_units` 的 C/汇编单元和固件配置必须在 `sources` 中，且 `project` 事实须由原始 `.enet` 逐字段重导出一致；否则不可签核。`build-full.json` 与 `source-snapshot/` 是给签核夹具补齐闭包的派生物，不改原 `build.json` 的历史含义。能同时改清单与摘要的人仍能伪造自述，SHA-256 不是供应链签名。
 26. **现在有两块真实立创 EDA 工程；第二块没有完整 PASS。** 第一块是 EPOCH-20（rev1/rev2）；第二块是案例 AF 的 STM32F103C8T6 最小系统/扩展板（公开 GPL-3.0，允许复刻；真 `epro2 → epru → eprj3 → enet` 实导）。它的板级/晶振/引脚/约束侧时钟/Keil AXF 体积 PASS。SPL 引脚与 SetSysClockTo72 时钟已能解析，完整 Keil 源集与 ELF 已由 manifest 绑定；但上游 LED 示例只配置 GPIOC13，约束的 USB/I2C/TIM2/ADC 六目标没有固件声明，因此固件适配性 FAIL、总判决 FAIL。C/D 的真实 Blue Pill 是 KiCad 导入、CERN-OHL-P-2.0，是另一类证据，不能冒充第二块立创工程。
 
 ## 11. 依赖核查结论（实测，不是推断）
@@ -542,6 +590,7 @@ tools/            确定性工具 + 路由 + 编排 + 验收 + 变异自证 + �
 devices/          器件常数（带来源与 verified 开关）+ 官方引脚数据/IRQ/DMA/AF 证据
 hardware/         导入的真实开源硬件工程（含许可证与出处）
 cases/            三十二个案例 + 自动生成的验收表、变异击杀表、复验对账表与修复复验表
+signoff/          签核章程依赖的夹具、证据包、对抗预期/影子记录、空的授权名单与台账（本地审计，不是 PKI）
 eval_cases/       评测集 40 个案例（A–T 薄封装 + 20 受控变体）+ MANIFEST（ground truth 由真实门禁生成）
 EVAL.md           当前 rules-v4 无泄漏完整 1,280 条评测报告（四家主表/共同点/矩阵/错误分类/稳定性/消融）
 plans/            双模型并行任务计划

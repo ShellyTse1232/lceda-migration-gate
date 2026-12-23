@@ -36,6 +36,7 @@ import pin_check as pin_mod
 PASS, FAIL, PENDING = "PASS", "FAIL", "PENDING"
 EXIT = {PASS: 0, FAIL: 1, PENDING: 2}
 RANK = {PASS: 0, PENDING: 1, FAIL: 2}
+GATE_VERSION = "gate-2026.12.22-signoff1"
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -1273,7 +1274,8 @@ def render(report: dict, brief: bool = False) -> str:
     """brief=True 是给人看的版本：每个环节一行，只在不通过时列原因。"""
     L = []
     L.append("=" * 58)
-    L.append(f"  总判决：{report['verdict']}")
+    L.append(f"  检查结论（三态）：{report['verdict']}")
+    L.append("  只汇总已执行检查，不等于可签核或放行；签核资格由独立层判断。")
     L.append("=" * 58)
     for s in report["stages"]:
         L.append("")
@@ -1304,6 +1306,17 @@ def render(report: dict, brief: bool = False) -> str:
         L.append("")
         L.append(f"迁移结论：{migration['verdict']} —— {migration['reason']}")
 
+    qual = report.get("signoff")
+    if qual:
+        L.append("")
+        L.append("-" * 58)
+        # 延迟导入，默认检查模式无须加载签核层；只有 --signoff 的报告才带该字段。
+        import signoff as signoff_mod
+        L.extend(signoff_mod.render(qual, brief=brief).splitlines())
+    elif not brief:
+        L.append("")
+        L.append("签核资格：未评估（本输出是检查模式，不是签核模式；加 --signoff 评估）")
+
     if not brief:
         L.append("")
         L.append("-" * 58)
@@ -1316,7 +1329,7 @@ def render(report: dict, brief: bool = False) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
-        description="软硬件约束迁移门禁总控：判据 → 一个总判决（提供 --new 时含旧板→新板变化）")
+        description="软硬件约束迁移门禁总控：已执行判据 → 三态检查结论（提供 --new 时含旧板→新板变化）")
     ap.add_argument("--constraints", default=str(REPO / "constraints.json"))
     ap.add_argument("--old", default=None, help="改版前的硬件描述 JSON")
     ap.add_argument("--new", default=None, help="改版后的板级事实 JSON（tools/enet_facts.py 生成）")
@@ -1324,6 +1337,8 @@ def main(argv=None) -> int:
     ap.add_argument("--device", default=str(REPO / "devices" / "stm32f407vgt6.json"))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--brief", action="store_true", help="只打每个环节一行，不通过时列 1–2 条原因")
+    ap.add_argument("--signoff", action="store_true",
+                    help="签核模式：另算独立签核资格；只有可签核才退出 0（PASS 但不可签核退出 3）")
     args = ap.parse_args(argv)
 
     report = run(Path(args.constraints),
@@ -1331,9 +1346,16 @@ def main(argv=None) -> int:
                  Path(args.elf) if args.elf else None,
                  Path(args.device),
                  Path(args.new) if args.new else None)
+    if args.signoff:
+        import signoff as signoff_mod
+        qual = signoff_mod.assess(report)
+        qual["check_verdict"] = report["verdict"]
+        report["signoff"] = qual
 
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json
           else render(report, brief=args.brief))
+    if args.signoff and not report["signoff"]["eligible"]:
+        return 3 if report["verdict"] == PASS else EXIT[report["verdict"]]
     return EXIT[report["verdict"]]
 
 

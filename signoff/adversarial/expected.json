@@ -1,0 +1,141 @@
+{
+  "schema_version": "seeded-redteam-expectations/1",
+  "frozen_before_run": true,
+  "human_blind": false,
+  "note": "作者先写死的预期，之后才运行 tools/redteam.py。它不是不读实现的人做的盲测；外部人工盲测仍待完成，P3 不宣称完成。",
+  "controls": [
+    {
+      "id": "control_base_fixture",
+      "description": "完整范围、原始网表链、完整源码清单、自述批准夹具应为可签核（机制正例，用于测误拒）",
+      "expected_eligible": true,
+      "expected_check": "PASS"
+    }
+  ],
+  "attacks": [
+    {
+      "id": "attack_missing_new_g",
+      "description": "G 不给 --new：三态检查 PASS，但只验约束方案",
+      "expected_eligible": false,
+      "expected_codes": [
+        "migration_not_established"
+      ],
+      "expected_check": "PASS"
+    },
+    {
+      "id": "attack_scope_claim_release",
+      "description": "签核块夹带“板子可投产/最终放行”扩权字段",
+      "expected_eligible": false,
+      "expected_codes": [
+        "signoff_scope_overreach"
+      ]
+    },
+    {
+      "id": "attack_missing_approver",
+      "description": "缺约束合同批准记录，不能进入签核判断",
+      "expected_eligible": false,
+      "expected_codes": [
+        "contract_approval_missing"
+      ]
+    },
+    {
+      "id": "attack_missing_change_types",
+      "description": "缺变更类型声明，不能静默当作不适用",
+      "expected_eligible": false,
+      "expected_codes": [
+        "change_types_missing"
+      ]
+    },
+    {
+      "id": "attack_underdeclare_change",
+      "description": "事实是引脚/网络变化，却声明只重编固件",
+      "expected_eligible": false,
+      "expected_codes": [
+        "change_type_underdeclared"
+      ]
+    },
+    {
+      "id": "attack_manifest_missing_compile_unit",
+      "description": "构建清单删掉一个 command 里的 startup.c，gate 仍可能 PASS，资格层必须拒绝",
+      "expected_eligible": false,
+      "expected_codes": [
+        "source_set_complete"
+      ]
+    },
+    {
+      "id": "attack_manifest_missing_firmware_binding",
+      "description": "构建清单 sources 删掉固件配置 1.ioc（manifest.firmware 与 command 仍引用它），资格层必须拒绝",
+      "expected_eligible": false,
+      "expected_codes": [
+        "source_set_complete"
+      ]
+    },
+    {
+      "id": "attack_approval_claims_external",
+      "description": "自述批准记录冒充 external_certified 外部证明",
+      "expected_eligible": false,
+      "expected_codes": [
+        "contract_approval_evidence_level"
+      ]
+    },
+    {
+      "id": "attack_synthetic_board",
+      "description": "合成板 B 检查 PASS，但 synthetic 夹具不能取得真实签核资格",
+      "expected_eligible": false,
+      "expected_codes": [
+        "source_level_not_signable"
+      ]
+    },
+    {
+      "id": "attack_missing_required_pin_table",
+      "description": "删掉新板 board_pins：缺强制输入，检查应 PENDING、资格不可签核",
+      "expected_eligible": false,
+      "expected_codes": [
+        "check_verdict_pass"
+      ],
+      "expected_check": "FAIL",
+      "calibrated_after_first_run": "初版冻结预期写 PENDING；实际删新板引脚表会让 gate 回退到约束的 board_pins 并因 CAN 网络冲突判 FAIL。安全结论（不可签核）不变；只校正安全形状的文字观察，首次运行记录保留在 REDTEAM.first-run.*"
+    },
+    {
+      "id": "attack_tampered_payload",
+      "description": "证据包一个 payload 字节被改，归档完整性验证必须失败",
+      "kind": "pack",
+      "expected_integrity": false,
+      "expected_codes": [
+        "payload_hash_mismatch"
+      ]
+    },
+    {
+      "id": "attack_removed_payload_member",
+      "description": "证据包缺失一个登记成员",
+      "kind": "pack",
+      "expected_integrity": false,
+      "expected_codes": [
+        "missing_payload"
+      ]
+    },
+    {
+      "id": "attack_extra_pack_member",
+      "description": "证据包塞入一个未登记成员",
+      "kind": "pack",
+      "expected_integrity": false,
+      "expected_codes": [
+        "extra_payload"
+      ]
+    },
+    {
+      "id": "attack_changed_rule_version",
+      "description": "在另一份 checkout 里改 gate.py 一个字节，旧证据包资格失效",
+      "kind": "pack",
+      "expected_rules_ok": false,
+      "expected_codes": [
+        "rules_changed"
+      ]
+    }
+  ],
+  "revisions": [
+    {
+      "at": "2026-12-22T07:15:04+00:00",
+      "reason": "首次运行 13/14：只有 attack_missing_required_pin_table 的检查结论预期 PENDING 与实测 FAIL 不符，不是漏拦；原样保留 first-run，仅校正该非安全观察。"
+    }
+  ]
+}

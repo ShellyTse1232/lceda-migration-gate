@@ -1,0 +1,205 @@
+{
+  "schema_version": "seeded-redteam-run/1",
+  "run_at": "2026-12-22T07:14:53+00:00",
+  "expected_file": "signoff/adversarial/expected.json",
+  "expected_sha256": "56c2a3697700031e5830ac3f45e9f5c2d2afb1cb4a0e65ac6421e007859e89ef",
+  "human_blind": false,
+  "external_human_blind": "pending: 需要不读实现的人先写死预期；本轮不宣称完成 P3 外部盲测",
+  "shadow_only": true,
+  "summary": {
+    "controls_total": 1,
+    "controls_passed": 1,
+    "false_rejects": 0,
+    "attacks_total": 14,
+    "attacks_detected": 13,
+    "all_expected_met": false
+  },
+  "controls": [
+    {
+      "id": "control_base_fixture",
+      "description": "完整范围、原始网表链、完整源码清单、自述批准夹具应为可签核（机制正例，用于测误拒）",
+      "check_verdict": "PASS",
+      "eligible": true,
+      "reason_codes": [],
+      "fixture_only": true,
+      "passed": true
+    }
+  ],
+  "attacks": [
+    {
+      "id": "attack_missing_new_g",
+      "kind": "gate+signoff",
+      "description": "G 不给 --new：三态检查 PASS，但只验约束方案",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "migration_not_established",
+        "source_set_complete",
+        "signoff_block_missing",
+        "signoff_scope_valid"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_scope_claim_release",
+      "kind": "gate+signoff",
+      "description": "签核块夹带“板子可投产/最终放行”扩权字段",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "signoff_scope_overreach"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_missing_approver",
+      "kind": "gate+signoff",
+      "description": "缺约束合同批准记录，不能进入签核判断",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "contract_approval_missing"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_missing_change_types",
+      "kind": "gate+signoff",
+      "description": "缺变更类型声明，不能静默当作不适用",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "change_types_missing",
+        "change_type_underdeclared"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_underdeclare_change",
+      "kind": "gate+signoff",
+      "description": "事实是引脚/网络变化，却声明只重编固件",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "change_type_underdeclared",
+        "change_type_mismatch"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_approval_claims_external",
+      "kind": "gate+signoff",
+      "description": "自述批准记录冒充 external_certified 外部证明",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "contract_approval_evidence_level"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_manifest_missing_compile_unit",
+      "kind": "gate+signoff",
+      "description": "构建清单删掉一个 command 里的 startup.c，gate 仍可能 PASS，资格层必须拒绝",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "source_set_complete"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_manifest_missing_firmware_binding",
+      "kind": "gate+signoff",
+      "description": "构建清单 sources 删掉固件配置 1.ioc（manifest.firmware 与 command 仍引用它），资格层必须拒绝",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "source_set_complete"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_synthetic_board",
+      "kind": "gate+signoff",
+      "description": "合成板 B 检查 PASS，但 synthetic 夹具不能取得真实签核资格",
+      "check_verdict": "PASS",
+      "eligible": false,
+      "reason_codes": [
+        "source_level_not_signable",
+        "signoff_block_missing",
+        "signoff_scope_valid",
+        "change_type_underdeclared"
+      ],
+      "passed": true
+    },
+    {
+      "id": "attack_missing_required_pin_table",
+      "kind": "gate+signoff",
+      "description": "删掉新板 board_pins：缺强制输入，检查应 PENDING、资格不可签核",
+      "check_verdict": "FAIL",
+      "eligible": false,
+      "reason_codes": [
+        "check_verdict_pass",
+        "migration_not_established",
+        "criterion_not_passed:旧板→新板变化",
+        "criterion_not_passed:引脚占用与复用",
+        "all_required_criteria_executed",
+        "raw_netlist_derivation_mismatch",
+        "change_type_underdeclared",
+        "change_type_mismatch",
+        "firmware_rebuild_board_changed"
+      ],
+      "passed": false
+    },
+    {
+      "id": "attack_tampered_payload",
+      "kind": "evidence_pack",
+      "description": "证据包一个 payload 字节被改，归档完整性验证必须失败",
+      "integrity": false,
+      "rules_ok": true,
+      "replay_ok": null,
+      "passed": true,
+      "reason_codes": [
+        "payload_hash_mismatch"
+      ]
+    },
+    {
+      "id": "attack_removed_payload_member",
+      "kind": "evidence_pack",
+      "description": "证据包缺失一个登记成员",
+      "integrity": false,
+      "rules_ok": true,
+      "replay_ok": null,
+      "passed": true,
+      "reason_codes": [
+        "missing_payload"
+      ]
+    },
+    {
+      "id": "attack_extra_pack_member",
+      "kind": "evidence_pack",
+      "description": "证据包塞入一个未登记成员",
+      "integrity": false,
+      "rules_ok": true,
+      "replay_ok": null,
+      "passed": true,
+      "reason_codes": [
+        "extra_payload"
+      ]
+    },
+    {
+      "id": "attack_changed_rule_version",
+      "kind": "evidence_pack",
+      "description": "在另一份 checkout 里改 gate.py 一个字节，旧证据包资格失效",
+      "integrity": true,
+      "rules_ok": false,
+      "replay_ok": true,
+      "passed": true,
+      "reason_codes": [
+        "rules_changed",
+        "rules_digest_mismatch"
+      ]
+    }
+  ]
+}

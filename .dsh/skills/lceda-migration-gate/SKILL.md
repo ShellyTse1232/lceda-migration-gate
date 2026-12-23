@@ -12,7 +12,9 @@ description: 立创 EDA 软硬件约束迁移门禁的入口说明。硬件改�
 IRQ/DMA + 构建绑定）、时钟树与 CAN 位时序、固件体积，输出 PASS / FAIL / PENDING。
 
 三态语义是本项目的纪律：`PENDING` 与 `FAIL` 在放行上等价，**缺证据不得降级为 PASS**。
-模型不参与任何一条计算，只能读工具输出。
+**检查 PASS 也不等于可签核或可放行**：PASS / FAIL / PENDING 只汇总已执行的检查结论；
+独立签核资格层另判是否带新板、范围/变更类型、批准合同、原始网表链、源码闭包和证据包是否齐全。
+最终放行由有名字、有授权的人签；默认无真实授权人、无真实签核记录。模型不参与任何一条计算，只能读工具输出。
 
 ## 怎么跑
 
@@ -38,6 +40,15 @@ python tools/gate.py --constraints cases/case_i_board_change/constraints.json `
                      --new cases/case_i_board_change/new_board.json `
                      --elf hardware/epoch20/firmware/epoch_main.elf `
                      --device devices/stm32f407vet6.json
+
+# 独立签核资格（夹具；检查 PASS 但不可签核时 --signoff 非零退出）
+python tools/signoff.py --constraints signoff/fixtures/epoch20_rev2/constraints.json `
+    --old cases/case_j_real_rev2/old_device.json --new cases/case_j_real_rev2/new_board.json `
+    --elf hardware/epoch20/firmware/epoch_main.elf --device devices/stm32f407vet6.json --brief
+python tools/evidence_pack.py inspect signoff/evidence_packs/epoch20-rev2-fixture.zip
+python tools/evidence_pack.py verify signoff/evidence_packs/epoch20-rev2-fixture.zip --replay
+python tools/redteam.py    # 作者影子对抗；不是外部盲测
+python tools/signoff_ledger.py verify   # 默认空台账，无真实签核记录
 ```
 
 立创 EDA 工程链路（需要本机客户端 `lceda-pro`；一条命令）：
@@ -89,3 +100,5 @@ python tools/lceda_workflow.py --project <X.eprj3> [--new-project <rev2.eprj3>] 
 - 不要重写已有的 `fw_size` / `clock_tree` / `can_timing`
 - 不要在没有来源的情况下补器件常数：`verified=false` 就只能出 PENDING
 - 不要把讨论、方案、与开发无关的内容写进 git
+- 不要把 `PASS` 说成「可放行」；不要把 `fixture_only` 说成真实签核；不要用作者自测冒充外部盲测
+- 不要自行往授权名单里填人/替人签发；`docs/SIGNOFF-CHARTER.md` 是边界依据

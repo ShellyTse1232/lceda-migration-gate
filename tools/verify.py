@@ -5,10 +5,11 @@ README 里的说法需要能被验证，跑这个：
 
     python tools/verify.py
 
-它依次做三件事：
+它依次做四件事：
   1. 单元测试（确定性工具、模型厂商路由、案例框架）
   2. 案例验收（逐案核对预期判决，生成 cases/ACCEPTANCE.md）
-  3. 模型厂商连通性（缺密钥就跳过并说明，不算失败）
+  3. 签核证据自检（资格层对抗影子运行、夹具证据包隔离复跑、台账有效性）
+  4. 模型厂商连通性（缺密钥就跳过并说明，不算失败）
 
 退出码：0 = 全部通过；1 = 有失败项。
 """
@@ -45,11 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     py = sys.executable
     failed: list[str] = []
 
-    section("1/3 单元测试")
+    section("1/4 单元测试")
     if run([py, "-m", "pytest", "tests", "-q"]) != 0:
         failed.append("pytest")
 
-    section("2/3 案例验收")
+    section("2/4 案例验收")
     if run([py, str(REPO / "tools" / "run_cases.py")]) != 0:
         failed.append("cases")
     acceptance = REPO / "cases" / "ACCEPTANCE.md"
@@ -57,7 +58,17 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(f"验收表：{acceptance}")
 
-    section("3/3 模型厂商连通性")
+    section("3/4 签核层与证据包自检")
+    if run([py, str(REPO / "tools" / "redteam.py")]) != 0:
+        failed.append("redteam")
+    pack = REPO / "signoff" / "evidence_packs" / "epoch20-rev2-fixture.zip"
+    if not pack.is_file() or run([py, str(REPO / "tools" / "evidence_pack.py"), "verify",
+                                  str(pack), "--replay"]) != 0:
+        failed.append("evidence_pack")
+    if run([py, str(REPO / "tools" / "signoff_ledger.py"), "verify"]) != 0:
+        failed.append("signoff_ledger")
+
+    section("4/4 模型厂商连通性")
     if args.skip_models:
         print("已跳过（--skip-models）")
     elif run([py, str(REPO / "tools" / "model_router.py"), "--check"]) != 0:

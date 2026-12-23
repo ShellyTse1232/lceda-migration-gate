@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gate as gate_mod
+import signoff as signoff_mod
 
 REPO = Path(__file__).resolve().parent.parent
 CASES = REPO / "cases"
@@ -73,6 +74,7 @@ def run_one(case_dir: Path) -> dict:
     report = gate_mod.run(constraints, old, elf, device, new)
     actual = report["verdict"]
     stages = {s["stage"]: ("跳过" if s.get("skipped") else s["verdict"]) for s in report["stages"]}
+    qualification = signoff_mod.assess(report)
 
     expect = spec.get("expect", {})
     expect_verdict = expect.get("verdict")
@@ -91,6 +93,7 @@ def run_one(case_dir: Path) -> dict:
         "stages": stages,
         "match": match,
         "report": report,
+        "qualification": qualification,
     }
 
 
@@ -150,6 +153,24 @@ def source_summary(results: list[dict]) -> str:
     return "；".join(f"{k} {counts[k]}" for k in ordered)
 
 
+def signoff_summary(results: list[dict]) -> str:
+    """检查结论之外的独立一层；不改变三态，也不把 PASS 说成放行。"""
+    qs = [r["qualification"] for r in results if r.get("qualification")]
+    eligible = sum(1 for q in qs if q.get("eligible"))
+    pass_not_eligible = sum(1 for r in results
+                            if r.get("actual") == "PASS" and not (r.get("qualification") or {}).get("eligible"))
+    L = [f"签核资格（独立层，不改变三态）：{len(qs)} 个可运行案例中可签核 {eligible} 个；"
+         f"检查 PASS 但不可签核 {pass_not_eligible} 个。"]
+    g = next((r for r in results if r.get("id") == "case_g_real_hold"), None)
+    if g and g.get("qualification"):
+        q = g["qualification"]
+        first = (q.get("reasons") or [{}])[0]
+        L.append(f"- 案例 G：检查 {g['actual']}；签核资格 {q['label']}："
+                 f"{first.get('message', '')}（`{first.get('code', '')}`）。")
+    L.append("- `PASS` 只表示已执行且证据齐全的检查通过；签核资格另判，最终放行仍由有名字的人签。")
+    return chr(10).join(L)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="跑全部案例并核对预期判决")
     ap.add_argument("--check", action="store_true", help="只比对，不写 ACCEPTANCE.md")
@@ -166,8 +187,11 @@ def main(argv: list[str] | None = None) -> int:
 
     results = [run_one(d) for d in case_dirs]
     table = render_table(results)
+    qual_summary = signoff_summary(results)
 
     print(table)
+    print()
+    print(qual_summary)
     print()
 
     bad = [r for r in results if not r.get("match")]
@@ -175,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         L = ["# 案例验收表", "",
              "由 " + BT * 3 + "python tools/run_cases.py" + BT * 3 + " 生成，不要手改。", "",
              "板级事实来源（由 `_provenance` 自动判定，不手写）：" + source_summary(results) + "。", "",
-             table, ""]
+             table, "", "## 签核资格（不改变三态）", "", qual_summary, ""]
         if bad:
             L += ["## 未通过的案例", ""]
             for r in bad:

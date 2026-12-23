@@ -1,0 +1,570 @@
+{
+  "schema_version": "1.1",
+  "generated_by": "signoff fixture: full source closure from compiler -MM; see docs/SIGNOFF-CHARTER.md",
+  "generator": {
+    "path": "hardware/epoch20/firmware/build-src/build_epoch.py",
+    "sha256": "ef15a571eaaa6de8c8160150c83b142ba9749c8dcdcd7e42e7d10c45e0a459e8"
+  },
+  "generated_at": "2026-12-18T07:21:51+00:00",
+  "command": [
+    "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "-mcpu=cortex-m4",
+    "-mthumb",
+    "-mfpu=fpv4-sp-d16",
+    "-mfloat-abi=hard",
+    "-specs=nano.specs",
+    "-specs=nosys.specs",
+    "-T",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\link_f407ve.ld",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\startup_gcc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\main.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_it.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_msp.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usb_device.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_desc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_cdc_if.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_conf.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pcd.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pcd_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_ll_usb.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_rcc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_rcc_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_flash_ramfunc.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_gpio.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_dma_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_dma.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pwr.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_pwr_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_cortex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_exti.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_can.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_i2c.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_i2c_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_spi.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_tim.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_tim_ex.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\stm32f4xx_hal_uart.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\system_stm32f4xx.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_core.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_ctlreq.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_ioreq.o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\build-src\\build\\obj\\usbd_cdc.o",
+    "-o",
+    "D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\epoch_main.elf",
+    "-Wl,-Map=D:\\EDA\\lceda-migration-gate\\hardware\\epoch20\\firmware\\epoch_main.map",
+    "-Wl,--gc-sections",
+    "-Wl,--print-memory-usage"
+  ],
+  "toolchain": {
+    "gcc": "D:\\EDA\\lceda-migration-gate\\.toolchain\\xpack-arm-none-eabi-gcc-15.2.1-1.1\\bin\\arm-none-eabi-gcc.exe",
+    "version": "arm-none-eabi-gcc.exe (xPack GNU Arm Embedded GCC x86_64) 15.2.1 20251203"
+  },
+  "firmware": {
+    "path": "hardware/epoch20/firmware/1.ioc",
+    "sha256": "2a263872e64c5c1d05fbbfa90bad21ee255eb7aacae5404146fd6c99eb90c743"
+  },
+  "sources": [
+    {
+      "path": "hardware/epoch20/firmware/1.ioc",
+      "sha256": "2a263872e64c5c1d05fbbfa90bad21ee255eb7aacae5404146fd6c99eb90c743"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Inc/main.h",
+      "sha256": "b653cc668d89d157c028df544daf8104141b5739c04704a211e54642bd0b1682"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Inc/stm32f4xx_hal_conf.h",
+      "sha256": "1e247c7fbb71c5196c6b1baa5e9183eee2e491aa51338762a06c0110a781daeb"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Inc/stm32f4xx_it.h",
+      "sha256": "8d933c76c95ade52ba38ae95ca8b0670c55a8a804ec850fb69f05f6efc015803"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/main.c",
+      "sha256": "37e3ca7f8d32533c95d9c7c7964a22f23d206c7dd707f0dad2387b3bb881bfdd"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/stm32f4xx_hal_msp.c",
+      "sha256": "0a1df726b24db7c1fe0b6270e12fac3669c412ec2bc41e91c54b990bed65db02"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/stm32f4xx_it.c",
+      "sha256": "62c2130a99e6edf1933dac6d944340e972c063c1f48c261d5ea55546e8fbdbfb"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/system_stm32f4xx.c",
+      "sha256": "cdec0a2a4f0cfde6eae5bc16fce9466367fb3e2986bdfaa673822b64548958fe"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h",
+      "sha256": "e4e38f39dc15f3d79d3eab5270396b260381898c67b6da9578d96d59b8ed99dc"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h",
+      "sha256": "df1647eb0c237cc50ce8dc2e65d2817b9137eec2ba39f403a9087c6f0c16a4f5"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Device/ST/STM32F4xx/Include/system_stm32f4xx.h",
+      "sha256": "6ba46a957d0c32196d03304b981db5be8c3969d41953a53a364ca861085277d1"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Device/ST/STM32F4xx/Source/Templates/gcc/startup_stm32f407xx.s",
+      "sha256": "599d14c39a691f721dce51d11230af15e7bd92f40b2adceeac71691dd6b5a098"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Include/cmsis_compiler.h",
+      "sha256": "869640702d811c4c63abb52206715c891a93fd03be954df5ad40d378355af3d6"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Include/cmsis_gcc.h",
+      "sha256": "3d4e265d0aa42f888385ccf073666e6ebb5ec9f834760b9da27c474e177f708d"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Include/cmsis_version.h",
+      "sha256": "8cda7ac3ff6f0eb5e83c4fe613dd195151b24da54167f5c3c007e599a03f1edc"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Include/core_cm4.h",
+      "sha256": "d59a9e3ed4cf43a3c74a2e48f344d41be2b6363ef9394ea2c551052fe553a6af"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Include/mpu_armv7.h",
+      "sha256": "de1b5eb9ed566527b66dc06f4ecb6a43ab6800f7dac47e87c9cb42984dca41bb"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h",
+      "sha256": "adae3baa34dea86dcd3a2bc8f4753946a8f001e7f44b3e2e14dda332461fb9a0"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h",
+      "sha256": "78f46c52267d3bb7a68349fbf02ecd9f6e2e375e3feb80ac0829a870bddcd514"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h",
+      "sha256": "441e5e2fcd403120e32d994b0f5aab39eba79cb966701426314e0ff66d3a96a0"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_cortex.h",
+      "sha256": "9a63853adf125773901e75451eac8431680a4a31f9e0bf53f1f2b6a878215255"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h",
+      "sha256": "c6f30eaa09b8a72e7f503c757f312745ec10c317d37d568500dccab9587c1a6b"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h",
+      "sha256": "4dc4d29c8930a5ec06b6f4b13480bed13c238d2674b3afac47e6f71b2ae25b98"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma_ex.h",
+      "sha256": "8aa0a347b502d924077675ad9bb446cf40b3a6dab47cf8a6b5a9f9e21dbfcf20"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_exti.h",
+      "sha256": "e786fc8c276267ec0650ab0fc5853b2ca63697131947321a4e7e7175554c3b04"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash.h",
+      "sha256": "b0d68b1b3ef9172687986cbaab80e0bad907e08993ef1766eb5599035131a173"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ex.h",
+      "sha256": "2b6e01cf00f37574d95f15e25496b814d85b88796f58a47f9f2bef260b6c4fde"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ramfunc.h",
+      "sha256": "b37ac28b36e597feca914f63e8046967c092d6b372e1a70ca9ab9fbf37a3bae5"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h",
+      "sha256": "5829d91f2e060d30f5798dc71e4fef5d7ffa7d99da21e751ee03d527d664307f"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio_ex.h",
+      "sha256": "5963c4ea366cfd6de3a91792a382de6327d86542a6278592cc2b79e594c8ad91"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_i2c.h",
+      "sha256": "80d2996918dc151f7d0c17a025f13571cb60916ac560996471872dc3dfa58342"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_i2c_ex.h",
+      "sha256": "d46fb65afdc6181b0cea8f80db433d102099734183b1dbcffee4c0682f4ee112"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd.h",
+      "sha256": "8693393b3acd5384017f71f118671c2085463dc43ee97d9bd3fc803504b26110"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pcd_ex.h",
+      "sha256": "cd936f63a9bb1adc50f0d0576ceb22601c96a6e2aef249496b88d353c72f9347"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h",
+      "sha256": "2a8a5905165b97971b44b5f0768e55ed30f28659d0bdf40dfc3e0eb9b1a34e1e"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h",
+      "sha256": "3f0cac843abd6c0ae3ef9a4edc6353b6f96052f8d297bf8a474f23bdd9a1576b"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h",
+      "sha256": "eae2cbf5a09961e3c8f26ffcacda1b4ebb1a74717dc65335937feb36681af444"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h",
+      "sha256": "35780221cccec55b0954cd47725c415304eec98a80626589ef15737e650684a9"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h",
+      "sha256": "42e6fa8f0baeaa5ba9d3bb3a453be738dbeb3baa754148dd5397025dcd8c47f9"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h",
+      "sha256": "6685f8efc3b0670d8231176871e8d0205a1e197ec413580dd729dec50bc843e6"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h",
+      "sha256": "7db25ba17f4806cafe1ab73f420a1fcb179cbe3e9d5ceb673a3fb8eca22189b8"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h",
+      "sha256": "5d79bf1566c0767f1985fcd106412d6cd4bdecad978aa8a5b2995320191c8040"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usb.h",
+      "sha256": "07b268e91d77d14b1313dd301e59fe98a9d13eb5173413531632649557eb9869"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c",
+      "sha256": "d824771f7e3068c1c388392989452963084e6c8bfebaef1321ef632b53d90fc9"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_can.c",
+      "sha256": "7163ce36129ae1a5a68c50a6a791775101a12f9ada86db991ad9e967ba907be0"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c",
+      "sha256": "18363923c4447c984ddda1ae1d6b3b7cf3ae4ded19933a561874dda3c69e56bc"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c",
+      "sha256": "f3da7dc31942b79a88349c7f7dd38f6b586656b47c6fc78c8283925176368763"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c",
+      "sha256": "000253cec2e4c9e0678add30a7b01f854b27f4271cd3124f43023b993eec54ea"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_exti.c",
+      "sha256": "1150dcd5b4ef4dd5c7c99af54272b7baf1e89054accf6887ef7526d400c24056"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c",
+      "sha256": "145526d2a6be9826ece2471dbcd5e22230ed4c0fa74b561b0eb5caf9beed8963"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c",
+      "sha256": "54aaa0d87373ef0e97ab22731f6068edb806c68d431126e9e20168b757ed1175"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ramfunc.c",
+      "sha256": "d4fbfc99a7f5298bd59080c6a5847169850ac7af3125986b1a9bcf6f058d1c55"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c",
+      "sha256": "72d8f3cb23a396cdbf9183c5cea2a0c00cfa0336def3736652480c4491f38788"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c",
+      "sha256": "e6eeb00c216bf706c5806938c663df78adcbe15928a4b6d8f0d81cc5b633f9c6"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c",
+      "sha256": "6f0863aaf210e9f446f194c34035b59b7de4ad617743e7e94a0f7a4232c96596"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd.c",
+      "sha256": "b875a8c2b03b2dcd4a91007b2ae5d7bca1e0a9ad4399d0d948bc82164036efac"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd_ex.c",
+      "sha256": "b338f70d036cc1cab081e8d1d7d93fc4d568e402a82b02a91c71ddcda1726cb1"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c",
+      "sha256": "89ea9ba1d4d0d40b21a7094935bfb8ce2a9b90df4d742f5d04a51e1d7bbc8d68"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c",
+      "sha256": "fc8a26ad3a0f8359817c1b08c68af50b9f7905a69c44e4599225eaa53a66e856"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c",
+      "sha256": "3bfc43fa6791c15a2f883cce0fa8e9b8820c58e35c53f54281b082a2400d1708"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c",
+      "sha256": "c853f7b461e7a67c4a98c7e9c2d929e0979d888d6728458488cbc15599121996"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_spi.c",
+      "sha256": "3028228c6f214d3ee348d88fe8a39bf04c71566fa203578640cda4a988892bee"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim.c",
+      "sha256": "7dc188b13a858b671b79684859ae6a5c6cf7716a9591744818209e6679e4a5cf"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim_ex.c",
+      "sha256": "b3f85b80eccc5b00f5df119711c5dc8b93f7d297490a951aa600a971d28d6f6e"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c",
+      "sha256": "9f59720f39849977a09570260edfd63f089c8f723d836e4bbf8b7769d8a91c1d"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_usb.c",
+      "sha256": "68dd3e66664ebf6745c4369c40105f4a8290b59ff9f937a4965ffed244632d7e"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h",
+      "sha256": "74e8344735af1711285dae8797104b0c02aa0967a7f65283cf99f81b70dff404"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Src/usbd_cdc.c",
+      "sha256": "50b507f2f42afb1fe65232a7144567a49ccda19e97c214166eadd6261ca374b5"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h",
+      "sha256": "28967f78c4d89437124ad90df076766236884acfedcc6e2c81943f0370fa0253"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h",
+      "sha256": "0d766fe68a0f746b29caa7c6ea1e96c45c5fca50360e1d224c19935a76eb666f"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h",
+      "sha256": "3221537af84a522d06999e244206ecb1ce5de3c18a4fc9808dc9df39e57e9b7d"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h",
+      "sha256": "fc7ffbed8ff7752453bb510493b43165ef29f4c5091e50fb6d0c4c8652d4f560"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c",
+      "sha256": "3511f708b14bfeddce29a36fcc6b90adfb48726764ea428de638f99f17f24d38"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c",
+      "sha256": "4a46c29ced0eec6e97ce1534f1c580350a027616925cb59ac54dc3d744bf84b5"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c",
+      "sha256": "047c63014d1242a8d4254495d019f710bead71de566897c6daaf97f496a019b4"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usb_device.c",
+      "sha256": "8e13f2dcd6c3491d5665a071610832f4905deca2116457350767b0756581a6d7"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usb_device.h",
+      "sha256": "3d05e4678520d01ffc9880adbf48fc275a8ef6a726d54e281c6d4491f0745821"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_cdc_if.c",
+      "sha256": "11a6ae0995374f46d84d3c582aa33ea03e2f85c598ffb92bc2bf62ebb8dd3afd"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_cdc_if.h",
+      "sha256": "2b648861fb694c2e35a696e28b2fdcc8f4cb595932e564ddbc3d222766d10dba"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_desc.c",
+      "sha256": "28201640f02bb56fc5f06e91212630fb4e2229b231399565b170af7184af5a24"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_desc.h",
+      "sha256": "975840e3667648512276047fe6fdc6e25df6c6ff94bf97ddfcc62495afb1d487"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/Target/usbd_conf.c",
+      "sha256": "6530402aae9d8dd3dcdd7f457821fe126d5cb0e138c548666040305c4694d786"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/Target/usbd_conf.h",
+      "sha256": "3b2d4579d40b3cd428046b76e3db8e0c8856bca5d81cddef1b4c7bf57e7af543"
+    }
+  ],
+  "elf": {
+    "path": "hardware/epoch20/firmware/epoch_main.elf",
+    "sha256": "8e9d0742769b8694402d0cb6ab9f3cd7263b121bbd6d64041bd3b59a981c52a5",
+    "size_bytes": 53976
+  },
+  "patches": {},
+  "external_source_tree": {
+    "root": "D:\\EDA\\research\\candidates\\epoch20\\fw\\EPOCH-MAIN\\1",
+    "files": 36,
+    "rollup_sha256": "323b62e069c57c705231c502d5f9edbb3d5deb708788a5a2b2922a61c7c473b2",
+    "note": "仅作构建追溯；源码树不随仓库分发，门禁不核验这一项"
+  },
+  "compile_units": [
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/CMSIS/Device/ST/STM32F4xx/Source/Templates/gcc/startup_stm32f407xx.s",
+      "sha256": "599d14c39a691f721dce51d11230af15e7bd92f40b2adceeac71691dd6b5a098"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/main.c",
+      "sha256": "37e3ca7f8d32533c95d9c7c7964a22f23d206c7dd707f0dad2387b3bb881bfdd"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/stm32f4xx_it.c",
+      "sha256": "62c2130a99e6edf1933dac6d944340e972c063c1f48c261d5ea55546e8fbdbfb"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/stm32f4xx_hal_msp.c",
+      "sha256": "0a1df726b24db7c1fe0b6270e12fac3669c412ec2bc41e91c54b990bed65db02"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usb_device.c",
+      "sha256": "8e13f2dcd6c3491d5665a071610832f4905deca2116457350767b0756581a6d7"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_desc.c",
+      "sha256": "28201640f02bb56fc5f06e91212630fb4e2229b231399565b170af7184af5a24"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/App/usbd_cdc_if.c",
+      "sha256": "11a6ae0995374f46d84d3c582aa33ea03e2f85c598ffb92bc2bf62ebb8dd3afd"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/USB_DEVICE/Target/usbd_conf.c",
+      "sha256": "6530402aae9d8dd3dcdd7f457821fe126d5cb0e138c548666040305c4694d786"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd.c",
+      "sha256": "b875a8c2b03b2dcd4a91007b2ae5d7bca1e0a9ad4399d0d948bc82164036efac"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd_ex.c",
+      "sha256": "b338f70d036cc1cab081e8d1d7d93fc4d568e402a82b02a91c71ddcda1726cb1"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_usb.c",
+      "sha256": "68dd3e66664ebf6745c4369c40105f4a8290b59ff9f937a4965ffed244632d7e"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c",
+      "sha256": "3bfc43fa6791c15a2f883cce0fa8e9b8820c58e35c53f54281b082a2400d1708"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c",
+      "sha256": "c853f7b461e7a67c4a98c7e9c2d929e0979d888d6728458488cbc15599121996"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c",
+      "sha256": "145526d2a6be9826ece2471dbcd5e22230ed4c0fa74b561b0eb5caf9beed8963"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c",
+      "sha256": "54aaa0d87373ef0e97ab22731f6068edb806c68d431126e9e20168b757ed1175"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ramfunc.c",
+      "sha256": "d4fbfc99a7f5298bd59080c6a5847169850ac7af3125986b1a9bcf6f058d1c55"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c",
+      "sha256": "72d8f3cb23a396cdbf9183c5cea2a0c00cfa0336def3736652480c4491f38788"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c",
+      "sha256": "000253cec2e4c9e0678add30a7b01f854b27f4271cd3124f43023b993eec54ea"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c",
+      "sha256": "f3da7dc31942b79a88349c7f7dd38f6b586656b47c6fc78c8283925176368763"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c",
+      "sha256": "89ea9ba1d4d0d40b21a7094935bfb8ce2a9b90df4d742f5d04a51e1d7bbc8d68"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c",
+      "sha256": "fc8a26ad3a0f8359817c1b08c68af50b9f7905a69c44e4599225eaa53a66e856"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c",
+      "sha256": "18363923c4447c984ddda1ae1d6b3b7cf3ae4ded19933a561874dda3c69e56bc"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c",
+      "sha256": "d824771f7e3068c1c388392989452963084e6c8bfebaef1321ef632b53d90fc9"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_exti.c",
+      "sha256": "1150dcd5b4ef4dd5c7c99af54272b7baf1e89054accf6887ef7526d400c24056"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_can.c",
+      "sha256": "7163ce36129ae1a5a68c50a6a791775101a12f9ada86db991ad9e967ba907be0"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c",
+      "sha256": "e6eeb00c216bf706c5806938c663df78adcbe15928a4b6d8f0d81cc5b633f9c6"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c",
+      "sha256": "6f0863aaf210e9f446f194c34035b59b7de4ad617743e7e94a0f7a4232c96596"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_spi.c",
+      "sha256": "3028228c6f214d3ee348d88fe8a39bf04c71566fa203578640cda4a988892bee"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim.c",
+      "sha256": "7dc188b13a858b671b79684859ae6a5c6cf7716a9591744818209e6679e4a5cf"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_tim_ex.c",
+      "sha256": "b3f85b80eccc5b00f5df119711c5dc8b93f7d297490a951aa600a971d28d6f6e"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c",
+      "sha256": "9f59720f39849977a09570260edfd63f089c8f723d836e4bbf8b7769d8a91c1d"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Core/Src/system_stm32f4xx.c",
+      "sha256": "cdec0a2a4f0cfde6eae5bc16fce9466367fb3e2986bdfaa673822b64548958fe"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c",
+      "sha256": "3511f708b14bfeddce29a36fcc6b90adfb48726764ea428de638f99f17f24d38"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c",
+      "sha256": "4a46c29ced0eec6e97ce1534f1c580350a027616925cb59ac54dc3d744bf84b5"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c",
+      "sha256": "047c63014d1242a8d4254495d019f710bead71de566897c6daaf97f496a019b4"
+    },
+    {
+      "path": "hardware/epoch20/firmware/source-snapshot/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Src/usbd_cdc.c",
+      "sha256": "50b507f2f42afb1fe65232a7144567a49ccda19e97c214166eadd6261ca374b5"
+    }
+  ],
+  "source_snapshot": {
+    "root": "hardware/epoch20/firmware/source-snapshot",
+    "files": 82,
+    "includes": "EPOCH-20 源码 grep 闭包（36 个编译单元 + 编译器 -MM 头文件闭包）; 上游 GPL-3.0"
+  },
+  "linker": {
+    "path": "hardware/epoch20/firmware/build-src/link_f407ve.ld",
+    "sha256": "52c2f40b82c7f32211813b6e36b605178d283be960a5aa24a15f27d3b76addde"
+  }
+}

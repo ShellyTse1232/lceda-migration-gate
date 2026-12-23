@@ -38,3 +38,9 @@
 | 案例 X：RAM 超限 | 合成夹具 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=FAIL | 一致 |
 | 案例 Y：采样点刚出容差 | 立创EDA导出 | FAIL | FAIL | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PASS；引脚占用与复用=PASS；固件适配性=FAIL；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
 | 案例 Z：只有 32.768kHz RTC 晶振 | 立创EDA导出（含合成改动） | PENDING | PENDING | 型号一致性=PASS；旧板事实来源=PASS；板载晶振=PENDING；引脚占用与复用=PASS；固件适配性=PASS；时钟与 CAN 位时序=PASS；固件体积=PASS | 一致 |
+
+## 签核资格（不改变三态）
+
+签核资格（独立层，不改变三态）：32 个可运行案例中可签核 0 个；检查 PASS 但不可签核 6 个。
+- 案例 G：检查 PASS；签核资格 不可签核：只验约束方案：未提供可读的新板网表（--new）或迁移结论非 PASS，不构成迁移签核范围；未提供新板网表（--new）：本次只校验约束方案，不构成迁移结论（`migration_not_established`）。
+- `PASS` 只表示已执行且证据齐全的检查通过；签核资格另判，最终放行仍由有名字的人签。
