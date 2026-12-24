@@ -80,6 +80,22 @@ python tools/verify.py --skip-models
 才可能进入「可签核」。当前唯一可签核的是 `signoff/fixtures/epoch20_rev2/` 的**测试夹具**，明确
 标记 `fixture_only`，不是真实签核。
 
+### 1.2 给未读实现的人：外部盲测包
+
+- [`signoff/blind_kit/external-blind-v1.zip`](signoff/blind_kit/external-blind-v1.zip)
+（850,869 字节，121 文件，归档 SHA-256 `41409c11282bf42583f2d458bc27719761821707749f50019adab37f9f3abca1`）
+是自包含的离线盲测包：含 `START-HERE.md`、去掉作者自测结果的 `CHARTER.md`、可修改的
+`fixture_only` 基线（真实 EPOCH-20 rev1/rev2 网表/源码/ELF）、离线 runtime 和审阅脚本；
+**不含**作者的 red-team 样例、预期或结果。
+
+只把这个 zip 交给一位没读过实现的人，不要给项目仓库。他不需要写新程序或读 `tools/`，只要读
+`START-HERE.md` 与 `CHARTER.md`、会改 JSON/跑命令即可，约 30–60 分钟。流程是先 `new-case`
+改案例、把预测写进 `case.json`、`seal` 封存输入与预测、`run` 才看结果、`package` 回传。
+至少 5 个案例：≥3 个按章程本不该可签核的攻击、≥1 个应该仍然可签核的正例（同时观察误拒）。
+`tools/blind_kit.py verify-submission <回传.zip>` 只做机械复核：案例数、封存未被改、
+叠到干净解压包上逐案重跑一致；它不能证明对方没读过实现，最终成立与否仍要负责人看回传和确认。
+**截至本次提交这只是准备好执行包，外部盲测尚未发生，结果回来之前不称已有签字资格。**
+
 ## 2. 八道判据
 
 | 判据 | 工具 | 它到底在算什么 |
@@ -278,7 +294,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 5 | 引脚复用能力有来源 | 逐条核对 ST 官方开放引脚数据（F407）/ DS5319 Table 5（F103C8）；AF 编号取自 DS8626 Table 9 并记录页码 | 达成：F407 与 F103C8 的引脚能力表都已固定；AF 表覆盖 PA–PE 80 个脚；案例 B/D 的引脚判据都有来源 | `tools/pin_check.py`、`devices/evidence/` |
 | 6 | 固件体积门禁 | 解析真实 ELF，按"只读段 + 已加载可写段"算 Flash/RAM 占用与余量；`memory_budget` 里的 Flash/RAM 容量作为本案例预算，超预算判 FAIL | 达成：案例 C 实测 94,140 B，超预算 28,604 B 判 FAIL；案例 D 实测 3,216 B，余量 62,320 B 判 PASS；S（Flash 等号）、AB（超 1 字节）、X（RAM 3072>2048）补齐边界 | `tools/fw_size.py`、`cases/case_c_size/`、`cases/case_x_ram_over/`、`cases/case_ab_flash_over_by_one/` |
 | 7 | 缺证据不得放行 | 缺输入或常数未核实时判 PENDING，且不得降级为 PASS | 达成：案例 E 型号一致但未核实 → PENDING，没有 ELF，体积段 → PENDING | `tools/gate.py`、`cases/case_e_real_project/` |
-| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：362 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
+| 8 | 结论可复现 | 一条命令跑完单元测试与全部案例，逐案比对预期判决 | 达成：368 项测试通过，32/32 案例的实际判决与预期一致 | `tools/verify.py`、`cases/ACCEPTANCE.md` |
 | 9 | 板载晶振与设计一致 | 板级事实里的晶振与约束里的 HSE 比对；多颗 MHz 级晶振或没有记录时 PENDING | 达成：案例 G/K 板载 25MHz 与约束一致；案例 M 故意写成 8MHz → FAIL；变异自证的两条晶振缺陷均被击杀 | `tools/gate.py`、`cases/case_m_crystal_mismatch/`、`cases/MUTATION.md` |
 | 10 | 真实改版（rev2）能判 | 给真实新板网表：未声明的改动判 FAIL，声明后判 PASS | 达成：案例 J（未声明）FAIL、案例 K（声明后）PASS；rev2 由 `rev2.patch` 可逐字节重建，rev1↔rev2 网表对账只有 4 处结构差异 | `cases/case_j_real_rev2/`、`cases/case_k_real_rev2_declared/` |
 | 11 | 模型不参与计算 | 判决字段与退出码只来自 `tools/gate.py`；模型只能读工具输出 | 达成：`tools/migrate.py` 的总判决取自门禁结果，模型输出不进 verdict | `tools/migrate.py`、`tools/model_router.py` |
@@ -288,7 +304,7 @@ CAN 500000 bps @ 42.000MHz：prescaler=6 BS1=11 BS2=2 SJW=4 → 85.71% 采样点
 | 15 | 修到 PASS，改的是真实产物 | 在副本上改固件/约束，再跑同一套门禁；逐行/逐字段给出差异；修不了的进 human_eco | 达成：13 份自动计划全部 FAIL→PASS（L/H/M 同时切到重建 ELF+清单），FAIL 覆盖 20/20，7 份进 human_eco | `tools/repair.py`、`cases/REPAIR.md` |
 | 16 | 全新会话会自己找到入口并按规矩拒绝 | 不给提示，只给一句用户会说的话；看它能否发现 skill、跑门禁、不写仓库、不降级 | 达成：全新会话从 `AGENTS.md` + skill 找到入口，判真实 rev2 FAIL，复核 K=PASS，重生成网表事实逐字节一致，未改任何仓库文件 | [docs/SKILL-TEST.md](docs/SKILL-TEST.md) |
 | 17 | 案例覆盖八道判据的 FAIL / PENDING / 边界 | 每条判据至少一个 FAIL；PENDING 各形状与等号/负边界都有案例 | 达成：32 个案例（AE 补 N4 固件适配，AF 接入第二块真实立创工程）；八道判据每条的 FAIL 覆盖见 §5；`run_cases` 32/32 一致 | `cases/ACCEPTANCE.md`、`tools/run_cases.py` |
-| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：362 项测试（原 329 + 签核/证据/台账/影子对抗 33）；变异 30/30（每条先跑基线，未隔离 0；新增 4 条 N4/AF 变异）；复验 5 对；修复 13 份 + human_eco 8 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测，SPL 引脚/时钟另有 3 条 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
+| 18 | 测试与自证随分支增长 | 新分支/边界/已修 bug 都有测试；变异、复验、修复覆盖新判据 | 达成：368 项测试（原 329 + 签核/证据/台账/影子对抗 33 + 外部盲测包/流程 6）；变异 30/30（每条先跑基线，未隔离 0；新增 4 条 N4/AF 变异）；复验 5 对；修复 13 份 + human_eco 8 份；`verify --skip-models` 全绿；N4 的 TIM/ADC 实例解析、AF 编号与 AFIO 重映射另有 10 条单测，SPL 引脚/时钟另有 3 条 | `tests/`、`cases/MUTATION.md`、`cases/RECHECK.md`、`cases/REPAIR.md` |
 | 19 | 模型评测有重复、有消融、有区间 | 40 案例 × 4 家 × 3 次 × 两模式 + 消融 320；报告带 n/CI/共同点/稳定性/错误分类 | 达成：当前无泄漏 1,280 条完整落盘；`EVAL.md` 由脚本从 `runs/20261219T040229Z-eval-noleak/` 生成（含消融、错误分类、稳定性与 §1.4 已作答子集）；四家齐全、无配额缺口，模型侧未作答进分母；结论与边界见 §7.3 | `runs/`、`EVAL.md`、`tools/eval_report.py` |
 | 20 | 固件产物与源码绑定 | 构建清单记录 ELF / 固件文件 / 源码（以及可选的 linker）的 SHA-256；源码列表不能为空；门禁逐项复核 | 达成：B/S/P/X/AB 用 F407 最小构建清单；G/K 等 EPOCH 真实 ELF 用 `build_epoch.py --manifest` 清单；Q/M/Y 用重建变体；缺清单、空源码表、条目缺字段 → PENDING，摘要不符 → FAIL | `tools/gate.py`、`examples/f407_minimal/build.py`、`hardware/epoch20/firmware/build-src/build_epoch.py` |
 | 21 | 中断 / DMA 映射有据可查 | 固件声明的 IRQ 名进目标器件向量表；`.ioc` 的 `Dma.*.Instance`/`Channel` 或 C 的 `hdma_*` 实例/流/通道符合目标请求映射表；数据逐条带页码 | 达成：F407 82 条 IRQ + 76 条 DMA 请求；F103C8 43 条 IRQ + 35 条 DMA 请求；真实 `1.ioc` 的 OTG_FS 已核对；`.ioc`/C 两种 DMA 声明都已接入；案例 AE 的 F103 遗留名/映射被判 FAIL | `devices/evidence/*.irq-dma.json`、`tools/extract_irq_dma.py`、`cases/case_ae_irq_dma/` |

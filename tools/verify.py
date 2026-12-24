@@ -67,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
         failed.append("evidence_pack")
     if run([py, str(REPO / "tools" / "signoff_ledger.py"), "verify"]) != 0:
         failed.append("signoff_ledger")
+    if run([py, str(REPO / "tools" / "blind_kit.py"), "verify"]) != 0:
+        failed.append("blind_kit")
 
     section("4/4 模型厂商连通性")
     if args.skip_models:

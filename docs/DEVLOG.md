@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-24 · 外部盲测包（给未读实现的人，先封存预期再运行）
+
+- 用户选择 B：准备外部盲测执行包。新 `signoff/blind_kit/external-blind-v1.zip` 是自包含离线包
+  （850,869 B / 121 文件 / SHA-256 `41409c11282bf42583f2d458bc27719761821707749f50019adab37f9f3abca1`）：
+  `START-HERE.md`、`CHARTER.md`（从章程删掉第 8 节作者自测结果以防锚定）、`blind_review.py`、
+  可跑的 `fixture_only` 基线、真实 EPOCH-20 rev1/rev2 `.enet`/事实/源码闭包/ELF 和离线 runtime。
+  明确不含 `signoff/adversarial`、REDTEAM、作者预期/结果或实现解释；包内 runtime 源码仍在，
+  但审阅人只需读两页说明、改 JSON、跑命令，不读 `tools/`。`tools/blind_kit.py verify` 检查
+  成员 SHA、路径、入口文件、无作者答案。
+- 参与流程：`baseline` → `new-case`（复制并自动 rebase 输入相对路径）→ 把预测写进 `case.json` →
+  `seal`（案例/预测 SHA 封存，不能看到结果后倒推；替换会留历史）→ `run`（验证封存后运行并写逐案
+  实际/原因码/误拒/漏拦）→ `package`（回传 zip）。至少 5 案、≥3 个预期不可签核攻击、≥1 个预期可签核
+  合法控制；不要求审阅人写代码或读实现，30–60 分钟。
+- 新增 `blind_kit.py verify-submission`：把回传叠到全新解压包，先核 `SUBMISSION/SEALED/RESULTS` SHA
+  与包版本，再逐案独立重跑并比对；篡改已测会失败。机械校验不等于证明审阅人独立；仍需负责人确认
+  他此前未读实现并人工看案例质量。**外部盲测到现在只准备好执行包，尚未发生**；没有真实签字人。
+- 新增 `tests/test_blind_kit.py` 6 条（包无泄露/确定性、离线 baseline、封存运行回传全流程、最小案例、
+  封存后改预测拒跑、回传篡改检出），当前 **368 测试**；`verify.py` 第 3 段加 `blind_kit.py verify`。
+
+### 还没发生的外部动作
+
+用户把 zip 交给一位没读过实现的人；对方回传 submission；负责人跑 `verify-submission` 并人工复核。
+在这些结果回来并确认之前，不改 `REDTEAM` 的 `human_blind=false`，也不宣称已有真实签字资格。
+
+---
+
 ## 2026-12-23 · 检查通过 ≠ 可签核：独立资格层、覆盖矩阵、证据包、影子对抗、撤销登记
 
 > 直接用户要求：把「检查通过」与「可放行」分开；先堵口径漏洞，按 P0–P4 全部落代码与证据，

@@ -48,6 +48,8 @@ python tools/signoff.py --constraints signoff/fixtures/epoch20_rev2/constraints.
 python tools/evidence_pack.py inspect signoff/evidence_packs/epoch20-rev2-fixture.zip
 python tools/evidence_pack.py verify signoff/evidence_packs/epoch20-rev2-fixture.zip --replay
 python tools/redteam.py    # 作者影子对抗；不是外部盲测
+python tools/blind_kit.py verify signoff/blind_kit/external-blind-v1.zip   # 外部盲测包自检
+python tools/blind_kit.py verify-submission <回传.zip>  # 收到外部审阅人回传后独立重跑
 python tools/signoff_ledger.py verify   # 默认空台账，无真实签核记录
 ```
 
